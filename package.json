@@ -1,0 +1,25 @@
+{
+  "name": "tonverk-project-manager",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run ui && cargo run",
+    "ui": "tsc && vite build",
+    "build": "bun run ui && cargo build",
+    "test": "bun run ui && bun test src && cargo test",
+    "lint": "eslint src && cargo fmt --check && cargo clippy --all-targets -- -D warnings"
+  },
+  "dependencies": {
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@lokua/eslint-config": "11.0.0",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "typescript": "~5.7.2",
+    "vite": "^6.2.0"
+  }
+}

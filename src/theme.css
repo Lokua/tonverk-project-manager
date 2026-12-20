@@ -1,0 +1,92 @@
+:root {
+  overscroll-behavior: none;
+  --accent-modified: color-mix(in srgb, var(--accent) 8%, transparent);
+  --accent-modified-hover: color-mix(in srgb, var(--accent) 13%, transparent);
+  --accent-expanded: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-selected: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --background-color: #eee;
+    --text-color: #333;
+    --strong-text: #000;
+    --selection-color: rgba(100, 149, 237, 0.15);
+    --accent: #3569bd;
+    --accent-border: color-mix(in srgb, var(--accent) 58%, transparent);
+    --accent-tint: var(--selection-color);
+    --bg-main: #eee;
+    --bg-canvas: #fff;
+    --bg-controls: #f8f8f8;
+    --border-color: #ccc;
+    --border-canvas: #ccc;
+    --button-bg: #fff;
+    --button-hover: #f0f0f0;
+    --button-active: #e0e0e0;
+    --separator-color: #999;
+    --cursor-color: #f00;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background-color: #1a1a1a;
+    --text-color: #e0e0e0;
+    --strong-text: #fff;
+    --selection-color: rgba(100, 149, 237, 0.15);
+    --accent: #86aff6;
+    --accent-border: color-mix(in srgb, var(--accent) 58%, transparent);
+    --accent-tint: var(--selection-color);
+    --bg-main: #222;
+    --bg-canvas: #0a0a0a;
+    --bg-controls: #1b1b1b;
+    --border-color: #444;
+    --border-canvas: #666;
+    --button-bg: #2a2a2a;
+    --button-hover: #333;
+    --button-active: #444;
+    --separator-color: #666;
+    --cursor-color: #ff6666;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  font-family: 'Fira Code', monospace;
+}
+
+html {
+  font-size: 12px;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg-main);
+  color: var(--text-color);
+  font-size: 12px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  height: 100vh;
+}
+
+#root {
+  height: 100vh;
+}
+
+button {
+  padding: 8px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 2px;
+  background: var(--button-bg);
+  color: var(--text-color);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+:root {
+  color-scheme: light dark;
+  --warning: light-dark(#904600, #ffc276);
+}
