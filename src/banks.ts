@@ -1,24 +1,50 @@
 export type Samples = Record<number, string>
 
+export type AudioKind = 'sample' | 'wavetable'
+
+export type Hit = {
+  oscillator?: number
+  pattern: string
+  track: string
+  machine: string
+  subtrack: string | null
+}
+
 export type Pool = {
   slots: Samples
   internal: Samples
+  wavetables: Samples
+  missingWavetables: number[]
+  usage: {
+    bySlot: Record<number, Hit[]>
+    wavetables: Record<number, Hit[]>
+    limitations: string[]
+  }
 }
 
 const width = 128
+const bankNames = 'ABCDEFGH'
+const useBankNumbers = true
+
+export function slotNumber(id: number) {
+  return useBankNumbers ? id % width : id
+}
+
+export function slotLabel(id: number) {
+  return id >= width * bankNames.length
+    ? `ID ${id}`
+    : `${bankNames[Math.floor(id / width)]}${slotNumber(id)}`
+}
 
 export function getBanks(slots: Samples) {
-  return Array.from('ABCDEFGH', (name, index) => {
-    const start = Math.max(1, index * width)
-    const end = (index + 1) * width
-    const ids = Array.from(
-      { length: end - start },
-      (_, offset) => start + offset,
-    )
+  return Array.from(bankNames, (name, index) => {
+    const start = index * width
+    const ids = Array.from({ length: width }, (_, offset) => start + offset)
 
     return {
       name,
       ids,
+      capacity: index === 0 ? width - 1 : width,
       used: ids.filter((id) => slots[id]).length,
     }
   })

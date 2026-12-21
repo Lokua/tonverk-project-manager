@@ -18,9 +18,22 @@ struct Project {
 }
 
 impl Card {
+    pub(crate) fn root(&self) -> &Path {
+        Path::new(&self.root)
+    }
+
     pub(crate) fn project(&self, index: usize) -> Option<std::path::PathBuf> {
-        let project = self.projects.get(index)?;
-        Some(Path::new(&self.root).join(&project.path))
+        Some(self.root().join(self.relative_project(index)?))
+    }
+
+    pub(crate) fn relative_project(&self, index: usize) -> Option<&Path> {
+        Some(Path::new(&self.projects.get(index)?.path))
+    }
+
+    pub(crate) fn project_index(&self, relative: &Path) -> Option<usize> {
+        self.projects
+            .iter()
+            .position(|project| Path::new(&project.path) == relative)
     }
 }
 
@@ -43,7 +56,8 @@ pub(crate) fn discover(root: &Path) -> io::Result<Card> {
                     .to_string_lossy()
                     .into_owned(),
                 path: relative.to_string_lossy().into_owned(),
-                factory: relative.starts_with("Elektron/Tonverk Factory Library"),
+                factory: relative
+                    .starts_with("Elektron/Tonverk Factory Library"),
             });
             continue;
         }
@@ -70,7 +84,9 @@ fn is_project(directory: &Path) -> io::Result<bool> {
     match current.symlink_metadata() {
         Ok(meta) if meta.is_file() && meta.len() <= 64 => {}
         Ok(_) => return Ok(false),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Ok(false);
+        }
         Err(error) => return Err(error),
     }
     let pointer = fs::read(current)?;
@@ -91,11 +107,14 @@ fn is_project(directory: &Path) -> io::Result<bool> {
         return Ok(false);
     }
 
-    // Both observed firmware formats expose the leading project key in Snappy's first literal.
+    // Both observed firmware formats expose the leading project key in
+    // Snappy's first literal.
     for entry in fs::read_dir(directory)? {
         let entry = entry?;
         let path = entry.path();
-        if path.extension().is_some_and(|ext| ext == "sst") && entry.file_type()?.is_file() {
+        if path.extension().is_some_and(|ext| ext == "sst")
+            && entry.file_type()?.is_file()
+        {
             let mut prefix = Vec::new();
             File::open(path)?.take(512).read_to_end(&mut prefix)?;
             if prefix
@@ -114,8 +133,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn discovers_nested_projects_without_following_links_or_accepting_unrelated_databases() {
-        let root = std::env::temp_dir().join(format!("tonverk-test-{}", std::process::id()));
+    fn discovers_nested_projects_and_skips_links_and_unrelated_databases() {
+        let root = std::env::temp_dir()
+            .join(format!("tonverk-test-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
         for folder in [
             "User/Projects/26L",
@@ -149,8 +169,16 @@ mod tests {
         assert!(!card.projects.is_empty());
         for index in 0..card.projects.len() {
             let path = card.project(index).unwrap();
-            let pool = crate::pool::read(&path).unwrap();
-            let json = serde_json::to_value(pool).unwrap();
+            let pool = crate::pool::read(&path, card.root()).unwrap();
+            let json = serde_json::to_value(&pool).unwrap();
+            println!(
+                "Wavetables: {} loaded, {} referenced, missing {}, \
+                 limitations {}",
+                pool.wavetables.len(),
+                json["usage"]["wavetables"].as_object().unwrap().len(),
+                json["missingWavetables"],
+                json["usage"]["limitations"]
+            );
             println!(
                 "{}: {} regular, {} internal",
                 path.display(),

@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "bun run ui && cargo run",
+    "clear-cache": "bun scripts/clear-cache.mjs",
     "ui": "tsc && vite build",
     "build": "bun run ui && cargo build",
     "test": "bun run ui && bun test src && cargo test",

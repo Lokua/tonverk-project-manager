@@ -29,6 +29,13 @@ const Shell = styled.main`
 
   > header {
     border-bottom: 1px solid var(--border-color);
+
+    strong {
+      max-width: 25%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 
   > footer {
@@ -108,7 +115,11 @@ const Browser = styled.section`
   display: grid;
   flex: 1;
   min-height: 0;
-  grid-template-columns: clamp(140px, 22%, 240px) minmax(0, 1fr);
+  grid-template-columns: clamp(138px, 18%, 215px) minmax(0, 1fr);
+
+  &[data-collapsed='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
   > aside {
     padding: 12px 8px;
@@ -117,11 +128,11 @@ const Browser = styled.section`
     border-right: 1px solid var(--border-color);
   }
 
-  h2 {
+  > aside h2 {
     margin: 0 8px 12px;
   }
 
-  article {
+  > article {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -130,11 +141,7 @@ const Browser = styled.section`
     overflow-wrap: anywhere;
   }
 
-  h1 {
-    margin: 10px 0;
-  }
-
-  aside button {
+  > aside button {
     display: flex;
     justify-content: space-between;
     gap: 8px;
@@ -157,29 +164,35 @@ const Browser = styled.section`
 `
 
 export default function App() {
-  const [ready, setReady] = useState(false)
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState('Checking saved selection…')
   const [pool, setPool] = useState<Pool>()
-  const busy = Boolean(status)
   const [error, setError] = useState('')
   const [card, setCard] = useState<Card>()
   const [selected, setSelected] = useState<Project>()
+  const [collapsed, setCollapsed] = useState(false)
 
   useEffect(function connectToHost() {
     return connect((message) => {
       setStatus('')
 
       switch (message.type) {
-        case 'ready':
-          setReady(true)
-          break
         case 'samples':
           setPool(message.pool)
           break
         case 'loaded':
           setPool(undefined)
+          setCollapsed(false)
           setCard(message.card)
           setSelected(undefined)
+
+          if (message.project != null) {
+            onClickProject(
+              message.card.projects[message.project],
+              message.project,
+            )
+          } else if (message.missing) {
+            setError('The saved project is missing. Choose another project.')
+          }
           break
         case 'failed':
           setError(message.message)
@@ -187,6 +200,12 @@ export default function App() {
       }
     })
   }, [])
+
+  const busy = Boolean(status)
+
+  function onClickToggleProjects() {
+    setCollapsed((previous) => !previous)
+  }
 
   function onClickChoose() {
     setStatus('Opening folder…')
@@ -203,7 +222,7 @@ export default function App() {
   }
 
   const choose = (
-    <Button disabled={!ready || busy} onClick={onClickChoose}>
+    <Button disabled={busy} onClick={onClickChoose}>
       {card ? 'Change folder' : 'Open SD card folder'}
     </Button>
   )
@@ -211,14 +230,26 @@ export default function App() {
   return (
     <Shell>
       <header>
+        {card && (
+          <Button
+            aria-controls="projects"
+            aria-expanded={!collapsed}
+            onClick={onClickToggleProjects}
+          >
+            <span aria-hidden="true">{collapsed ? '▶' : '◀'}</span> Projects
+          </Button>
+        )}
+        {collapsed && selected && (
+          <strong title={selected.path}>{selected.name}</strong>
+        )}
         <small>SD card</small>
         <Path title={card?.root}>{card?.root ?? 'No folder selected'}</Path>
         {card && choose}
       </header>
       {error && <p role="alert">{error}</p>}
       {card ? (
-        <Browser>
-          <aside>
+        <Browser data-collapsed={collapsed}>
+          <aside hidden={collapsed} id="projects">
             <h2>Projects ({card.projects.length})</h2>
             {card.projects.map((project, index) => (
               <button
@@ -235,10 +266,7 @@ export default function App() {
           </aside>
           <article>
             {selected ? (
-              <>
-                <h1 title={selected.path}>{selected.name}</h1>
-                {pool && <SamplePool pool={pool} />}
-              </>
+              pool && <SamplePool pool={pool} />
             ) : (
               <p>
                 {card.projects.length
@@ -265,7 +293,7 @@ export default function App() {
         </Start>
       )}
       <footer>
-        <span role="status">{!ready ? 'Connecting…' : status || 'Ready'}</span>
+        <span role="status">{status || 'Ready'}</span>
         <small>Read-only build</small>
       </footer>
     </Shell>

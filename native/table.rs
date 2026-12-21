@@ -1,5 +1,5 @@
-//! Read the subset of RocksDB block-based tables used by saved Tonverk projects.
-//! Only decompress data blocks whose index ranges intersect the requested prefix.
+//! Read the RocksDB block-based tables used by saved Tonverk projects.
+//! Only decompress blocks whose index ranges intersect the requested prefix.
 
 type Result<T> = std::result::Result<T, &'static str>;
 const INVALID: &str = "Invalid or unsupported Tonverk table.";
@@ -11,7 +11,9 @@ pub(crate) fn visit(
     mut accept: impl FnMut(&str, &[u8]) -> Result<()>,
 ) -> Result<()> {
     let mut footer = file.last_chunk::<53>().ok_or(INVALID)?.as_slice();
-    if !footer.ends_with(&[5, 0, 0, 0, 0xf7, 0xcf, 0xf4, 0x85, 0xb7, 0x41, 0xe2, 0x88]) {
+    if !footer.ends_with(&[
+        5, 0, 0, 0, 0xf7, 0xcf, 0xf4, 0x85, 0xb7, 0x41, 0xe2, 0x88,
+    ]) {
         return Err(INVALID);
     }
     take(&mut footer, 1)?;
@@ -51,7 +53,10 @@ pub(crate) fn visit(
                 if trailer[0] != 1 {
                     return Err("Unsupported sample record type.");
                 }
-                accept(std::str::from_utf8(relative).map_err(|_| INVALID)?, value)?;
+                accept(
+                    std::str::from_utf8(relative).map_err(|_| INVALID)?,
+                    value,
+                )?;
             }
         }
         if !limit.starts_with(prefix) {
@@ -62,7 +67,8 @@ pub(crate) fn visit(
 }
 
 fn records(block: &[u8]) -> Result<&[u8]> {
-    let count = u32::from_le_bytes(*block.last_chunk().ok_or(INVALID)?) as usize;
+    let count =
+        u32::from_le_bytes(*block.last_chunk().ok_or(INVALID)?) as usize;
     // The restart offsets and the count are all little-endian u32s.
     let length = block.len().checked_sub((count + 1) * 4).ok_or(INVALID)?;
     Ok(&block[..length])
@@ -102,7 +108,8 @@ fn little(input: &mut &[u8], width: usize) -> Result<usize> {
     Ok(u32::from_le_bytes(bytes) as usize)
 }
 
-// Raw Snappy blocks start with the decoded length. Copies can overlap their source.
+// Raw Snappy blocks start with the decoded length. Copies can overlap their
+// source.
 fn decompress(mut input: &[u8]) -> Result<Vec<u8>> {
     let size = varint(&mut input)?;
     if size > MAX_BLOCK {

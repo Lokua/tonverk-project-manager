@@ -8,19 +8,36 @@ use serde::Serialize;
 use crate::table;
 
 #[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Pool {
+    pub(crate) wavetables: BTreeMap<u32, String>,
+    missing_wavetables: Vec<u32>,
     slots: BTreeMap<u32, String>,
     internal: BTreeMap<u32, String>,
+    usage: crate::usage::Usage,
 }
 
 impl Pool {
-    fn insert(&mut self, key: &str, mut value: &[u8]) -> Result<(), &'static str> {
+    pub(crate) fn samples(&self) -> impl Iterator<Item = (u32, &str)> {
+        self.slots
+            .iter()
+            .chain(&self.internal)
+            .map(|(&id, path)| (id, path.as_str()))
+    }
+
+    fn insert(
+        &mut self,
+        key: &str,
+        mut value: &[u8],
+    ) -> Result<(), &'static str> {
         let (number, field) = key.split_once('/').unwrap_or((key, ""));
         let id = number.parse::<u32>().map_err(|_| "Invalid sample ID.")?;
         match field {
             "data/data" => {}
             "" => {
-                if table::varint(&mut value)? != 2 || table::varint(&mut value)? != value.len() {
+                if table::varint(&mut value)? != 2
+                    || table::varint(&mut value)? != value.len()
+                {
                     return Err("Unknown packed sample format.");
                 }
             }
@@ -33,7 +50,8 @@ impl Pool {
             | "data/data/data/capacity/tag" => return Ok(()),
             _ => return Err("Unknown sample field."),
         }
-        let path = std::str::from_utf8(value).map_err(|_| "Invalid sample path.")?;
+        let path =
+            std::str::from_utf8(value).map_err(|_| "Invalid sample path.")?;
         if id == 0 || path.is_empty() {
             return Err("Invalid sample entry.");
         }
@@ -49,7 +67,7 @@ impl Pool {
     }
 }
 
-pub(crate) fn read(directory: &Path) -> Result<Pool, String> {
+pub(crate) fn read(directory: &Path, root: &Path) -> Result<Pool, String> {
     let mut table_path = None;
     for entry in fs::read_dir(directory).map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;
@@ -64,17 +82,20 @@ pub(crate) fn read(directory: &Path) -> Result<Pool, String> {
         }
         if ext == Some("log") {
             if meta.len() != 0 {
-                return Err(
-                    "This project has pending database changes. Open a fully saved copy.".into(),
-                );
+                return Err("This project has pending database changes. \
+                     Open a fully saved copy."
+                    .into());
             }
         } else if table_path.replace(path).is_some() {
-            return Err("Projects with multiple database tables are not supported yet.".into());
+            return Err(
+                "Projects with multiple database tables are not supported yet."
+                    .into(),
+            );
         }
     }
     let mut bytes = Vec::new();
-    let file =
-        File::open(table_path.ok_or("No project table found.")?).map_err(|e| e.to_string())?;
+    let file = File::open(table_path.ok_or("No project table found.")?)
+        .map_err(|e| e.to_string())?;
     const LIMIT: u64 = 128 * 1024 * 1024;
     file.take(LIMIT + 1)
         .read_to_end(&mut bytes)
@@ -86,6 +107,25 @@ pub(crate) fn read(directory: &Path) -> Result<Pool, String> {
     table::visit(&bytes, b"/project/data/samples/", |key, value| {
         pool.insert(key, value)
     })?;
+    table::visit(&bytes, b"/project/data/wavetables/", |key, value| {
+        let id = key.parse::<u32>().map_err(|_| "Invalid wavetable ID.")?;
+        let name = std::str::from_utf8(value)
+            .map_err(|_| "Invalid wavetable path.")?;
+        if !(1..=127).contains(&id)
+            || name.is_empty()
+            || pool.wavetables.insert(id, name.to_owned()).is_some()
+        {
+            return Err("Invalid wavetable entry.");
+        }
+        Ok(())
+    })?;
+    let root = root.canonicalize().map_err(|error| error.to_string())?;
+    for (&id, name) in &pool.wavetables {
+        if crate::audio::resolve(&root, name).is_err() {
+            pool.missing_wavetables.push(id);
+        }
+    }
+    pool.usage = crate::usage::trace(&bytes);
     Ok(pool)
 }
 
