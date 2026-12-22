@@ -1,16 +1,22 @@
 use std::fs;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::Result;
+
+/// Tells apart stages made within the same tick of the clock.
+static STAGES: AtomicU64 = AtomicU64::new(0);
 
 pub(super) struct Scratch(pub(super) PathBuf);
 
 impl Scratch {
     pub(super) fn new_in(parent: &Path) -> Result<Self> {
         let stamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-        let name = format!("tonverk-stage-{}-{stamp}", std::process::id());
+        let count = STAGES.fetch_add(1, Ordering::Relaxed);
+        let process = std::process::id();
+        let name = format!("tonverk-stage-{process}-{stamp}-{count}");
         let path = parent.join(format!(".{name}"));
         fs::DirBuilder::new().mode(0o700).create(&path)?;
         Ok(Self(path))
