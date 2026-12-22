@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to this project are listed here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions match
+`version` in [package.json](package.json).
+
+## Unreleased
+
+## 0.1.0 - 2026-12-22
+
+First version, for Tonverk OS 1.5.2. Edits still need testing on hardware. See
+the [caveats](README.md#caveats).
+
+### Added
+
+- Open a copy of a Tonverk SD card and switch between its projects. The app
+  reopens the last one you used.
+- **Samples:** browse the sample pool, internal samples and wavetables, and see
+  which patterns and tracks use each file, including in other projects.
+- Add, replace, move, swap and clear sample and wavetable slots. Tracks and
+  parameter locks follow a file when it moves.
+- **Patterns:** move, swap, copy, clear and rename patterns, and set their BPM.
+  Songs follow patterns when they move.
+- Swap audio tracks within a pattern, or move them to another pattern. Clear a
+  whole track, only its sequence or only its sound.
+- **Preview:** play samples with loop and ping-pong modes, and scan wavetables
+  one wave at a time at any note.
+- **Saving:** undo, redo and review changes before saving. Each save backs up
+  the project, verifies the result and adds to a change history in the project
+  folder. Audio files are never changed.

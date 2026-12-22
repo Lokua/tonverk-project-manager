@@ -33,6 +33,8 @@ but compatibility is not guaranteed. Project database writes require
 - Each save is verified and backs up the project first.
 - Audio files on the card are never changed.
 
+See the [changelog](CHANGELOG.md) for what changed in each version.
+
 ## Disclaimer
 
 This is a personal project with no affiliation with Elektron. **Use at your

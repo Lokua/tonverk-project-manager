@@ -2382,7 +2382,7 @@ dependencies = [
 
 [[package]]
 name = "tonverk-project-manager"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "block2",
  "librocksdb-sys",

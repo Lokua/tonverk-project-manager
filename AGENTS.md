@@ -11,6 +11,8 @@
 - Run commands from the repository root. Use `bun start` to launch the app,
   `bun run dev` to launch it with live UI updates, `bun run test` for the UI and
   Rust tests, and `bun run lint` for lint checks.
+- `version` in `package.json` is the only version number. Add user-facing changes
+  to [CHANGELOG.md](CHANGELOG.md) under Unreleased.
 
 ## Shared development standards
 

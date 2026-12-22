@@ -1,6 +1,7 @@
 [package]
 name = "tonverk-project-manager"
-version = "0.1.0"
+# The version is in package.json.
+publish = false
 edition = "2024"
 
 [[bin]]
