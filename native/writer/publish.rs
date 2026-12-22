@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::pool;
 
-use super::{ChangeSet, Result, Scratch, staging, verify_stage};
+use super::{ChangeSet, Result, Scratch, history, staging, verify_stage};
 
 unsafe extern "C" {
     fn renamex_np(from: *const c_char, to: *const c_char, flags: u32) -> c_int;
@@ -13,6 +13,7 @@ unsafe extern "C" {
 
 /// Verify edits against the table originally loaded by the editor and
 /// atomically exchange the saved project with the staged project.
+/// The staged project's change history includes these edits.
 /// Returns the location of the previous project for recovery.
 pub fn save(
     root: &Path,
@@ -38,6 +39,7 @@ pub fn save(
     })?;
     let scratch = Scratch::snapshot(&root, project, parent)?;
     let mut verified = verify_stage(&root, scratch, changes, Some(baseline))?;
+    history::append(&source, verified.path(), project, baseline, changes)?;
 
     for entry in fs::read_dir(verified.path())? {
         File::open(entry?.path())?.sync_all()?;

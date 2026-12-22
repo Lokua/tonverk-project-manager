@@ -16,7 +16,7 @@ use objc2_app_kit::{
     NSApplication, NSMenu, NSMenuItem, NSModalResponse, NSModalResponseOK,
     NSOpenPanel, NSWindow,
 };
-use objc2_foundation::{NSString, NSURL, ns_string};
+use objc2_foundation::ns_string;
 use serde::{Deserialize, Serialize};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
@@ -49,19 +49,8 @@ enum Message {
         #[serde(skip)]
         baseline: Vec<u8>,
     },
-    PickSample {
-        id: u32,
-    },
-    SamplePanelClosed {
-        id: u32,
-        path: Option<String>,
-    },
     CardPanelClosed {
         path: Option<String>,
-    },
-    SamplePicked {
-        id: u32,
-        path: String,
     },
     Save {
         changes: Vec<Replacement>,
@@ -108,8 +97,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
     let audio = audio::Library::default();
     let library = audio.clone();
-    let webview = WebViewBuilder::new()
-        .with_html(html)
+    // `bun run dev` serves the UI from Vite so source edits appear live.
+    let dev_server = cfg!(debug_assertions)
+        .then(|| std::env::var("TONVERK_DEV_SERVER").ok())
+        .flatten();
+    let builder = match &dev_server {
+        Some(url) => WebViewBuilder::new().with_url(url),
+        None => WebViewBuilder::new().with_html(html),
+    };
+    let webview = builder
         .with_asynchronous_custom_protocol(
             "tonverk".into(),
             move |_, request, responder| {
@@ -119,16 +115,15 @@ fn main() -> Result<(), Box<dyn Error>> {
                 });
             },
         )
-        .with_navigation_handler(|url| url == "about:blank")
+        .with_navigation_handler(move |url| match &dev_server {
+            Some(server) => url.starts_with(server.as_str()),
+            None => url == "about:blank",
+        })
         .with_ipc_handler(move |request| {
             let message = match request.body().as_str() {
                 "hello" => Message::Restore,
                 "choose" => Message::Choose,
                 "quit" => Message::Quit,
-                command if command.starts_with("pick:") => {
-                    let Ok(id) = command[5..].parse() else { return };
-                    Message::PickSample { id }
-                }
                 command if command.starts_with("save:") => {
                     let Ok(changes) = serde_json::from_str(&command[5..])
                     else {
@@ -168,35 +163,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             Event::UserEvent(Message::Quit) if !saving && !picking => {
                 *flow = ControlFlow::Exit
             }
-            Event::UserEvent(Message::PickSample { id })
-                if !saving && !picking =>
-            {
-                let selected = active.as_ref().filter(|_| {
-                    opened.as_ref().is_some_and(|(_, _, editable)| *editable)
-                });
-                if let Some(card) = selected {
-                    picking = true;
-                    let sender = sender.clone();
-                    show_picker(&window, Some(card.root()), move |path| {
-                        let _ = sender.send_event(Message::SamplePanelClosed {
-                            id,
-                            path,
-                        });
-                    });
-                } else {
-                    let _ = sender.send_event(Message::Cancelled);
-                }
-            }
-            Event::UserEvent(Message::SamplePanelClosed { id, path }) => {
-                picking = false;
-                let response = match (&active, path) {
-                    (Some(card), Some(path)) => {
-                        validate_replacement(card, id, &path)
-                    }
-                    _ => Message::Cancelled,
-                };
-                let _ = sender.send_event(response);
-            }
             Event::UserEvent(Message::Save { changes })
                 if !saving && !picking =>
             {
@@ -221,11 +187,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                     let _ = sender.send_event(response);
                 });
             }
-            Event::UserEvent(
-                Message::PickSample { .. }
-                | Message::Save { .. }
-                | Message::Quit,
-            ) => {}
+            Event::UserEvent(Message::Save { .. } | Message::Quit) => {}
             Event::UserEvent(Message::Choose | Message::Open { .. })
                 if saving || picking => {}
 
@@ -244,7 +206,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             Event::UserEvent(Message::Choose) => {
                 picking = true;
                 let sender = sender.clone();
-                show_picker(&window, None, move |path| {
+                show_folder_picker(&window, move |path| {
                     let _ =
                         sender.send_event(Message::CardPanelClosed { path });
                 });
@@ -275,7 +237,6 @@ fn main() -> Result<(), Box<dyn Error>> {
                 });
             }
             Event::UserEvent(Message::Open { index }) => {
-                audio.clear();
                 opened = None;
                 let path = active.as_ref().and_then(|card| {
                     Some((
@@ -387,22 +348,14 @@ fn save_project(
         .map_err(|error| error.to_string())
 }
 
-fn show_picker(
+fn show_folder_picker(
     window: &tao::window::Window,
-    card: Option<&std::path::Path>,
     complete: impl Fn(Option<String>) + 'static,
 ) {
     let panel = NSOpenPanel::openPanel(MainThreadMarker::new().unwrap());
-    panel.setCanChooseDirectories(card.is_none());
-    panel.setCanChooseFiles(card.is_some());
+    panel.setCanChooseDirectories(true);
+    panel.setCanChooseFiles(false);
     panel.setCanCreateDirectories(false);
-    if let Some(card) = card {
-        let directory = NSURL::fileURLWithPath_isDirectory(
-            &NSString::from_str(&card.display().to_string()),
-            true,
-        );
-        panel.setDirectoryURL(Some(&directory));
-    }
 
     let picked = panel.clone();
     let completion = RcBlock::new(move |response: NSModalResponse| {
@@ -415,31 +368,6 @@ fn show_picker(
     // SAFETY: Tao owns this NSWindow and its event loop runs on the main thread.
     let parent = unsafe { &*window.ns_window().cast::<NSWindow>() };
     panel.beginSheetModalForWindow_completionHandler(parent, &completion);
-}
-
-fn validate_replacement(card: &Card, id: u32, chosen: &str) -> Message {
-    let result = (|| {
-        let root = card
-            .root()
-            .canonicalize()
-            .map_err(|error| error.to_string())?;
-        let file = std::path::PathBuf::from(chosen)
-            .canonicalize()
-            .map_err(|error| error.to_string())?;
-        let path = file
-            .strip_prefix(&root)
-            .ok()
-            .and_then(|path| path.to_str())
-            .ok_or("Choose an existing WAV inside the selected card folder.")?;
-        writer::validate_sample(&root, path)
-            .map_err(|error| error.to_string())?;
-        Ok::<_, String>(path.to_owned())
-    })();
-
-    match result {
-        Ok(path) => Message::SamplePicked { id, path },
-        Err(message) => Message::Failed { message },
-    }
 }
 
 fn restore() -> std::io::Result<Message> {
@@ -486,9 +414,19 @@ fn install_menu(mtm: MainThreadMarker) {
     // SAFETY: Let the focused WebView handle standard macOS editing actions.
     unsafe {
         edit.addItemWithTitle_action_keyEquivalent(
+            ns_string!("Cut"),
+            Some(sel!(cut:)),
+            ns_string!("x"),
+        );
+        edit.addItemWithTitle_action_keyEquivalent(
             ns_string!("Copy"),
             Some(sel!(copy:)),
             ns_string!("c"),
+        );
+        edit.addItemWithTitle_action_keyEquivalent(
+            ns_string!("Paste"),
+            Some(sel!(paste:)),
+            ns_string!("v"),
         );
         edit.addItemWithTitle_action_keyEquivalent(
             ns_string!("Select All"),

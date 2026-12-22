@@ -27,7 +27,6 @@ export type ReferenceIndex = {
 export type Replacement = { id: number; before: string; after: string }
 
 type HostMessage =
-  | { type: 'samplePicked'; id: number; path: string }
   | { type: 'saved'; index: number; backup: string }
   | { type: 'saveFailed'; message: string }
   | { type: 'close' }
@@ -49,11 +48,14 @@ declare global {
 
 export function connect(receive: (message: HostMessage) => void) {
   window.onHostMessage = receive
-  window.ipc.postMessage('hello')
 
   return () => {
     delete window.onHostMessage
   }
+}
+
+export function restoreSelection() {
+  window.ipc.postMessage('hello')
 }
 
 export function chooseCard() {
@@ -62,10 +64,6 @@ export function chooseCard() {
 
 export function openProject(index: number) {
   window.ipc.postMessage(`open:${index}`)
-}
-
-export function pickReplacement(id: number) {
-  window.ipc.postMessage(`pick:${id}`)
 }
 
 export function saveReplacements(changes: Replacement[]) {
@@ -81,7 +79,25 @@ export async function loadAudio(
   slot: number,
   signal?: AbortSignal,
 ) {
-  const response = await fetch(`tonverk://audio/${kind}/${slot}`, {
+  const response = await request(`${kind}/${slot}`, signal)
+
+  return response.arrayBuffer()
+}
+
+export async function loadCardFiles(signal?: AbortSignal) {
+  const response = await request('files', signal)
+
+  return (await response.json()) as string[]
+}
+
+export async function loadCardAudio(path: string, signal?: AbortSignal) {
+  const response = await request(`file/${encodeURIComponent(path)}`, signal)
+
+  return response.arrayBuffer()
+}
+
+async function request(path: string, signal?: AbortSignal) {
+  const response = await fetch(`tonverk://audio/${path}`, {
     signal,
   })
 
@@ -89,5 +105,5 @@ export async function loadAudio(
     throw new Error(await response.text())
   }
 
-  return response.arrayBuffer()
+  return response
 }

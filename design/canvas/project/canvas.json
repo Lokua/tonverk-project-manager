@@ -1,0 +1,120 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-22T01:04:51Z"
+  },
+  "title": "Tonverk Project Manager",
+  "launch": {
+    "view": "canvas",
+    "page": "current"
+  },
+  "pages": [
+    {
+      "id": "current",
+      "name": "Current"
+    },
+    {
+      "id": "staging",
+      "name": "Staging"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 900,
+      "h": 580,
+      "title": "Sample pool",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
+    },
+    "Start.dc.html": {
+      "x": 3920,
+      "y": 0,
+      "w": 900,
+      "h": 580,
+      "title": "Start",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
+    },
+    "ReviewChanges.dc.html": {
+      "x": 1960,
+      "y": 0,
+      "w": 900,
+      "h": 580,
+      "title": "Review changes",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
+    },
+    "DiscardChanges.dc.html": {
+      "x": 2940,
+      "y": 0,
+      "w": 900,
+      "h": 580,
+      "title": "Leaving with unsaved changes",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
+    },
+    "System.dc.html": {
+      "x": 0,
+      "y": 960,
+      "w": 900,
+      "h": 1890,
+      "title": "System · dark",
+      "expand": "fill",
+      "page": "current"
+    },
+    "Replace.dc.html": {
+      "x": 980,
+      "y": 0,
+      "w": 900,
+      "h": 580,
+      "title": "Replacing a sample",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
+    },
+    "SystemLight.dc.html": {
+      "x": 980,
+      "y": 960,
+      "w": 900,
+      "h": 1890,
+      "title": "System · light",
+      "expand": "fill",
+      "page": "current"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Replace.dc.html",
+    "ReviewChanges.dc.html",
+    "DiscardChanges.dc.html",
+    "Start.dc.html",
+    "System.dc.html",
+    "SystemLight.dc.html"
+  ],
+  "notes": {
+    "row0": {
+      "x": 0,
+      "y": -260,
+      "text": "Application",
+      "kind": "title1",
+      "maxW": 1840,
+      "page": "current"
+    },
+    "row4": {
+      "x": 0,
+      "y": 700,
+      "text": "System",
+      "kind": "title1",
+      "maxW": 1840,
+      "page": "current"
+    }
+  },
+  "designSystems": []
+}

@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sample pool</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="{{ rootClass }}">
+
+<sc-if value="{{ isStart }}" hint-placeholder-val="{{ false }}">
+<main class="Shell">
+<section class="Start">
+  <small>Tonverk Project Manager</small>
+  <sc-if value="{{ isFolderStep }}" hint-placeholder-val="{{ true }}">
+    <h1>Open an SD Card Copy</h1>
+    <p>Choose the folder containing User and Elektron. The app will find projects inside it automatically.</p>
+    <p class="Warning"><strong>Edits will change files in the selected folder.</strong> Use a working copy on your computer. Keep your original backup untouched and never select the physical SD card.</p>
+    <button type="button" class="Button is-primary" onClick="{{ openFolder }}">Open SD card folder</button>
+  </sc-if>
+  <sc-if value="{{ isProjectStep }}" hint-placeholder-val="{{ false }}">
+    <h1>Choose a Project</h1>
+    <p>{{ cardPath }}</p>
+    <div class="ProjectList">
+      <sc-for list="{{ projects }}" as="project" hint-placeholder-count="3">
+        <button type="button" class="Button" title="{{ project.path }}" onClick="{{ project.open }}">{{ project.name }}<small>{{ project.tag }}</small></button>
+      </sc-for>
+    </div>
+    <button type="button" class="Button" onClick="{{ backToFolder }}">Open another folder…</button>
+  </sc-if>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{ isEditor }}" hint-placeholder-val="{{ true }}">
+<main class="Editor">
+<header class="TopBar">
+  <button type="button" class="Button ProjectButton" aria-haspopup="true" aria-expanded="{{ menuOpen }}" title="Switch project or folder" onClick="{{ toggleMenu }}">{{ projectName }}<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5"></path></svg></button>
+  <nav aria-label="Sample views">
+    <sc-for list="{{ views }}" as="view" hint-placeholder-count="3">
+      <button type="button" class="Button" aria-pressed="{{ view.on }}" onClick="{{ view.pick }}">{{ view.label }} <span>{{ view.count }}</span></button>
+    </sc-for>
+  </nav>
+  <div class="Gap"></div>
+  <sc-if value="{{ readOnly }}" hint-placeholder-val="{{ false }}"><small>Read-only</small></sc-if>
+  <sc-if value="{{ editable }}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{ justSaved }}" hint-placeholder-val="{{ false }}">
+      <button type="button" class="Button" title="Reload the project on Tonverk" onClick="{{ showSaved }}">Saved</button>
+    </sc-if>
+    <sc-if value="{{ dirty }}" hint-placeholder-val="{{ false }}">
+      <button type="button" class="Button" title="Review unsaved changes" onClick="{{ showReview }}">{{ dirtyLabel }}</button>
+    </sc-if>
+    <button type="button" class="Button is-icon" aria-label="Undo" title="Undo (⌘Z)" disabled="{{ cantUndo }}" onClick="{{ undo }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 2.5L2 5.5l3 3M2.5 5.5H9a3 3 0 0 1 0 6H6"></path></svg></button>
+    <button type="button" class="Button is-icon" aria-label="Redo" title="Redo (⇧⌘Z)" disabled="{{ cantRedo }}" onClick="{{ redo }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9 2.5l3 3-3 3M11.5 5.5H5a3 3 0 0 0 0 6h3"></path></svg></button>
+    <button type="button" class="Button is-primary" title="Save project (⌘S)" disabled="{{ clean }}" onClick="{{ save }}">Save</button>
+  </sc-if>
+  <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="Menu" aria-label="Projects" onKeyDown="{{ menuKey }}">
+      <p>{{ cardPath }}</p>
+      <sc-for list="{{ projects }}" as="project" hint-placeholder-count="3">
+        <button type="button" class="Button" title="{{ project.path }}" aria-pressed="{{ project.on }}" onClick="{{ project.open }}">{{ project.name }}<small>{{ project.tag }}</small></button>
+      </sc-for>
+      <hr>
+      <button type="button" class="Button" onClick="{{ changeFolder }}">Open another folder…</button>
+    </div>
+  </sc-if>
+</header>
+
+<div class="Work">
+  <section class="Slots" aria-label="{{ listLabel }}">
+    <sc-if value="{{ isBanks }}" hint-placeholder-val="{{ true }}">
+      <nav aria-label="Banks">
+        <sc-for list="{{ banks }}" as="bank" hint-placeholder-count="8">
+          <button type="button" class="Button Bank" aria-label="{{ bank.label }}" aria-pressed="{{ bank.on }}" data-vacant="{{ bank.vacant }}" onClick="{{ bank.pick }}"><b>{{ bank.name }}</b><span>{{ bank.used }}</span></button>
+        </sc-for>
+      </nav>
+    </sc-if>
+    <nav aria-label="Usage filters">
+      <sc-for list="{{ filters }}" as="filter" hint-placeholder-count="4">
+        <button type="button" class="Button" aria-pressed="{{ filter.on }}" onClick="{{ filter.pick }}">{{ filter.name }} <span>{{ filter.count }}</span></button>
+      </sc-for>
+    </nav>
+    <sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}"><p>{{ noRowsText }}</p></sc-if>
+    <sc-if value="{{ hasRows }}" hint-placeholder-val="{{ true }}">
+    <div class="Scroll" role="region" tabindex="0" aria-label="{{ listLabel }}" onKeyDown="{{ rowKey }}">
+      <table aria-label="{{ listLabel }}">
+        <thead><tr><th scope="col">{{ idHeading }}</th><th scope="col">{{ nameHeading }}</th><th scope="col">Usage</th><th scope="col">Folder</th></tr></thead>
+        <tbody>
+          <sc-for list="{{ rows }}" as="row" hint-placeholder-count="16">
+            <tr data-row="{{ row.id }}" data-empty="{{ row.empty }}" aria-selected="{{ row.on }}" title="{{ row.path }}" onClick="{{ row.pick }}" onDoubleClick="{{ row.play }}"><th scope="row">{{ row.number }}</th><td>{{ row.name }}<sc-if value="{{ row.edited }}" hint-placeholder-val="{{ false }}"><small>edited</small></sc-if></td><td data-usage="{{ row.usage }}">{{ row.status }}</td><td>{{ row.folder }}</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+    </sc-if>
+  </section>
+
+  <sc-if value="{{ isDetails }}" hint-placeholder-val="{{ true }}">
+  <aside class="Pane" aria-label="Details">
+    <header>
+      <h2><b>{{ slotName }}</b> {{ currentName }}</h2>
+      <sc-if value="{{ canReplace }}" hint-placeholder-val="{{ true }}">
+        <button type="button" class="Button" onClick="{{ startReplace }}">Replace</button>
+      </sc-if>
+    </header>
+    <div class="PaneBody">
+      <sc-if value="{{ noSelection }}" hint-placeholder-val="{{ false }}"><p>Select a row to see where it’s used.</p></sc-if>
+      <sc-if value="{{ hasPath }}" hint-placeholder-val="{{ true }}"><p>{{ currentPath }}</p></sc-if>
+      <sc-if value="{{ isMissing }}" hint-placeholder-val="{{ false }}"><p data-tone="missing">This file isn’t on the card.</p></sc-if>
+      <sc-if value="{{ wasPath }}" hint-placeholder-val="{{ false }}"><div class="Was"><span>Was {{ wasPath }}</span><button type="button" class="Button" onClick="{{ revert }}">Revert</button></div></sc-if>
+      <sc-if value="{{ isIndirect }}" hint-placeholder-val="{{ false }}"><p data-tone="indirect"><b>Used indirectly.</b> Patterns play this file through internal IDs, not through {{ slotName }}.</p></sc-if>
+      <sc-if value="{{ isUnused }}" hint-placeholder-val="{{ false }}"><p>No patterns in {{ projectName }} use this.</p></sc-if>
+      <sc-for list="{{ usageGroups }}" as="group" hint-placeholder-count="2">
+        <details open="{{ group.open }}">
+          <summary><b>{{ group.name }}</b><small>{{ group.tag }}</small></summary>
+          <p>{{ group.idsLabel }} <span>{{ group.ids }}</span></p>
+          <sc-for list="{{ group.patterns }}" as="pattern" hint-placeholder-count="2">
+            <section>
+              <strong>{{ pattern.name }}</strong>
+              <sc-for list="{{ pattern.tracks }}" as="track" hint-placeholder-count="1"><div><div>{{ track.name }}</div><span>{{ track.id }}</span></div></sc-for>
+            </section>
+          </sc-for>
+        </details>
+      </sc-for>
+    </div>
+  </aside>
+  </sc-if>
+
+  <sc-if value="{{ isBrowse }}" hint-placeholder-val="{{ false }}">
+  <aside class="Pane" aria-label="Replace sample">
+    <header>
+      <h2>Replace <b>{{ slotName }}</b> {{ currentName }}</h2>
+      <button type="button" class="Button" onClick="{{ stopReplace }}">Done</button>
+    </header>
+    <p class="Impact">{{ impact }}</p>
+    <label class="Search"><input type="search" aria-label="Search the whole card" placeholder="Search the whole card" value="{{ query }}" onChange="{{ onQuery }}"></label>
+    <sc-if value="{{ notSearching }}" hint-placeholder-val="{{ true }}">
+      <nav class="Crumbs" aria-label="Folder">
+        <sc-for list="{{ crumbs }}" as="crumb" hint-placeholder-count="4"><button type="button" class="Button" aria-current="{{ crumb.on }}" onClick="{{ crumb.pick }}">{{ crumb.name }}</button><i aria-hidden="true">{{ crumb.slash }}</i></sc-for>
+      </nav>
+    </sc-if>
+    <div class="Files" role="group" aria-label="Files on the card" onKeyDown="{{ fileKey }}">
+      <sc-if value="{{ noFiles }}" hint-placeholder-val="{{ false }}"><p>No matching samples on this card.</p></sc-if>
+      <sc-for list="{{ folders }}" as="folder" hint-placeholder-count="1">
+        <button type="button" class="Button" onClick="{{ folder.open }}"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M1 2.5h3.5l1 1.5H11v6H1z"></path></svg><span>{{ folder.name }}</span><small>{{ folder.count }}</small></button>
+      </sc-for>
+      <sc-for list="{{ files }}" as="file" hint-placeholder-count="10">
+        <button type="button" class="Button" data-file="{{ file.path }}" title="{{ file.path }}" aria-pressed="{{ file.on }}" onClick="{{ file.pick }}" onDoubleClick="{{ file.assign }}"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M1 5v2M3.5 3v6M6 1v10M8.5 4v4M11 5v2"></path></svg><span>{{ file.name }}<em>{{ file.folder }}</em></span><small>{{ file.slots }}</small></button>
+      </sc-for>
+    </div>
+    <footer>
+      <button type="button" class="Button is-primary" title="{{ assignTitle }}" disabled="{{ cantAssign }}" onClick="{{ assign }}">Use in {{ slotName }}</button>
+    </footer>
+  </aside>
+  </sc-if>
+</div>
+
+<section class="Player" aria-label="Player">
+  <header>
+    <button type="button" class="Button is-icon" aria-label="{{ playLabel }}" title="{{ playLabel }} (Space)" disabled="{{ cantPlay }}" onClick="{{ togglePlay }}">
+      <sc-if value="{{ stopped }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"></path></svg></sc-if>
+      <sc-if value="{{ playing }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M2.5 2.5h9v9h-9z"></path></svg></sc-if>
+    </button>
+    <button type="button" class="Button is-icon" aria-label="Loop" title="Loop" aria-pressed="{{ isLoop }}" onClick="{{ toggleLoop }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9.5 1.5l2 2-2 2M11.5 3.5H4a2.5 2.5 0 0 0-2.5 2.5v.5M4.5 12.5l-2-2 2-2M2.5 10.5H10A2.5 2.5 0 0 0 12.5 8v-.5"></path></svg></button>
+    <button type="button" class="Button is-icon" aria-label="Ping-pong" title="Ping-pong loop" aria-pressed="{{ isPing }}" onClick="{{ togglePing }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.2 2.5v9M12.8 2.5v9M3.5 7h7M5.5 5l-2 2 2 2M8.5 5l2 2-2 2"></path></svg></button>
+    <strong title="{{ heardPath }}">{{ heardName }}</strong>
+    <span>{{ duration }}</span>
+    <sc-if value="{{ canCompare }}" hint-placeholder-val="{{ false }}">
+      <button type="button" class="Button" aria-pressed="{{ hearCurrent }}" title="{{ currentPath }}" onClick="{{ playCurrent }}">Current</button>
+      <button type="button" class="Button" aria-pressed="{{ hearNew }}" title="{{ candidate }}" onClick="{{ playNew }}">New</button>
+    </sc-if>
+    <label class="Check"><span><input type="checkbox" checked="{{ autoPlay }}" onChange="{{ toggleAuto }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"></path></svg></span>Play on select</label>
+  </header>
+  <div class="Waveform">
+    <sc-if value="{{ hasWave }}" hint-placeholder-val="{{ true }}">
+      <svg role="img" aria-label="Waveform" viewBox="0 0 600 60" preserveAspectRatio="none"><path d="M0 29.5H600V30.5H0Z" style="fill: var(--separator-color)"></path><path d="{{ wave }}" style="fill: var(--text-color)"></path></svg>
+      <input type="range" aria-label="Playhead" min="0" max="1000" value="{{ seekValue }}" onChange="{{ onSeek }}">
+      <i ref="{{ cursorRef }}" aria-hidden="true"></i>
+    </sc-if>
+    <sc-if value="{{ noWave }}" hint-placeholder-val="{{ false }}"><span>{{ noWaveText }}</span></sc-if>
+  </div>
+</section>
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}"><div class="MenuShade" style="top: 41px" onClick="{{ toggleMenu }}"></div></sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{ isReview }}" hint-placeholder-val="{{ false }}">
+<div class="DialogBackdrop">
+  <div class="Dialog Editor" style="height: auto" role="dialog" aria-modal="true" aria-label="Unsaved changes">
+    <header><h2>Unsaved changes to {{ projectName }}</h2></header>
+    <sc-if value="{{ clean }}" hint-placeholder-val="{{ false }}"><p>Nothing left to save.</p></sc-if>
+    <ul class="Changes">
+      <sc-for list="{{ changes }}" as="change" hint-placeholder-count="2">
+        <li><b>{{ change.slot }}</b><div><p>{{ change.before }} → <strong>{{ change.after }}</strong></p><p>{{ change.impact }}</p></div><button type="button" class="Button" aria-label="{{ change.revertLabel }}" onClick="{{ change.revert }}">Revert</button></li>
+      </sc-for>
+    </ul>
+    <div class="DialogActions">
+      <button type="button" class="Button" onClick="{{ closeDialog }}">Close</button>
+      <button type="button" class="Button is-primary" disabled="{{ clean }}" onClick="{{ save }}">Save</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{ isDiscard }}" hint-placeholder-val="{{ false }}">
+<div class="DialogBackdrop">
+  <div class="Dialog Editor" style="height: auto; width: min(440px, calc(100% - 32px))" role="dialog" aria-modal="true" aria-label="Save changes first?">
+    <header><h2>Save changes to {{ projectName }} first?</h2></header>
+    <p style="line-height: 1.5">{{ discardText }}</p>
+    <div class="DialogActions">
+      <button type="button" class="Button" onClick="{{ discard }}">Discard changes</button>
+      <button type="button" class="Button" onClick="{{ closeDialog }}">Keep editing</button>
+      <button type="button" class="Button is-primary" onClick="{{ saveAndGo }}">Save</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{ isSaved }}" hint-placeholder-val="{{ false }}">
+<div class="DialogBackdrop">
+  <div class="Dialog Editor" style="height: auto; width: min(440px, calc(100% - 32px))" role="dialog" aria-modal="true" aria-label="Project saved">
+    <header><h2>{{ projectName }} is saved</h2></header>
+    <p style="line-height: 1.5">Reload it on Tonverk to hear the changes. The previous version is kept at [backup path].</p>
+    <div class="DialogActions"><button type="button" class="Button is-primary" onClick="{{ closeDialog }}">Close</button></div>
+  </div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"enum","default":"editor","options":["editor","replace","review","discard","start"]},"theme":{"editor":"enum","default":"system","options":["system","light","dark"]},"$preview":{"width":900,"height":580}}'>
+class Component extends DCLogic {
+  state = { byScreen: {} };
+
+  // Sample data. IDs below 1024 are bank slots (128 per bank).
+  buildData() {
+    if (this.data) return this.data;
+    const D = '/User/2026/drums/';
+    const E = D + 'events/';
+    const R = '/User/Recordings/';
+    const slots = {};
+    const put = (start, paths) => paths.forEach((path, i) => { slots[start + i] = path; });
+    put(1, ['bd-01', 'bd-02', 'bd-03', 'bd-04', 'sd-01', 'sd-02', 'hh-01', 'hh-02', 'oh-01', 'cp-01', 'rim-01', 'cy'].map((n) => D + n + '.wav'));
+    put(13, ['bd-a1', 'bd-a2-gnarly', 'bd-a4-gnarly', 'bd-a5', 'sd-a1', 'sd-a2'].map((n) => E + n + '.wav'));
+    put(21, ['SDRONE', 'REC-01', 'REC-02', 'REC-03'].map((n) => R + n + '.wav'));
+    put(128, ['perc-01', 'perc-02', 'perc-03', 'perc-04', 'perc-05'].map((n) => '/User/2026/perc/' + n + '.wav'));
+    put(133, ['sub-01', 'sub-02', 'sub-03'].map((n) => '/User/2026/bass/' + n + '.wav'));
+    put(256, ['ep-01', 'ep-02', 'ep-03', 'ep-04', 'ep-05'].map((n) => '/User/2026/keys/' + n + '.wav'));
+    put(384, ['REC-04', 'REC-05', 'REC-06'].map((n) => R + n + '.wav'));
+    const internal = {
+      7733: E + 'bd-a4-gnarly.wav', 7739: D + 'cy.wav', 7905: D + 'bd-02.wav', 7906: D + 'hh-02.wav',
+      7909: E + 'bd-a4-gnarly.wav', 7913: D + 'sd-02.wav', 7914: D + 'cp-01.wav', 8010: E + 'bd-a4-gnarly.wav',
+    };
+    const waves = {};
+    [1, 2, 3, 4, 5, 6, 7, 8, 12].forEach((n) => { waves[n] = '/User/Wavetables/wt-' + String(n).padStart(2, '0') + '.wav'; });
+    const missing = new Set([D + 'sd-02.wav', D + 'oh-01.wav', '/User/Wavetables/wt-06.wav']);
+    const extra = ['bd-05', 'bd-06', 'hh-03', 'sd-03', 'tom-01', 'tom-02'].map((n) => D + n + '.wav')
+      .concat(['bd-a3', 'bd-a6', 'sd-a3'].map((n) => E + n + '.wav'))
+      .concat(['perc-06', 'perc-07'].map((n) => '/User/2026/perc/' + n + '.wav'))
+      .concat(['sub-04'].map((n) => '/User/2026/bass/' + n + '.wav'));
+    const files = [...new Set([...Object.values(slots), ...Object.values(waves), ...extra])]
+      .filter((path) => !missing.has(path)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    const hits = {
+      1: [['A01', 'T1 · Single Player']],
+      4: [['A01', 'T2 · Single Player'], ['B01 Dawn', 'T1 · Single Player'], ['B01 Dawn', 'T4 · Stretcher']],
+      5: [['A01', 'T3 · Single Player']],
+      9: [['A02', 'T2 · Single Player']],
+      11: [['B01 Dawn', 'T5 · Single Player']],
+      21: [['C11', 'T6 · Stretcher']],
+      133: [['B01 Dawn', 'T6 · Single Player']],
+      256: [['C03', 'T1 · Single Player']],
+      7733: [['A02', 'T3 · Subtracks 1']],
+      7905: [['A01', 'T4 · Subtracks 1']],
+      7906: [['A01', 'T4 · Subtracks 2']],
+      7909: [['C03', 'T3 · Subtracks 1']],
+      8010: [['C11', 'T3 · Subtracks 1']],
+    };
+    const waveHits = {
+      2: [['A02', 'T5 · Wavetone · Osc 1']], 3: [['A02', 'T5 · Wavetone · Osc 2']],
+      7: [['C03', 'T7 · Wavetone · Osc 1']], 12: [['C11', 'T7 · Wavetone · Osc 1']],
+    };
+    this.data = { slots, internal, waves, missing, files, hits, waveHits };
+    return this.data;
+  }
+
+  screenName() { return this.props.screen ?? 'editor'; }
+
+  initial(screen) {
+    const D = '/User/2026/drums/';
+    const edits = { 4: D + 'events/bd-a5.wav', 3: D + 'events/bd-a1.wav' };
+    const base = {
+      stage: 'editor', project: '26L', saved: {}, history: [{}], step: 0, view: 'banks', bank: 0, filter: 'All',
+      selected: 4, pane: 'details', folder: D, query: '', candidate: '', hear: 'current', autoPlay: true,
+      mode: 'once', playing: false, seek: 0, menu: false, dialog: '', next: null, justSaved: false,
+    };
+    if (screen === 'start') return { ...base, stage: 'folder' };
+    if (screen === 'replace') return { ...base, pane: 'browse', candidate: D + 'bd-06.wav', hear: 'new' };
+    if (screen === 'review') return { ...base, history: [{}, edits], step: 1, dialog: 'review' };
+    if (screen === 'discard') return { ...base, history: [{}, edits], step: 1, dialog: 'discard', next: { project: '26Lb' } };
+    return base;
+  }
+
+  now() { const name = this.screenName(); return this.state.byScreen[name] ?? this.initial(name); }
+
+  set(patch, after) {
+    const name = this.screenName();
+    this.setState((state) => ({
+      byScreen: { ...state.byScreen, [name]: { ...(state.byScreen[name] ?? this.initial(name)), ...patch } },
+    }), after);
+  }
+
+  componentWillUnmount() { this.silence(); if (this.audio) this.audio.close(); }
+
+  base(path) { return path.slice(path.lastIndexOf('/') + 1); }
+  dir(path) { return path.slice(0, path.lastIndexOf('/') + 1); }
+  slotLabel(id, view) {
+    if (view === 'waves') return 'WT ' + id;
+    return id >= 1024 ? 'ID ' + id : 'ABCDEFGH'[Math.floor(id / 128)] + (id % 128);
+  }
+
+  // Same rules as fileAssignments and poolRows in the app.
+  usageOf(s, id, view) {
+    const d = this.buildData();
+    const wave = view === 'waves';
+    const names = wave ? d.waves : { ...d.slots, ...s.saved, ...s.history[s.step], ...d.internal };
+    const hits = wave ? d.waveHits : d.hits;
+    const path = names[id];
+    if (!path) return { path: '', ids: [], hitIds: [], direct: false, status: '', kind: undefined, missing: false };
+    const ids = Object.keys(names).map(Number).filter((other) => names[other] === path);
+    const hitIds = ids.filter((other) => hits[other]);
+    const direct = hitIds.includes(id);
+    const missing = d.missing.has(path);
+    const word = direct ? 'Used' : hitIds.length ? 'Used indirectly' : 'Unused';
+    return {
+      path, ids, hitIds, direct, missing,
+      status: word + (missing ? ' · Missing' : ''),
+      kind: missing ? 'missing' : direct ? 'used' : hitIds.length ? 'indirect' : 'unused',
+    };
+  }
+
+  impactOf(s, id) {
+    const hits = this.buildData().hits[id];
+    if (hits) {
+      const patterns = [...new Set(hits.map((hit) => hit[0]))];
+      return 'Changes ' + hits.length + (hits.length === 1 ? ' track in ' : ' tracks in ') + patterns.join(', ') + '.';
+    }
+    const before = this.usageOf({ ...s, history: [{}], step: 0 }, id, 'banks');
+    return before.hitIds.length
+      ? 'Patterns use the original through internal IDs, so they won’t change.'
+      : 'No patterns use this slot.';
+  }
+
+  commit(id, path) {
+    const s = this.now();
+    const d = this.buildData();
+    const original = s.saved[id] ?? d.slots[id];
+    const next = { ...s.history[s.step] };
+    if (path === original) delete next[id]; else next[id] = path;
+    this.set({ history: [...s.history.slice(0, s.step + 1), next], step: s.step + 1, justSaved: false });
+  }
+
+  move(offset) {
+    const s = this.now();
+    this.stop();
+    this.set({ step: Math.max(0, Math.min(s.history.length - 1, s.step + offset)) });
+  }
+
+  saveNow(patch) {
+    const s = this.now();
+    this.set({ saved: { ...s.saved, ...s.history[s.step] }, history: [{}], step: 0, dialog: '', justSaved: true, ...patch });
+  }
+
+  // Unsaved edits belong to one project, so leaving it asks first.
+  leave(next) {
+    const s = this.now();
+    if (next.project === s.project && s.stage === 'editor') { this.set({ menu: false }); return; }
+    if (Object.keys(s.history[s.step]).length) { this.set({ menu: false, dialog: 'discard', next }); return; }
+    this.go(next);
+  }
+
+  go(next) {
+    this.stop();
+    const fresh = this.initial('editor');
+    this.set(next.folder ? { ...fresh, stage: 'folder' } : { ...fresh, project: next.project });
+  }
+
+  select(id, scroll) {
+    const s = this.now();
+    this.stop();
+    const { path, missing } = this.usageOf(s, id, s.view);
+    const patch = { selected: id, seek: 0, hear: 'current', candidate: '' };
+    if (s.pane === 'browse' && path) { patch.folder = this.dir(path); patch.query = ''; }
+    this.set(patch, scroll ? () => {
+      const row = scroll.querySelector('tr[data-row="' + id + '"]');
+      if (row) row.scrollIntoView({ block: 'nearest' });
+    } : undefined);
+    if (s.autoPlay && path && !missing) this.play(path, 0);
+  }
+
+  pickFile(path) {
+    const auto = this.now().autoPlay;
+    this.stop();
+    this.set({ candidate: path, hear: 'new', seek: 0 });
+    if (auto) this.play(path, 0);
+  }
+
+  // Stand-in audio, made from the file name so every sample sounds different.
+  render(path) {
+    this.cache = this.cache ?? {};
+    if (this.cache[path]) return this.cache[path];
+    const name = this.base(path).toLowerCase();
+    let seed = 7;
+    for (const char of path) seed = (seed * 31 + char.charCodeAt(0)) >>> 0;
+    const vary = (seed % 1000) / 1000;
+    const rate = 24000;
+    const lengths = [['bd', 0.5], ['sd', 0.34], ['hh', 0.12], ['cp', 0.3], ['rim', 0.1], ['cy', 1.4], ['tom', 0.5], ['perc', 0.28], ['sub', 0.9], ['ep', 1.6], ['sdrone', 3.2], ['rec', 2.2], ['wt', 1]];
+    const match = lengths.filter((entry) => name.startsWith(entry[0])).pop() ?? ['perc', 0.3];
+    const kind = match[0];
+    const seconds = match[1] * (0.8 + vary * 0.4);
+    const count = Math.floor(rate * seconds);
+    const data = new Float32Array(count);
+    let phase = 0;
+    let last = 0;
+    let noiseSeed = seed || 1;
+    const noise = () => { noiseSeed = (noiseSeed * 1664525 + 1013904223) >>> 0; return noiseSeed / 2147483648 - 1; };
+    const turn = Math.PI * 2;
+    for (let i = 0; i < count; i++) {
+      const t = i / rate;
+      const p = i / count;
+      const fade = Math.min(1, (count - i) / 200);
+      let v = 0;
+      if (kind === 'bd' || kind === 'tom') {
+        phase += ((kind === 'bd' ? 42 : 90) + vary * 20 + (kind === 'bd' ? 170 : 60) * Math.exp(-t * 28)) / rate;
+        v = Math.sin(phase * turn) * Math.exp(-t * (6 + vary * 5));
+        if (name.includes('gnarly')) v = Math.tanh(v * 5) * 0.8;
+      } else if (kind === 'sd') {
+        v = noise() * 0.6 * Math.exp(-t * 15) + Math.sin(t * turn * (180 + vary * 60)) * 0.5 * Math.exp(-t * 22);
+      } else if (kind === 'hh' || kind === 'cy') {
+        const n = noise(); v = (n - last) * 0.45 * Math.exp(-t * (kind === 'hh' ? 45 : 3.5)); last = n;
+      } else if (kind === 'cp') {
+        v = noise() * 0.7 * (t < 0.03 ? Math.exp(-(t % 0.01) * 300) : Math.exp(-(t - 0.03) * 20));
+      } else if (kind === 'rim') {
+        v = Math.sin(t * turn * (900 + vary * 500)) * Math.exp(-t * 70);
+      } else if (kind === 'perc') {
+        v = Math.sin(t * turn * (300 + vary * 700) + Math.sin(t * turn * 810) * 2) * Math.exp(-t * 16);
+      } else if (kind === 'sub') {
+        v = Math.sin(t * turn * (45 + vary * 25)) * 0.9 * Math.exp(-t * 2);
+      } else if (kind === 'ep') {
+        const f = 220 * Math.pow(2, Math.round(vary * 12) / 12);
+        v = Math.sin(t * turn * f + Math.sin(t * turn * f * 2) * 1.5 * Math.exp(-t * 5)) * 0.6 * Math.exp(-t * 2.4);
+      } else if (kind === 'wt') {
+        const x = (t * 110) % 1; v = (Math.sin(x * turn) * (1 - p) + (x * 2 - 1) * p) * 0.6;
+      } else {
+        const f = 70 + vary * 60;
+        v = (((t * f) % 1) - 0.5 + (((t * f * 1.006) % 1) - 0.5)) * 0.55 * (0.5 + 0.5 * Math.sin(p * turn * (1 + vary * 3)));
+      }
+      data[i] = Math.max(-1, Math.min(1, v)) * fade;
+    }
+    const columns = 600;
+    let top = '';
+    let bottom = '';
+    for (let x = 0; x < columns; x++) {
+      let low = 0;
+      let high = 0;
+      for (let i = Math.floor(x * count / columns); i < Math.floor((x + 1) * count / columns); i++) {
+        if (data[i] < low) low = data[i];
+        if (data[i] > high) high = data[i];
+      }
+      top += (x ? 'L' : 'M') + x + ' ' + (29.6 - high * 28).toFixed(1);
+      bottom = 'L' + x + ' ' + (30.4 - low * 28).toFixed(1) + bottom;
+    }
+    this.cache[path] = { data, rate, seconds: count / rate, path: top + bottom + 'Z' };
+    return this.cache[path];
+  }
+
+  place(fraction) { if (this.cursor) this.cursor.style.left = 'min(' + fraction * 100 + '%, 100% - 1px)'; }
+
+  silence() {
+    cancelAnimationFrame(this.frame);
+    if (this.source) { this.source.onended = null; try { this.source.stop(); } catch (error) { /* already ended */ } this.source = null; }
+  }
+
+  stop() { this.silence(); this.place(0); if (this.now().playing) this.set({ playing: false, seek: 0 }); }
+
+  play(path, from, mode = this.now().mode) {
+    this.silence();
+    const sound = this.render(path);
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    this.audio = this.audio ?? new Audio();
+    this.audio.resume();
+    const n = sound.data.length;
+    const ping = mode === 'ping';
+    const buffer = this.audio.createBuffer(1, ping ? n * 2 : n, sound.rate);
+    const out = buffer.getChannelData(0);
+    out.set(sound.data);
+    if (ping) for (let i = 0; i < n; i++) out[n + i] = sound.data[n - 1 - i];
+    const source = this.audio.createBufferSource();
+    source.buffer = buffer;
+    source.loop = mode !== 'once';
+    source.connect(this.audio.destination);
+    const began = this.audio.currentTime;
+    source.start(0, from * sound.seconds);
+    source.onended = () => this.stop();
+    this.source = source;
+    this.set({ playing: true });
+    const tick = () => {
+      let at = from + (this.audio.currentTime - began) / sound.seconds;
+      if (mode === 'loop') at %= 1;
+      if (ping) { at %= 2; if (at > 1) at = 2 - at; }
+      this.place(Math.min(1, at));
+      this.frame = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
+  changeMode(mode) {
+    const s = this.now();
+    this.set({ mode });
+    if (s.playing) this.play(this.heard(s), 0, mode);
+  }
+
+  heard(s) {
+    if (s.pane === 'browse' && s.hear === 'new' && s.candidate) return s.candidate;
+    return s.selected == null ? '' : this.usageOf(s, s.selected, s.view).path;
+  }
+
+  toggle() {
+    const s = this.now();
+    const path = this.heard(s);
+    if (!path || this.buildData().missing.has(path)) return;
+    if (s.playing) this.stop(); else this.play(path, s.seek / 1000);
+  }
+
+  renderVals() {
+    const s = this.now();
+    const d = this.buildData();
+    const theme = this.props.theme ?? 'system';
+    const edits = s.history[s.step];
+    const editIds = Object.keys(edits).map(Number);
+    const dirty = editIds.length > 0;
+    const editable = s.project !== 'Factory';
+    const isBanks = s.view === 'banks';
+
+    const all = isBanks
+      ? Array.from({ length: 128 }, (_, i) => s.bank * 128 + i)
+      : Object.keys(s.view === 'waves' ? d.waves : d.internal).map(Number);
+    const info = {};
+    all.forEach((id) => { info[id] = this.usageOf(s, id, s.view); });
+    const groups = {
+      All: all,
+      Used: all.filter((id) => info[id].hitIds.length),
+      Unused: all.filter((id) => info[id].path && !info[id].hitIds.length),
+      Missing: all.filter((id) => info[id].missing),
+    };
+    const ids = groups[s.filter];
+    const rows = ids.map((id) => {
+      const { path, kind, status } = info[id];
+      return {
+        id, path, status, usage: kind, empty: !path, on: s.selected === id, edited: isBanks && id in edits,
+        number: isBanks ? id % 128 : id,
+        name: path ? this.base(path) : id === 0 ? 'Off' : 'Empty',
+        folder: path ? this.dir(path).slice(0, -1) : '',
+        pick: () => this.select(id),
+        play: () => { if (path && !d.missing.has(path)) this.play(path, 0); },
+      };
+    });
+
+    const chosen = s.selected == null ? null : this.usageOf(s, s.selected, s.view);
+    const path = chosen ? chosen.path : '';
+    const slotName = s.selected == null ? '' : this.slotLabel(s.selected, s.view);
+    const canReplace = Boolean(path) && isBanks && editable;
+    const isBrowse = s.pane === 'browse' && isBanks && editable;
+
+    const table = s.view === 'waves' ? d.waveHits : d.hits;
+    const patternsOf = (list) => {
+      const byName = new Map();
+      list.forEach((id) => (table[id] ?? []).forEach(([name, track]) => {
+        if (!byName.has(name)) byName.set(name, []);
+        byName.get(name).push({ name: track, id: this.slotLabel(id, s.view) });
+      }));
+      return [...byName].sort((a, b) => a[0].localeCompare(b[0])).map(([name, tracks]) => ({ name, tracks }));
+    };
+    const usageGroups = path ? [{
+      name: s.project, tag: 'Current', open: true, idsLabel: 'Assigned to',
+      ids: chosen.ids.map((id) => this.slotLabel(id, s.view)).join(', '), patterns: patternsOf(chosen.ids),
+    }] : [];
+    if (path === d.slots[4] && isBanks) {
+      usageGroups.push({
+        name: s.project === '26Lb' ? '26L' : '26Lb', tag: '', open: false, idsLabel: 'Assigned to', ids: 'A4',
+        patterns: [{ name: 'A01', tracks: [{ name: 'T2 · Single Player', id: 'A4' }] }],
+      });
+    }
+
+    // Card browser. Paths start at the card root, so nothing outside it exists here.
+    const pool = { ...d.slots, ...s.saved, ...edits };
+    const where = {};
+    Object.keys(pool).forEach((id) => { (where[pool[id]] = where[pool[id]] ?? []).push(this.slotLabel(Number(id), 'banks')); });
+    const query = s.query.trim().toLowerCase();
+    const shown = query
+      ? d.files.filter((file) => file.toLowerCase().includes(query))
+      : d.files.filter((file) => this.dir(file) === s.folder);
+    const files = shown.map((file) => ({
+      path: file, name: this.base(file), folder: query ? this.dir(file).slice(0, -1) : '',
+      slots: (where[file] ?? []).join(' '), on: s.candidate === file,
+      pick: () => this.pickFile(file),
+      assign: () => { if (file !== path) this.commit(s.selected, file); },
+    }));
+    const inner = {};
+    if (!query) d.files.forEach((file) => {
+      if (file.startsWith(s.folder) && this.dir(file) !== s.folder) {
+        const name = file.slice(s.folder.length).split('/')[0];
+        inner[name] = (inner[name] ?? 0) + 1;
+      }
+    });
+    const folders = Object.keys(inner).map((name) => ({
+      name, count: inner[name], open: () => this.set({ folder: s.folder + name + '/' }),
+    }));
+    const parts = s.folder.split('/').filter(Boolean);
+    const crumbs = ['Card', ...parts].map((name, i) => ({
+      name, on: i === parts.length, slash: i === parts.length ? '' : '/',
+      pick: () => this.set({ folder: '/' + parts.slice(0, i).map((part) => part + '/').join('') }),
+    }));
+
+    const heardPath = this.heard(isBrowse ? s : { ...s, pane: 'details' });
+    const lost = d.missing.has(heardPath);
+    const sound = heardPath && !lost ? this.render(heardPath) : null;
+    const cantAssign = !isBrowse || !s.candidate || !path || s.candidate === path;
+    const assign = () => { if (!cantAssign) this.commit(s.selected, s.candidate); };
+
+    const step = (event, list, current, choose) => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      if (!list.length) return;
+      const at = list.indexOf(current);
+      const down = event.key === 'ArrowDown';
+      const next = event.metaKey ? (down ? list.length - 1 : 0) : at < 0 ? 0 : Math.max(0, Math.min(list.length - 1, at + (down ? 1 : -1)));
+      choose(list[next]);
+    };
+
+    const views = [['banks', 'Sample pool', Object.keys(d.slots).length], ['internal', 'Internal', Object.keys(d.internal).length], ['waves', 'Wavetables', Object.keys(d.waves).length]];
+    const next = s.next ?? {};
+
+    return {
+      rootClass: theme === 'system' ? 'tv-root' : 'tv-root ' + theme,
+      isStart: s.stage !== 'editor', isFolderStep: s.stage === 'folder', isProjectStep: s.stage === 'project', isEditor: s.stage === 'editor',
+      cardPath: '/path/to/2026.12b',
+      openFolder: () => this.set({ stage: 'project' }),
+      backToFolder: () => this.set({ stage: 'folder' }),
+      projects: [['26L', 'User/Projects/26L'], ['26Lb', 'User/Projects/26Lb'], ['Factory', 'Elektron/Tonverk Factory Library/5-Projects/Factory']].map(([name, full]) => ({
+        name, path: full, tag: name === 'Factory' ? 'Read-only' : '', on: s.project === name,
+        open: () => this.leave({ project: name }),
+      })),
+      projectName: s.project, menuOpen: s.menu,
+      toggleMenu: () => this.set({ menu: !s.menu }),
+      menuKey: (event) => { if (event.key === 'Escape') this.set({ menu: false }); },
+      changeFolder: () => this.leave({ folder: true }),
+      views: views.map(([id, label, count]) => ({
+        label, count, on: s.view === id,
+        pick: () => { if (s.view !== id) { this.stop(); this.set({ view: id, filter: 'All', selected: null, pane: 'details', candidate: '' }); } },
+      })),
+      editable, readOnly: !editable, dirty, clean: !dirty, justSaved: s.justSaved && !dirty,
+      dirtyLabel: editIds.length + ' unsaved',
+      cantUndo: s.step === 0, cantRedo: s.step >= s.history.length - 1,
+      undo: () => this.move(-1), redo: () => this.move(1), save: () => this.saveNow({}),
+      showReview: () => this.set({ dialog: 'review' }), showSaved: () => this.set({ dialog: 'saved' }),
+      closeDialog: () => this.set({ dialog: '', next: null }),
+      isReview: s.dialog === 'review', isDiscard: s.dialog === 'discard', isSaved: s.dialog === 'saved',
+      discardText: (editIds.length === 1 ? '1 change isn’t' : editIds.length + ' changes aren’t') + ' saved yet. You’re about to open ' + (next.project ?? 'another folder') + '.',
+      discard: () => this.go(next), saveAndGo: () => this.go(next),
+      changes: editIds.map((id) => ({
+        slot: this.slotLabel(id, 'banks'), before: s.saved[id] ?? d.slots[id], after: edits[id], impact: this.impactOf(s, id),
+        revertLabel: 'Revert ' + this.slotLabel(id, 'banks'),
+        revert: () => this.commit(id, s.saved[id] ?? d.slots[id]),
+      })),
+
+      isBanks,
+      banks: Array.from('ABCDEFGH', (name, i) => {
+        const used = Object.keys(d.slots).filter((id) => Math.floor(id / 128) === i).length;
+        return {
+          name, used, vacant: !used, on: s.bank === i, label: 'Bank ' + name + ', ' + used + ' of ' + (i ? 128 : 127) + ' occupied',
+          pick: () => { if (s.bank !== i) { this.stop(); this.set({ bank: i, selected: null, candidate: '' }); } },
+        };
+      }),
+      filters: Object.keys(groups).map((name) => ({
+        name, count: groups[name].length, on: s.filter === name,
+        pick: () => { this.stop(); this.set({ filter: name, selected: groups[name].includes(s.selected) ? s.selected : null }); },
+      })),
+      rows, hasRows: rows.length > 0, noRows: !rows.length,
+      noRowsText: s.view === 'waves' ? 'No matching wavetables.' : 'No matching samples.',
+      idHeading: s.view === 'internal' ? 'ID' : 'Slot', nameHeading: s.view === 'waves' ? 'Wavetable' : 'Sample',
+      listLabel: isBanks ? 'Bank ' + 'ABCDEFGH'[s.bank] : s.view === 'waves' ? 'Wavetables' : 'Internal samples',
+      rowKey: (event) => {
+        if (event.key === ' ') { event.preventDefault(); this.toggle(); return; }
+        const box = event.currentTarget;
+        step(event, ids, s.selected, (id) => this.select(id, box));
+      },
+
+      isDetails: !isBrowse, isBrowse, canReplace, slotName,
+      currentName: s.selected == null ? (isBrowse ? 'a sample' : 'Nothing selected') : path ? this.base(path) : 'Empty',
+      noSelection: s.selected == null, hasPath: Boolean(path), currentPath: path,
+      isMissing: Boolean(chosen && chosen.missing),
+      wasPath: isBanks && s.selected in edits ? (s.saved[s.selected] ?? d.slots[s.selected]) : '',
+      revert: () => { this.stop(); this.commit(s.selected, s.saved[s.selected] ?? d.slots[s.selected]); },
+      isIndirect: Boolean(chosen && !chosen.direct && chosen.hitIds.length),
+      isUnused: Boolean(path && !chosen.hitIds.length), usageGroups,
+
+      startReplace: () => { this.stop(); this.set({ pane: 'browse', folder: this.dir(path), query: '', candidate: '', hear: 'current' }); },
+      stopReplace: () => { this.stop(); this.set({ pane: 'details', candidate: '', hear: 'current' }); },
+      impact: canReplace ? this.impactOf(s, s.selected) : 'Select an occupied slot on the left.',
+      query: s.query, onQuery: (event) => this.set({ query: event.target.value }), notSearching: !query,
+      crumbs, folders, files, noFiles: !files.length && !folders.length,
+      fileKey: (event) => {
+        if (event.key === ' ') { event.preventDefault(); this.toggle(); return; }
+        if (event.key === 'Enter' && event.target.dataset.file && !cantAssign) { event.preventDefault(); assign(); return; }
+        const box = event.currentTarget;
+        step(event, shown, s.candidate, (file) => {
+          this.pickFile(file);
+          const button = [...box.querySelectorAll('button[data-file]')].find((item) => item.dataset.file === file);
+          if (button) button.focus();
+        });
+      },
+      autoPlay: s.autoPlay, toggleAuto: () => this.set({ autoPlay: !s.autoPlay }),
+      cantAssign, assign, assignTitle: s.candidate ? 'Use ' + this.base(s.candidate) + ' in ' + slotName + ' (Return)' : 'Choose a file first', candidate: s.candidate,
+
+      playing: s.playing, stopped: !s.playing, playLabel: s.playing ? 'Stop' : 'Play', cantPlay: !sound,
+      togglePlay: () => this.toggle(),
+      isLoop: s.mode !== 'once', isPing: s.mode === 'ping',
+      toggleLoop: () => this.changeMode(s.mode === 'once' ? 'loop' : 'once'),
+      togglePing: () => this.changeMode(s.mode === 'ping' ? 'loop' : 'ping'),
+      heardPath, heardName: heardPath ? this.base(heardPath) : '', duration: sound ? sound.seconds.toFixed(2) + ' s' : '',
+      canCompare: isBrowse && Boolean(s.candidate) && Boolean(path) && !chosen.missing && s.candidate !== path,
+      hearCurrent: s.hear === 'current', hearNew: s.hear === 'new',
+      playCurrent: () => { this.set({ hear: 'current', seek: 0 }); this.play(path, 0); },
+      playNew: () => { this.set({ hear: 'new', seek: 0 }); this.play(s.candidate, 0); },
+      hasWave: Boolean(sound), noWave: !sound, wave: sound ? sound.path : '',
+      noWaveText: lost ? 'File not found on the card' : 'Select a sample to preview',
+      seekValue: s.seek,
+      onSeek: (event) => {
+        const seek = Number(event.target.value);
+        this.set({ seek });
+        this.place(seek / 1000);
+        if (s.playing) this.play(heardPath, seek / 1000);
+      },
+      cursorRef: (element) => { this.cursor = element; },
+    };
+  }
+}
+</script>
+</body>
+</html>

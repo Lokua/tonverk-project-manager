@@ -1,57 +1,83 @@
 import styled from '@emotion/styled'
 
+import Button from './Button'
+import Pane from './Pane'
 import { type AudioKind, type Pool, slotLabel } from './banks'
 import type { ReferenceIndex } from './bridge'
-import { cardPath, displayCardPath, fileAssignments, groupHits } from './usage'
+import { fileName } from './cardFiles'
+import { describeSources } from './edits'
+import {
+  assignedIds,
+  cardPath,
+  displayCardPath,
+  fileAssignments,
+  groupHits,
+} from './usage'
 
-const Sidebar = styled.aside`
-  width: clamp(218px, 26vw, 330px);
-  padding: 12px;
+const Body = styled.div`
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 12px;
   overflow: auto;
-  font-size: 11px;
-  line-height: 1.45;
-  background: var(--bg-controls);
-  border: 1px solid var(--border-color);
 
-  header,
-  section > div {
-    display: flex;
-    justify-content: space-between;
-    gap: 6px;
+  &:focus-visible {
+    outline: none;
   }
 
-  h2,
-  h3,
-  p {
-    margin: 0 0 8px;
+  > p {
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
   }
 
-  h3,
-  summary {
-    font-size: inherit;
-    font-weight: bold;
+  > [data-tone='missing'] {
+    color: var(--usage-missing);
   }
 
-  details,
-  section {
-    padding: 7px 0;
+  > [data-tone='indirect'] b {
+    color: var(--usage-indirect);
+  }
+
+  details {
+    padding: 8px 0;
     border-top: 1px solid var(--border-color);
   }
 
   summary {
+    font-weight: bold;
     cursor: pointer;
 
     small {
       margin-left: 6px;
+      font-weight: normal;
     }
   }
 
-  details[open] summary {
-    margin-bottom: 8px;
+  summary b {
+    color: var(--accent);
   }
 
-  span {
-    color: var(--accent);
+  section strong {
+    color: var(--strong-text);
+  }
+
+  details p {
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  details p span,
+  section span {
+    color: var(--strong-text);
+  }
+
+  section {
+    margin-top: 8px;
+  }
+
+  section > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
   }
 
   section span {
@@ -59,19 +85,23 @@ const Sidebar = styled.aside`
     text-align: right;
   }
 
-  [data-indirect='true'] {
-    font-weight: bold;
-    color: var(--usage-indirect);
+  [role='alert'] {
+    color: var(--warning);
   }
+`
 
-  @media (max-width: 790px) and (max-height: 569px) {
-    width: 44%;
-    padding: 8px;
-  }
+const Original = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 4px 2px 4px 9px;
+  background: var(--accent-modified);
 
-  @media (max-width: 790px) and (min-height: 570px) {
-    width: 100%;
-    max-height: min(145px, 45%);
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 `
 
@@ -80,57 +110,128 @@ type Props = {
   references?: ReferenceIndex
   kind: AudioKind
   pool: Pool
-  id: number
+  id?: number
+  missing: boolean
+  original?: string
+  busy: boolean
+  onReplace?: () => void
+  onRevert: () => void
 }
 
 export default function Details({
-  pool,
-  project,
   id,
+  pool,
   kind,
-  references,
+  original,
+  busy,
+  onReplace,
+  onRevert,
+  ...rest
 }: Props) {
-  const wave = kind === 'wavetable'
-  const label = wave ? 'Wavetable' : 'Sample'
-  const selected = formatId(kind, id)
-  const { path, ids, hits, direct } = fileAssignments(pool, kind)(id)
-  const indirect = !direct && hits.length > 0
-  const projects = path ? (references?.files[cardPath(path)] ?? []) : []
-  const current = projects.find((entry) => entry.project === project)
-  const otherIds = wave ? current?.samples : current?.wavetables
-  const others = projects.filter((entry) => entry.project !== project)
-  const skipped = Object.entries(references?.skipped ?? {})
+  const path =
+    id === undefined ? undefined : fileAssignments(pool, kind)(id).path
 
   return (
-    <Sidebar aria-label={`${label} details`} tabIndex={0}>
+    <Pane aria-label="Details">
       <header>
-        <h2>{label} Details</h2>
-        <small>{selected}</small>
+        <h2 title={path && displayCardPath(path)}>
+          {id === undefined ? (
+            'Nothing selected'
+          ) : (
+            <>
+              <b>{formatId(kind, id)}</b> {path ? fileName(path) : 'Empty'}
+            </>
+          )}
+        </h2>
+        {onReplace && (
+          <Button type="button" disabled={busy} onClick={onReplace}>
+            Replace
+          </Button>
+        )}
       </header>
-      <p>{path ? displayCardPath(path) : 'No file assigned'}</p>
+      <Body tabIndex={0}>
+        {id === undefined ? (
+          <p>Select a row to see where it’s used.</p>
+        ) : (
+          <>
+            {path && <p>{displayCardPath(path)}</p>}
+            {original && (
+              <Original>
+                <span>Was {displayCardPath(original)}</span>
+                <Button type="button" disabled={busy} onClick={onRevert}>
+                  Revert
+                </Button>
+              </Original>
+            )}
+            <Usage key={id} id={id} pool={pool} kind={kind} {...rest} />
+          </>
+        )}
+      </Body>
+    </Pane>
+  )
+}
+
+type UsageProps = Pick<
+  Props,
+  'project' | 'references' | 'kind' | 'pool' | 'missing'
+> & {
+  id: number
+}
+
+function Usage({ id, pool, kind, project, references, missing }: UsageProps) {
+  const wave = kind === 'wavetable'
+  const { path, ids, hits, direct } = fileAssignments(pool, kind)(id)
+  const otherKind = wave ? 'sample' : 'wavetable'
+  const otherIds = path ? assignedIds(pool, otherKind, path) : []
+  const projects = path ? (references?.files[cardPath(path)] ?? []) : []
+  const others = projects.filter((entry) => entry.project !== project)
+  const skipped = Object.entries(references?.skipped ?? {})
+  const { bySlot, limitations } = pool.usage
+  const usage = wave ? pool.usage.wavetables : bySlot
+  const otherUsage = wave ? bySlot : pool.usage.wavetables
+  const used = hits.length > 0 || otherIds.some((id) => otherUsage[id]?.length)
+  const empty = !path && !usage[id]?.length
+
+  if (empty) {
+    return <p>No file is assigned to this slot.</p>
+  }
+
+  return (
+    <>
+      {path && missing && (
+        <p data-tone="missing">This file isn’t on the card.</p>
+      )}
+      {!direct && hits.length > 0 && (
+        <p data-tone="indirect">
+          <b>Used indirectly.</b> Patterns play this file through{' '}
+          {wave ? 'other wavetable slots' : describeSources(hits)}, not through{' '}
+          {formatId(kind, id)}.
+        </p>
+      )}
+      {!used && limitations.length === 0 && (
+        <p>No patterns in {projectName(project)} use this.</p>
+      )}
       <details open>
         <summary title={project}>
-          {projectName(project)} <small>Current</small>
+          <b>{projectName(project)}</b>
+          <small>Current</small>
         </summary>
-        {indirect && (
-          <p>
-            <b data-indirect="true">Used indirectly</b> · No direct pattern hits
-            on {selected}.
-          </p>
-        )}
         <ProjectPatterns kind={kind} ids={ids} usage={pool.usage} />
-        {otherIds && otherIds.length > 0 && (
-          <ProjectPatterns
-            kind={wave ? 'sample' : 'wavetable'}
-            ids={otherIds}
-            usage={pool.usage}
-          />
+        {otherIds.length > 0 && (
+          <ProjectPatterns kind={otherKind} ids={otherIds} usage={pool.usage} />
         )}
+        {limitations.map((reason) => (
+          <p role="alert" key={reason}>
+            {reason}
+          </p>
+        ))}
       </details>
       {path && !references && <p role="status">Checking other projects…</p>}
       {others.map(({ project: name, samples, wavetables }) => (
         <details key={name}>
-          <summary title={name}>{projectName(name)}</summary>
+          <summary title={name}>
+            <b>{projectName(name)}</b>
+          </summary>
           {samples.length > 0 && (
             <ProjectPatterns
               kind="sample"
@@ -145,6 +246,11 @@ export default function Details({
               usage={references?.usage[name]}
             />
           )}
+          {references?.usage[name]?.limitations.map((reason) => (
+            <p role="alert" key={reason}>
+              {reason}
+            </p>
+          ))}
         </details>
       ))}
       {skipped.length > 0 && (
@@ -157,7 +263,7 @@ export default function Details({
           ))}
         </details>
       )}
-    </Sidebar>
+    </>
   )
 }
 
@@ -170,32 +276,15 @@ function ProjectPatterns({
   ids: number[]
   usage?: Pool['usage']
 }) {
-  const wave = kind === 'wavetable'
-  const slots = wave ? ids : ids.filter((id) => id < 1024)
-  const internal = wave ? [] : ids.filter((id) => id >= 1024)
-  const hits = wave ? usage?.wavetables : usage?.bySlot
+  const hits = kind === 'wavetable' ? usage?.wavetables : usage?.bySlot
   const groups = hits ? groupHits(hits, ids) : []
   const format = (id: number) => formatId(kind, id)
 
   return (
     <>
-      {slots.length > 0 && (
-        <p>
-          {wave ? 'Wavetables' : 'Slots'}{' '}
-          <span>{slots.map(format).join(', ')}</span>
-        </p>
-      )}
-      {internal.length > 0 && (
-        <p>
-          Internal IDs <span>{internal.join(', ')}</span>
-        </p>
-      )}
-      {usage?.limitations.map((reason) => (
-        <p role="alert" key={reason}>
-          {reason}
-        </p>
-      ))}
-      {usage && <h3>Patterns ({groups.length})</h3>}
+      <p>
+        Assigned to <span>{ids.map(format).join(', ')}</span>
+      </p>
       {groups.map(([pattern, tracks]) => (
         <section key={pattern}>
           <strong>{pattern}</strong>

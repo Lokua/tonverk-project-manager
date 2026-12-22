@@ -19,12 +19,12 @@ pub(crate) struct Usage {
 
 #[derive(Serialize)]
 pub(crate) struct Hit {
-    pattern: String,
-    track: String,
-    machine: &'static str,
-    subtrack: Option<String>,
+    pub(crate) pattern: String,
+    pub(crate) track: String,
+    pub(crate) machine: &'static str,
+    pub(crate) subtrack: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    oscillator: Option<u8>,
+    pub(crate) oscillator: Option<u8>,
 }
 
 type Location = (u16, u16, Option<u32>);

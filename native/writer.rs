@@ -1,6 +1,7 @@
 //! Stage and verify Tonverk OS 1.5.2 edits. No writable database handle
 //! ever points into the supplied card. Publishing is a separate Save step.
 
+mod history;
 mod publish;
 mod staging;
 

@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "bun run ui && cargo run",
+    "dev": "bun scripts/dev.mjs",
     "clear-cache": "bun scripts/clear-cache.mjs",
     "ui": "tsc && vite build",
     "build": "bun run ui && cargo build",
@@ -20,6 +21,7 @@
     "@lokua/eslint-config": "11.0.0",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "5.2.0",
     "typescript": "~5.7.2",
     "vite": "^6.2.0"
   }

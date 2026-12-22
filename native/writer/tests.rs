@@ -42,6 +42,7 @@ fn verify_backup() -> Result<()> {
         );
         assert_eq!(pool::read_assignments(&source)?.1, bytes);
         println!("{name}: only E38 changed; source intact");
+        println!("{}", history::entry(name, "backup", &bytes, &edits)?);
     }
     Ok(())
 }
@@ -157,5 +158,32 @@ fn save_exchanges_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
     assert_eq!(fs::read(replacement)?, wav);
     assert!(save(&root.0, "Test", &original, &changes).is_err());
     assert_eq!(fs::read_dir(project.parent().unwrap())?.count(), 2);
+
+    let first = fs::read_to_string(project.join(history::FILE_NAME))?;
+    let entry: serde_json::Value = serde_json::from_str(&first)?;
+    assert_eq!(entry["project"], "Test");
+    assert_eq!(
+        entry["backup"],
+        backup.file_name().unwrap().to_str().unwrap()
+    );
+    assert_eq!(entry["changes"][0]["slot"], "E38");
+    assert_eq!(entry["changes"][0]["before"], "User/old.wav");
+    assert_eq!(entry["changes"][0]["after"], "User/new.wav");
+    assert!(!backup.join(history::FILE_NAME).exists());
+
+    // A second save keeps the first line and adds its own.
+    fs::write(root.0.join("User/old.wav"), wav)?;
+    let current = pool::read_assignments(&project)?.1;
+    let mut undo = ChangeSet::default();
+    undo.replace_sample(550, "User/new.wav", "User/old.wav")?;
+    save(&root.0, "Test", &current, &undo)?;
+    let both = fs::read_to_string(project.join(history::FILE_NAME))?;
+    assert!(both.starts_with(&first));
+    assert_eq!(both.lines().count(), 2);
+    assert!(can_edit(
+        &root.0,
+        Path::new("User/Projects/Test"),
+        &pool::read_assignments(&project)?.1
+    ));
     Ok(())
 }

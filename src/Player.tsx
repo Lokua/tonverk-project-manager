@@ -4,12 +4,16 @@ import {
   useEffectEvent,
   useRef,
   useState,
-  type ReactNode,
+  type RefObject,
 } from 'react'
 
 import type { AudioKind } from './banks'
 import Button from './Button'
-import { loadAudio } from './bridge'
+import Checkbox from './Checkbox'
+import IconButton from './IconButton'
+import Icon from './Icon'
+import { loadAudio, loadCardAudio } from './bridge'
+import { fileName } from './cardFiles'
 import {
   type Mode,
   pingPongBuffer,
@@ -17,52 +21,46 @@ import {
   seekFrame,
 } from './preview/playback'
 import { drawWaveform } from './preview/render'
+import { cardPath, displayCardPath } from './usage'
 
 const Panel = styled.section`
   display: grid;
   flex: none;
-  grid-template-rows: 24px minmax(0, 1fr);
-  gap: 5px;
-  min-width: 0;
-  container-type: inline-size;
-  height: 105px;
-  padding: 7px;
-  border: 1px solid var(--border-color);
-  border-radius: 2px;
+  grid-template-rows: 26px minmax(0, 1fr);
+  gap: 6px;
+  height: 104px;
+  padding: 7px 10px 10px;
   background: var(--bg-controls);
+  border-top: 1px solid var(--border-color);
 
   @media (max-height: 500px) {
-    height: 76px;
+    height: 80px;
   }
 
   > header {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     min-width: 0;
-  }
 
-  button {
-    padding: 0 6px;
-    white-space: nowrap;
-
-    &[aria-pressed='true'] {
-      background: var(--accent-selected);
-      border-color: var(--accent);
+    strong {
+      min-width: 0;
+      margin: 0 8px 0 6px;
+      overflow: hidden;
+      color: var(--strong-text);
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-  }
 
-  @container (max-width: 355px) {
-    [data-duration] {
-      display: none;
+    > label {
+      margin-left: 8px;
     }
-  }
 
-  header strong {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    > span {
+      flex: 1;
+      color: var(--quiet-text);
+      white-space: nowrap;
+    }
   }
 `
 
@@ -74,11 +72,14 @@ const Waveform = styled.div`
   border: 1px solid var(--border-canvas);
   background: var(--bg-canvas);
 
+  /* drawWaveform reads both colors. The canvas has no visible border. */
   > canvas {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+    border-color: var(--separator-color);
+    color: var(--text-color);
   }
 
   > span {
@@ -115,12 +116,26 @@ const Waveform = styled.div`
   }
 `
 
-type Props = {
+// A source without a slot is any file on the card.
+export type AudioSource = {
   kind: AudioKind
-  path: string | undefined
-  slot: number | undefined
-  action?: ReactNode
-  pending?: boolean
+  path: string
+  slot?: number
+}
+
+type Compare = {
+  hear: 'current' | 'new'
+  onHear: (choice: 'current' | 'new') => void
+}
+
+type Props = {
+  source?: AudioSource
+  missing: boolean
+  // Change this to play the source from the start of its playhead.
+  playRequest: number
+  playOnSelect: boolean
+  onChangePlayOnSelect: (enabled: boolean) => void
+  compare?: Compare
 }
 
 type Playback = {
@@ -129,14 +144,26 @@ type Playback = {
   position: () => number
 }
 
-export default function Preview(props: Props) {
+export default function Player(props: Props) {
   const [mode, setMode] = useState<Mode>('once')
+  const audioRef = useRef<AudioContext>(null)
+  const handledRequest = useRef(props.playRequest)
+  const { kind, path, slot } = props.source ?? {}
+
+  useEffect(function closeAudioOnUnmount() {
+    return () => {
+      void audioRef.current?.close()
+      audioRef.current = null
+    }
+  }, [])
 
   return (
-    <SamplePreview
-      key={JSON.stringify([props.kind, props.path, props.slot])}
+    <SamplePlayer
+      key={JSON.stringify([kind, path, slot, props.missing])}
       {...props}
       mode={mode}
+      audioRef={audioRef}
+      handledRequest={handledRequest}
       onModeChange={setMode}
     />
   )
@@ -144,16 +171,21 @@ export default function Preview(props: Props) {
 
 type PlayerProps = Props & {
   mode: Mode
+  audioRef: RefObject<AudioContext | null>
+  handledRequest: RefObject<number>
   onModeChange: (mode: Mode) => void
 }
 
-function SamplePreview({
-  kind,
-  path,
-  slot,
-  action,
-  pending,
+function SamplePlayer({
+  source: sample,
+  missing,
+  playRequest,
+  playOnSelect,
+  onChangePlayOnSelect,
+  compare,
   mode,
+  audioRef,
+  handledRequest,
   onModeChange,
 }: PlayerProps) {
   const [buffer, setBuffer] = useState<AudioBuffer>()
@@ -161,14 +193,21 @@ function SamplePreview({
   const [playing, setPlaying] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const cursorRef = useRef<HTMLElement>(null)
-  const audioRef = useRef<AudioContext>(null)
   const playbackRef = useRef<Playback>(null)
 
   const seekRef = useRef<HTMLInputElement>(null)
   const startRef = useRef(0)
   const pingPongRef = useRef<AudioBuffer>(null)
   const pendingPlay = useRef(false)
+  const sampleKind = sample?.kind
+  const samplePath = sample?.path
+  const sampleSlot = sample?.slot
+
   const onAudition = useEffectEvent(() => {
+    if (!sample || missing) {
+      return
+    }
+
     if (!buffer) {
       pendingPlay.current = true
       return
@@ -177,42 +216,60 @@ function SamplePreview({
     void play(startRef.current, mode)
   })
 
-  useEffect(
-    function listenForPlayback() {
-      function onKeyDown(event: KeyboardEvent) {
-        const isPlayKey = event.key === ' ' || event.key === 'Enter'
-        const target = event.target
-        const hasOwnAction =
-          target instanceof HTMLElement &&
-          (target.isContentEditable ||
-            target.closest('button, input, select, textarea, a, summary'))
+  const onPlayKey = useEffectEvent((key: string) => {
+    if (playing && key === ' ') {
+      onClickStop()
+    } else {
+      onAudition()
+    }
+  })
 
-        if (
-          !isPlayKey ||
-          hasOwnAction ||
-          document.querySelector('dialog[open]') ||
-          event.defaultPrevented ||
-          event.isComposing ||
-          event.metaKey ||
-          event.altKey ||
-          event.ctrlKey ||
-          event.shiftKey
-        ) {
-          return
-        }
+  useEffect(function listenForPlayback() {
+    function onKeyDown(event: KeyboardEvent) {
+      const isPlayKey = event.key === ' ' || event.key === 'Enter'
+      const target = event.target
+      const isFile =
+        target instanceof HTMLElement && target.matches('[data-file]')
+      const hasOwnAction =
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest('button, input, select, textarea, a, summary')) &&
+        !(isFile && event.key === ' ')
 
-        event.preventDefault()
-
-        if (!event.repeat && slot !== undefined) {
-          onAudition()
-        }
+      if (
+        !isPlayKey ||
+        hasOwnAction ||
+        document.querySelector('dialog[open]') ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.metaKey ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.shiftKey
+      ) {
+        return
       }
 
-      window.addEventListener('keydown', onKeyDown)
+      event.preventDefault()
 
-      return () => window.removeEventListener('keydown', onKeyDown)
+      if (!event.repeat) {
+        onPlayKey(event.key)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  useEffect(
+    function playOnRequest() {
+      if (handledRequest.current !== playRequest) {
+        handledRequest.current = playRequest
+        onAudition()
+      }
     },
-    [kind, slot],
+    [handledRequest, playRequest],
   )
 
   useEffect(
@@ -227,15 +284,18 @@ function SamplePreview({
 
   useEffect(
     function decodeSample() {
-      if (slot === undefined) {
+      if (!sampleKind || !samplePath || missing) {
         return
       }
 
       const abort = new AbortController()
 
-      async function decode(sampleSlot: number) {
+      async function decode(kind: AudioKind, path: string) {
         try {
-          const bytes = await loadAudio(kind, sampleSlot, abort.signal)
+          const bytes =
+            sampleSlot === undefined
+              ? await loadCardAudio(cardPath(path), abort.signal)
+              : await loadAudio(kind, sampleSlot, abort.signal)
 
           if (!abort.signal.aborted) {
             const decoder = new OfflineAudioContext(1, 1, 48_000)
@@ -254,13 +314,13 @@ function SamplePreview({
         }
       }
 
-      void decode(slot)
+      void decode(sampleKind, samplePath)
 
       return () => {
         abort.abort()
       }
     },
-    [kind, slot],
+    [sampleKind, samplePath, sampleSlot, missing],
   )
 
   useEffect(
@@ -289,18 +349,13 @@ function SamplePreview({
     [buffer],
   )
 
-  useEffect(function releaseAudioOnUnmount() {
+  useEffect(function stopOnUnmount() {
     return () => {
       const playback = playbackRef.current
 
       if (playback) {
         stopPlayback(playback)
         playbackRef.current = null
-      }
-
-      if (audioRef.current) {
-        void audioRef.current.close()
-        audioRef.current = null
       }
     }
   }, [])
@@ -410,63 +465,78 @@ function SamplePreview({
     }
   }
 
-  const name = path?.split('/').at(-1)
   const status =
     error ||
-    (slot === undefined ? `Select a ${kind} to preview` : `Loading ${kind}…`)
+    (missing
+      ? 'File not found on the card'
+      : sample
+        ? 'Loading…'
+        : 'Select a sample to preview')
   const showStatus = error || !buffer
+  const playLabel = playing ? 'Stop' : 'Play'
 
   return (
-    <Panel
-      aria-label={kind === 'wavetable' ? 'Wavetable preview' : 'Sample preview'}
-    >
+    <Panel aria-label="Player">
       <header>
-        <strong
-          title={pending ? `Pending replacement. Preview plays ${name}.` : name}
-        >
-          {pending && 'Saved: '}
-          {name ??
-            (kind === 'wavetable' ? 'Wavetable Preview' : 'Sample Preview')}
-        </strong>
-        {buffer && <span data-duration>{buffer.duration.toFixed(2)} s</span>}
-        {action}
-        <Button
+        <IconButton
           type="button"
-          disabled={!buffer || playing}
-          onClick={() => void play(startRef.current, mode)}
+          aria-label={playLabel}
+          title={`${playLabel} (Space)`}
+          disabled={!buffer}
+          onClick={() =>
+            playing ? onClickStop() : void play(startRef.current, mode)
+          }
         >
-          Play
-        </Button>
-        <Button type="button" disabled={!buffer} onClick={onClickStop}>
-          Stop
-        </Button>
-        <Button
+          <Icon name={playing ? 'stop' : 'play'} />
+        </IconButton>
+        <IconButton
           type="button"
+          aria-label="Loop"
+          title="Loop"
           aria-pressed={mode !== 'once'}
           onClick={() => onClickMode(mode === 'once' ? 'loop' : 'once')}
         >
-          Loop
-        </Button>
-        <Button
+          <Icon name="loop" />
+        </IconButton>
+        <IconButton
           type="button"
+          aria-label="Ping-pong"
+          title="Ping-pong loop"
           aria-pressed={mode === 'ping-pong'}
           onClick={() =>
             onClickMode(mode === 'ping-pong' ? 'loop' : 'ping-pong')
           }
         >
-          Ping-pong
-        </Button>
+          <Icon name="pingPong" />
+        </IconButton>
+        <strong title={sample && displayCardPath(sample.path)}>
+          {sample && fileName(sample.path)}
+        </strong>
+        <span>{buffer && `${buffer.duration.toFixed(2)} s`}</span>
+        {compare && (
+          <>
+            <Button
+              type="button"
+              aria-pressed={compare.hear === 'current'}
+              onClick={() => compare.onHear('current')}
+            >
+              Current
+            </Button>
+            <Button
+              type="button"
+              aria-pressed={compare.hear === 'new'}
+              onClick={() => compare.onHear('new')}
+            >
+              New
+            </Button>
+          </>
+        )}
+        <Checkbox checked={playOnSelect} onChange={onChangePlayOnSelect}>
+          Play on select
+        </Checkbox>
       </header>
       <Waveform>
-        {buffer && (
-          <canvas
-            ref={canvasRef}
-            role="img"
-            aria-label={
-              kind === 'wavetable' ? 'Wavetable waveform' : 'Sample waveform'
-            }
-          />
-        )}
+        {buffer && <canvas ref={canvasRef} role="img" aria-label="Waveform" />}
         {buffer && (
           <>
             <input

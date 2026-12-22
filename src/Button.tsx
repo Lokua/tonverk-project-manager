@@ -1,37 +1,51 @@
 import styled from '@emotion/styled'
 
+// Every button has a background. A border means on.
 const Button = styled.button`
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  height: 22px;
-  margin: 1px;
-  padding: 0 10px;
-  border: 1px solid var(--text-color);
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 2px;
   background: var(--button-bg);
   color: var(--text-color);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
   white-space: nowrap;
 
-  &:focus {
-    outline: none;
+  &:hover {
+    background: var(--button-hover);
   }
 
-  &:hover {
-    border-color: var(--text-color);
+  &:active {
     background: var(--button-active);
   }
 
   &:focus-visible {
-    box-shadow: 0 0 0 2px var(--text-color);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--accent-border);
+    background: var(--accent-selected);
+    color: var(--strong-text);
   }
 
   &:disabled {
+    background: var(--button-bg);
     cursor: not-allowed;
     opacity: 0.45;
+  }
+
+  svg {
+    display: block;
+    width: 14px;
+    height: 14px;
   }
 `
 

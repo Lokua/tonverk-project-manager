@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>System</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="height: auto; min-height: 100vh">
+<div style="display: flex; flex-direction: column; gap: 32px; padding: 24px">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; color: var(--strong-text)">Colors</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--background-color)"></div><div>--background-color</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--text-color)"></div><div>--text-color</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--strong-text)"></div><div>--strong-text</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--selection-color)"></div><div>--selection-color</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--accent)"></div><div>--accent</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--accent-border)"></div><div>--accent-border</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--accent-tint)"></div><div>--accent-tint</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--bg-main)"></div><div>--bg-main</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--bg-canvas)"></div><div>--bg-canvas</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--bg-controls)"></div><div>--bg-controls</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--border-color)"></div><div>--border-color</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--border-canvas)"></div><div>--border-canvas</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--button-bg)"></div><div>--button-bg</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--button-hover)"></div><div>--button-hover</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--button-active)"></div><div>--button-active</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--separator-color)"></div><div>--separator-color</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--cursor-color)"></div><div>--cursor-color</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--accent-modified)"></div><div>--accent-modified</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--accent-modified-hover)"></div><div>--accent-modified-hover</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--accent-expanded)"></div><div>--accent-expanded</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--accent-selected)"></div><div>--accent-selected</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--usage-used)"></div><div>--usage-used</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--usage-indirect)"></div><div>--usage-indirect</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--usage-unused)"></div><div>--usage-unused</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--usage-missing)"></div><div>--usage-missing</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--warning)"></div><div>--warning</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--on-accent)"></div><div>--on-accent</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--quiet-text)"></div><div>--quiet-text</div></div>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; color: var(--strong-text)">Type</h2>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 17px; font-weight: 700; color: var(--strong-text)">Heading, 17px bold</div>
+<div style="font-size: 12px; font-weight: 700">Section heading, 12px bold</div>
+<div style="font-size: 12px; line-height: 1.65">Body, 12px, line height 1.65</div>
+<div style="font-size: 11px">Table, buttons and details, 11px</div>
+<div style="font-size: 10px; color: var(--quiet-text)">Note or count, 10px</div>
+<div style="font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent)">Label, 10px uppercase</div>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; color: var(--strong-text)">Buttons: default, hover, focus, on, disabled</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<button type="button" class="Button">Replace</button>
+<button type="button" class="Button is-hovered">Replace</button>
+<button type="button" class="Button is-focused">Replace</button>
+<button type="button" class="Button" aria-pressed="true">Current</button>
+<button type="button" class="Button" disabled="{{ true }}">Replace</button>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; color: var(--strong-text)">Main action: default, hover, disabled</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<button type="button" class="Button is-primary">Save</button>
+<button type="button" class="Button is-primary is-hovered">Save</button>
+<button type="button" class="Button is-primary" disabled="{{ true }}">Save</button>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; color: var(--strong-text)">Icons: undo, redo, play, stop, loop off and on, ping-pong off and on</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<button type="button" class="Button is-icon" aria-label="Undo" title="Undo"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 2.5L2 5.5l3 3M2.5 5.5H9a3 3 0 0 1 0 6H6"></path></svg></button>
+<button type="button" class="Button is-icon" aria-label="Redo" title="Redo"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9 2.5l3 3-3 3M11.5 5.5H5a3 3 0 0 0 0 6h3"></path></svg></button>
+<button type="button" class="Button is-icon" aria-label="Play" title="Play"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"></path></svg></button>
+<button type="button" class="Button is-icon" aria-label="Stop" title="Stop"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M2.5 2.5h9v9h-9z"></path></svg></button>
+<button type="button" class="Button is-icon" aria-label="Loop" title="Loop" aria-pressed="false"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9.5 1.5l2 2-2 2M11.5 3.5H4a2.5 2.5 0 0 0-2.5 2.5v.5M4.5 12.5l-2-2 2-2M2.5 10.5H10A2.5 2.5 0 0 0 12.5 8v-.5"></path></svg></button>
+<button type="button" class="Button is-icon" aria-label="Loop on" title="Loop on" aria-pressed="true"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9.5 1.5l2 2-2 2M11.5 3.5H4a2.5 2.5 0 0 0-2.5 2.5v.5M4.5 12.5l-2-2 2-2M2.5 10.5H10A2.5 2.5 0 0 0 12.5 8v-.5"></path></svg></button>
+<button type="button" class="Button is-icon" aria-label="Ping-pong" title="Ping-pong" aria-pressed="false"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.2 2.5v9M12.8 2.5v9M3.5 7h7M5.5 5l-2 2 2 2M8.5 5l2 2-2 2"></path></svg></button>
+<button type="button" class="Button is-icon" aria-label="Ping-pong on" title="Ping-pong on" aria-pressed="true"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.2 2.5v9M12.8 2.5v9M3.5 7h7M5.5 5l-2 2 2 2M8.5 5l2 2-2 2"></path></svg></button>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; color: var(--strong-text)">Views, banks and filters</h2>
+<header class="TopBar" style="border: 1px solid var(--border-color)"><button type="button" class="Button ProjectButton">26L<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5"></path></svg></button>
+<nav aria-label="Views"><button type="button" class="Button" aria-pressed="true">Sample pool <span>38</span></button>
+<button type="button" class="Button" aria-pressed="false">Internal <span>8</span></button>
+</nav></header>
+<div class="Slots"><nav aria-label="Banks" style="padding: 0"><button type="button" class="Button Bank" aria-pressed="true"><b>A</b><span>22</span></button>
+<button type="button" class="Button Bank" aria-pressed="false"><b>B</b><span>8</span></button>
+<button type="button" class="Button Bank" aria-pressed="false" data-vacant="true"><b>E</b><span>0</span></button>
+</nav><nav aria-label="Filters" style="padding: 8px 0 0"><button type="button" class="Button" aria-pressed="true">All <span>128</span></button>
+<button type="button" class="Button" aria-pressed="false">Used <span>9</span></button>
+<button type="button" class="Button" aria-pressed="false">Unused <span>13</span></button>
+<button type="button" class="Button" aria-pressed="false">Missing <span>2</span></button>
+</nav></div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; color: var(--strong-text)">Usage</h2>
+<div class="Slots"><div class="Scroll" style="flex: none; border-width: 1px"><table aria-label="Usage states"><tbody>
+<tr aria-selected="true"><th scope="row">1</th><td data-usage="used">Used</td><td>Selected row</td></tr>
+<tr aria-selected="false"><th scope="row">2</th><td data-usage="indirect">Used indirectly</td><td><br></td></tr>
+<tr aria-selected="false"><th scope="row">3</th><td data-usage="unused">Unused</td><td>bd-a1.wav<small>edited</small></td></tr>
+<tr aria-selected="false"><th scope="row">4</th><td data-usage="missing">Unused · Missing</td><td><br></td></tr>
+<tr aria-selected="false"><th scope="row">5</th><td data-usage="missing">Used · Empty</td><td><br></td></tr>
+<tr aria-selected="false"><th scope="row">6</th><td>Unconfirmed</td><td><br></td></tr>
+</tbody></table></div></div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; color: var(--strong-text)">Panels: details and replace</h2>
+<div class="Editor" style="height: 330px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<aside class="Pane" aria-label="Details" style="border: 1px solid var(--border-color)">
+<header><h2><b>A2</b> bd-05.wav</h2><button type="button" class="Button">Replace</button></header>
+<div class="PaneBody">
+<p>/User/2026/drums/bd-05.wav</p>
+<div class="Was"><span>Was /User/2026/drums/bd-02.wav</span><button type="button" class="Button">Revert</button></div>
+<p data-tone="indirect"><b>Used indirectly.</b> Patterns play this file through internal IDs, not through A2.</p>
+<p data-tone="missing">This file isn’t on the card.</p>
+<details open="{{ true }}"><summary><b>26L</b><small>Current</small></summary><p>Assigned to <span>A2</span></p><section><strong>A01</strong><div><div>T4 · Subtracks 1</div><span>ID 7905</span></div></section></details>
+</div>
+</aside>
+<aside class="Pane" aria-label="Replace sample" style="border: 1px solid var(--border-color)">
+<header><h2>Replace <b>A4</b> bd-04.wav</h2><button type="button" class="Button">Done</button></header>
+<p class="Impact">Changes 3 tracks in A01, B01 Dawn.</p>
+<label class="Search"><input type="search" aria-label="Search the whole card" placeholder="Search the whole card"></label>
+<nav class="Crumbs" aria-label="Folder"><button type="button" class="Button">Card</button><i aria-hidden="true">/</i><button type="button" class="Button">User</button><i aria-hidden="true">/</i><button type="button" class="Button" aria-current="true">2026</button></nav>
+<div class="Files" role="group" aria-label="Files on the card">
+<button type="button" class="Button"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M1 2.5h3.5l1 1.5H11v6H1z"></path></svg><span>drums</span><small>27</small></button>
+<button type="button" class="Button" aria-pressed="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M1 5v2M3.5 3v6M6 1v10M8.5 4v4M11 5v2"></path></svg><span>bd-05.wav</span><small></small></button>
+<button type="button" class="Button" aria-pressed="false"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M1 5v2M3.5 3v6M6 1v10M8.5 4v4M11 5v2"></path></svg><span>bd-04.wav</span><small>A4</small></button>
+</div>
+<footer><button type="button" class="Button is-primary">Use in A4</button></footer>
+</aside>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; color: var(--strong-text)">Player: empty and comparing</h2>
+<div class="Editor" style="height: auto; gap: 12px">
+<section class="Player" aria-label="Player" style="border: 1px solid var(--border-color)">
+<header>
+<button type="button" class="Button is-icon" aria-label="Play" title="Play" disabled="{{ true }}"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"></path></svg></button>
+<button type="button" class="Button is-icon" aria-label="Loop" title="Loop" aria-pressed="false"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9.5 1.5l2 2-2 2M11.5 3.5H4a2.5 2.5 0 0 0-2.5 2.5v.5M4.5 12.5l-2-2 2-2M2.5 10.5H10A2.5 2.5 0 0 0 12.5 8v-.5"></path></svg></button>
+<button type="button" class="Button is-icon" aria-label="Ping-pong" title="Ping-pong" aria-pressed="false"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.2 2.5v9M12.8 2.5v9M3.5 7h7M5.5 5l-2 2 2 2M8.5 5l2 2-2 2"></path></svg></button>
+<strong></strong><span></span>
+<label class="Check"><span><input type="checkbox" checked="{{ false }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"></path></svg></span>Play on select</label>
+</header>
+<div class="Waveform"><span role="status">Select a sample to preview</span></div>
+</section>
+<section class="Player" aria-label="Player" style="border: 1px solid var(--border-color)">
+<header>
+<button type="button" class="Button is-icon" aria-label="Play" title="Play"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"></path></svg></button>
+<button type="button" class="Button is-icon" aria-label="Loop" title="Loop" aria-pressed="false"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9.5 1.5l2 2-2 2M11.5 3.5H4a2.5 2.5 0 0 0-2.5 2.5v.5M4.5 12.5l-2-2 2-2M2.5 10.5H10A2.5 2.5 0 0 0 12.5 8v-.5"></path></svg></button>
+<button type="button" class="Button is-icon" aria-label="Ping-pong" title="Ping-pong" aria-pressed="false"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.2 2.5v9M12.8 2.5v9M3.5 7h7M5.5 5l-2 2 2 2M8.5 5l2 2-2 2"></path></svg></button>
+<strong>bd-05.wav</strong><span>0.50 s</span>
+<button type="button" class="Button" aria-pressed="false">Current</button>
+<button type="button" class="Button" aria-pressed="true">New</button>
+<label class="Check"><span><input type="checkbox" checked="{{ true }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"></path></svg></span>Play on select</label>
+</header>
+<div class="Waveform"><svg role="img" aria-label="Sample waveform" viewBox="0 0 690 58" preserveAspectRatio="none"><path d="M0 29H690V30H0Z" style="fill: var(--separator-color)"></path><path d="M0 0L0.5 0L1.5 12.6L2.5 5.6L3.5 0L4.5 27.8L5.5 1.8L6.5 0L7.5 31.8L8.5 7.1L9.5 0.4L10.5 17.1L11.5 33.1L12.5 2.3L13.5 2.4L14.5 27.7L15.5 33.1L16.5 6.1L17.5 3.8L18.5 20.2L19.5 47L20.5 20L21.5 5L22.5 5.9L23.5 21.6L24.5 46.4L25.5 31.5L26.5 10.5L27.5 6L28.5 8.9L29.5 27L30.5 46.3L31.5 36.7L32.5 18.5L33.5 7.3L34.5 7.2L35.5 12.9L36.5 29.2L37.5 44.7L38.5 43L39.5 28.2L40.5 14.1L41.5 8.3L42.5 8.3L43.5 13.1L44.5 25.7L45.5 39.3L46.5 48L47.5 40.7L48.5 28.6L49.5 17.1L50.5 10.3L51.5 9.4L52.5 10.6L53.5 17.4L54.5 28.1L55.5 38.8L56.5 45.9L57.5 44L58.5 35.8L59.5 26.1L60.5 17.2L61.5 11.7L62.5 10.7L63.5 11.2L64.5 15.4L65.5 22.8L66.5 31.8L67.5 39.9L68.5 45.2L69.5 44L70.5 38L71.5 30.2L72.5 22.3L73.5 16.1L74.5 12.6L75.5 11.9L76.5 12.7L77.5 16.2L78.5 22.2L79.5 29.3L80.5 36.4L81.5 41.9L82.5 44.5L83.5 41.8L84.5 36.5L85.5 29.9L86.5 23.2L87.5 17.9L88.5 14.4L89.5 13.4L90.5 13.6L91.5 15.6L92.5 19.9L93.5 25.6L94.5 31.8L95.5 37.5L96.5 41.7L97.5 43L98.5 40.5L99.5 35.9L100.5 30.3L101.5 24.7L102.5 19.7L103.5 16.3L104.5 14.9L105.5 14.9L106.5 15.9L107.5 18.9L108.5 23.5L109.5 28.8L110.5 34.2L111.5 38.5L112.5 41.4L113.5 41.4L114.5 38.4L115.5 34.2L116.5 29.2L117.5 24.2L118.5 20L119.5 17.2L120.5 16.2L121.5 16.2L122.5 17.2L123.5 20L124.5 24L125.5 28.6L126.5 33.4L127.5 37.4L128.5 40.1L129.5 40.3L130.5 38.1L131.5 34.4L132.5 30L133.5 25.6L134.5 21.6L135.5 18.8L136.5 17.5L137.5 17.2L138.5 17.9L139.5 19.9L140.5 23.2L141.5 27.4L142.5 31.7L143.5 35.4L144.5 38.3L145.5 39.4L146.5 38.2L147.5 35.3L148.5 31.6L149.5 27.5L150.5 23.7L151.5 20.7L152.5 18.9L153.5 18.2L154.5 18.6L155.5 19.8L156.5 22.4L157.5 25.7L158.5 29.6L159.5 33.3L160.5 36.4L161.5 38.2L162.5 38.1L163.5 36.1L164.5 33.1L165.5 29.6L166.5 25.9L167.5 22.8L168.5 20.5L169.5 19.5L170.5 19.2L171.5 19.9L172.5 21.6L173.5 24.3L174.5 27.7L175.5 31.1L176.5 34.2L177.5 36.6L178.5 37.4L179.5 36.6L180.5 34.3L181.5 31.3L182.5 28L183.5 24.8L184.5 22.4L185.5 20.8L186.5 20.1L187.5 20.4L188.5 21.4L189.5 23.3L190.5 26L191.5 29.1L192.5 32.2L193.5 34.8L194.5 36.3L195.5 36.4L196.5 35.1L197.5 32.8L198.5 29.9L199.5 26.9L200.5 24.2L201.5 22.3L202.5 21.3L203.5 20.9L204.5 21.5L205.5 22.7L206.5 24.8L207.5 27.5L208.5 30.2L209.5 32.9L210.5 34.9L211.5 35.7L212.5 35.4L213.5 33.7L214.5 31.4L215.5 28.7L216.5 26.1L217.5 23.9L218.5 22.5L219.5 21.7L220.5 21.7L221.5 22.5L222.5 23.9L223.5 26.1L224.5 28.6L225.5 31.1L226.5 33.3L227.5 34.7L228.5 35L229.5 34.3L230.5 32.5L231.5 30.2L232.5 27.8L233.5 25.5L234.5 23.8L235.5 22.8L236.5 22.3L237.5 22.7L238.5 23.6L239.5 25.2L240.5 27.2L241.5 29.5L242.5 31.8L243.5 33.6L244.5 34.3L245.5 34.3L246.5 33.2L247.5 31.4L248.5 29.2L249.5 27.1L250.5 25.2L251.5 23.9L252.5 23.1L253.5 22.9L254.5 23.5L255.5 24.6L256.5 26.2L257.5 28.2L258.5 30.3L259.5 32.2L260.5 33.5L261.5 33.9L262.5 33.5L263.5 32.2L264.5 30.4L265.5 28.4L266.5 26.6L267.5 25L268.5 24L269.5 23.5L270.5 23.6L271.5 24.4L272.5 25.5L273.5 27.1L274.5 29L275.5 30.9L276.5 32.5L277.5 33.2L278.5 33.3L279.5 32.7L280.5 31.3L281.5 29.6L282.5 27.8L283.5 26.2L284.5 25L285.5 24.2L286.5 23.9L287.5 24.3L288.5 25.2L289.5 26.4L290.5 28L291.5 29.7L292.5 31.3L293.5 32.4L294.5 32.9L295.5 32.7L296.5 31.9L297.5 30.5L298.5 28.9L299.5 27.3L300.5 26L301.5 25L302.5 24.4L303.5 24.4L304.5 25L305.5 25.9L306.5 27.2L307.5 28.7L308.5 30.2L309.5 31.5L310.5 32.2L311.5 32.4L312.5 32.1L313.5 31.2L314.5 29.8L315.5 28.3L316.5 27L317.5 25.9L318.5 25.1L319.5 24.7L320.5 25L321.5 25.6L322.5 26.6L323.5 27.8L324.5 29.3L325.5 30.6L326.5 31.5L327.5 32L328.5 32L329.5 31.5L330.5 30.5L331.5 29.2L332.5 27.9L333.5 26.8L334.5 25.8L335.5 25.2L336.5 25.1L337.5 25.5L338.5 26.3L339.5 27.3L340.5 28.5L341.5 29.7L342.5 30.8L343.5 31.5L344.5 31.7L345.5 31.5L346.5 30.9L347.5 29.9L348.5 28.7L349.5 27.6L350.5 26.6L351.5 25.8L352.5 25.5L353.5 25.5L354.5 26L355.5 26.8L356.5 27.8L357.5 29L358.5 30L359.5 30.8L360.5 31.3L361.5 31.4L362.5 31L363.5 30.4L364.5 29.4L365.5 28.3L366.5 27.3L367.5 26.5L368.5 25.9L369.5 25.7L370.5 25.9L371.5 26.5L372.5 27.3L373.5 28.3L374.5 29.3L375.5 30.2L376.5 30.8L377.5 31.1L378.5 31L379.5 30.6L380.5 29.9L381.5 29L382.5 28L383.5 27.1L384.5 26.4L385.5 26.1L386.5 26L387.5 26.3L388.5 27L389.5 27.8L390.5 28.7L391.5 29.6L392.5 30.3L393.5 30.7L394.5 30.9L395.5 30.7L396.5 30.2L397.5 29.4L398.5 28.6L399.5 27.7L400.5 27L401.5 26.5L402.5 26.2L403.5 26.3L404.5 26.7L405.5 27.4L406.5 28.2L407.5 29L408.5 29.8L409.5 30.3L410.5 30.6L411.5 30.6L412.5 30.3L413.5 29.8L414.5 29L415.5 28.3L416.5 27.5L417.5 26.9L418.5 26.5L419.5 26.5L420.5 26.7L421.5 27.1L422.5 27.8L423.5 28.5L424.5 29.2L425.5 29.8L426.5 30.3L427.5 30.5L428.5 30.3L429.5 30L430.5 29.4L431.5 28.7L432.5 28L433.5 27.4L434.5 26.9L435.5 26.7L436.5 26.7L437.5 27L438.5 27.5L439.5 28.1L440.5 28.8L441.5 29.4L442.5 29.9L443.5 30.2L444.5 30.2L445.5 30.1L446.5 29.6L447.5 29.1L448.5 28.4L449.5 27.8L450.5 27.3L451.5 27L452.5 26.8L453.5 26.9L454.5 27.3L455.5 27.8L456.5 28.4L457.5 29L458.5 29.5L459.5 29.9L460.5 30.1L461.5 30L462.5 29.8L463.5 29.4L464.5 28.8L465.5 28.2L466.5 27.7L467.5 27.3L468.5 27L469.5 27L470.5 27.2L471.5 27.5L472.5 28L473.5 28.6L474.5 29.1L475.5 29.6L476.5 29.8L477.5 29.9L478.5 29.8L479.5 29.5L480.5 29.1L481.5 28.6L482.5 28.1L483.5 27.6L484.5 27.3L485.5 27.1L486.5 27.2L487.5 27.4L488.5 27.8L489.5 28.3L490.5 28.8L491.5 29.2L492.5 29.6L493.5 29.8L494.5 29.8L495.5 29.6L496.5 29.3L497.5 28.9L498.5 28.4L499.5 27.9L500.5 27.6L501.5 27.3L502.5 27.3L503.5 27.4L504.5 27.6L505.5 28L506.5 28.5L507.5 28.9L508.5 29.3L509.5 29.6L510.5 29.7L511.5 29.6L512.5 29.4L513.5 29.1L514.5 28.7L515.5 28.2L516.5 27.8L517.5 27.6L518.5 27.4L519.5 27.4L520.5 27.6L521.5 27.9L522.5 28.2L523.5 28.6L524.5 29L525.5 29.3L526.5 29.5L527.5 29.6L528.5 29.4L529.5 29.2L530.5 28.9L531.5 28.5L532.5 28.1L533.5 27.8L534.5 27.6L535.5 27.5L536.5 27.6L537.5 27.7L538.5 28L539.5 28.4L540.5 28.8L541.5 29.1L542.5 29.3L543.5 29.4L544.5 29.4L545.5 29.3L546.5 29L547.5 28.7L548.5 28.4L549.5 28L550.5 27.8L551.5 27.6L552.5 27.6L553.5 27.7L554.5 27.9L555.5 28.2L556.5 28.5L557.5 28.9L558.5 29.1L559.5 29.3L560.5 29.4L561.5 29.3L562.5 29.1L563.5 28.9L564.5 28.6L565.5 28.2L566.5 28L567.5 27.8L568.5 27.7L569.5 27.7L570.5 27.8L571.5 28.1L572.5 28.3L573.5 28.7L574.5 28.9L575.5 29.1L576.5 29.3L577.5 29.3L578.5 29.2L579.5 29L580.5 28.7L581.5 28.4L582.5 28.2L583.5 27.9L584.5 27.8L585.5 27.8L586.5 27.8L587.5 28L588.5 28.2L589.5 28.5L590.5 28.7L591.5 29L592.5 29.1L593.5 29.2L594.5 29.2L595.5 29.1L596.5 28.9L597.5 28.6L598.5 28.3L599.5 28.1L600.5 27.9L601.5 27.8L602.5 27.8L603.5 27.9L604.5 28.1L605.5 28.3L606.5 28.6L607.5 28.8L608.5 29L609.5 29.1L610.5 29.1L611.5 29.1L612.5 28.9L613.5 28.7L614.5 28.5L615.5 28.3L616.5 28.1L617.5 27.9L618.5 27.9L619.5 27.9L620.5 28L621.5 28.2L622.5 28.4L623.5 28.6L624.5 28.8L625.5 29L626.5 29.1L627.5 29.1L628.5 29L629.5 28.8L630.5 28.6L631.5 28.4L632.5 28.2L633.5 28.1L634.5 28L635.5 28L636.5 28L637.5 28.1L638.5 28.3L639.5 28.5L640.5 28.7L641.5 28.9L642.5 29L643.5 29L644.5 29L645.5 28.9L646.5 28.7L647.5 28.5L648.5 28.4L649.5 28.2L650.5 28.1L651.5 28L652.5 28L653.5 28.1L654.5 28.2L655.5 28.4L656.5 28.6L657.5 28.7L658.5 28.9L659.5 29L660.5 29L661.5 28.9L662.5 28.8L663.5 28.6L664.5 28.5L665.5 28.3L666.5 28.2L667.5 28.1L668.5 28L669.5 28.1L670.5 28.2L671.5 28.3L672.5 28.5L673.5 28.6L674.5 28.8L675.5 28.9L676.5 28.9L677.5 28.9L678.5 28.8L679.5 28.7L680.5 28.6L681.5 28.4L682.5 28.3L683.5 28.2L684.5 28.1L685.5 28.1L686.5 28.2L687.5 28.3L688.5 28.4L689.5 28.5L689.5 29.5L688.5 29.4L687.5 29.3L686.5 29.2L685.5 29.1L684.5 29.1L683.5 29.2L682.5 29.3L681.5 29.4L680.5 29.6L679.5 29.7L678.5 29.8L677.5 29.9L676.5 29.9L675.5 29.9L674.5 29.8L673.5 29.6L672.5 29.5L671.5 29.3L670.5 29.2L669.5 29.1L668.5 29L667.5 29.1L666.5 29.2L665.5 29.3L664.5 29.5L663.5 29.6L662.5 29.8L661.5 29.9L660.5 30L659.5 30L658.5 29.9L657.5 29.7L656.5 29.6L655.5 29.4L654.5 29.2L653.5 29.1L652.5 29L651.5 29L650.5 29.1L649.5 29.2L648.5 29.4L647.5 29.5L646.5 29.7L645.5 29.9L644.5 30L643.5 30L642.5 30L641.5 29.9L640.5 29.7L639.5 29.5L638.5 29.3L637.5 29.1L636.5 29L635.5 29L634.5 29L633.5 29.1L632.5 29.2L631.5 29.4L630.5 29.6L629.5 29.8L628.5 30L627.5 30.1L626.5 30.1L625.5 30L624.5 29.8L623.5 29.6L622.5 29.4L621.5 29.2L620.5 29L619.5 28.9L618.5 28.9L617.5 28.9L616.5 29.1L615.5 29.3L614.5 29.5L613.5 29.7L612.5 29.9L611.5 30.1L610.5 30.1L609.5 30.1L608.5 30L607.5 29.8L606.5 29.6L605.5 29.3L604.5 29.1L603.5 28.9L602.5 28.8L601.5 28.8L600.5 28.9L599.5 29.1L598.5 29.3L597.5 29.6L596.5 29.9L595.5 30.1L594.5 30.2L593.5 30.2L592.5 30.1L591.5 30L590.5 29.7L589.5 29.5L588.5 29.2L587.5 29L586.5 28.8L585.5 28.8L584.5 28.8L583.5 28.9L582.5 29.2L581.5 29.4L580.5 29.7L579.5 30L578.5 30.2L577.5 30.3L576.5 30.3L575.5 30.1L574.5 29.9L573.5 29.7L572.5 29.3L571.5 29.1L570.5 28.8L569.5 28.7L568.5 28.7L567.5 28.8L566.5 29L565.5 29.2L564.5 29.6L563.5 29.9L562.5 30.1L561.5 30.3L560.5 30.4L559.5 30.3L558.5 30.1L557.5 29.9L556.5 29.5L555.5 29.2L554.5 28.9L553.5 28.7L552.5 28.6L551.5 28.6L550.5 28.8L549.5 29L548.5 29.4L547.5 29.7L546.5 30L545.5 30.3L544.5 30.4L543.5 30.4L542.5 30.3L541.5 30.1L540.5 29.8L539.5 29.4L538.5 29L537.5 28.7L536.5 28.6L535.5 28.5L534.5 28.6L533.5 28.8L532.5 29.1L531.5 29.5L530.5 29.9L529.5 30.2L528.5 30.4L527.5 30.6L526.5 30.5L525.5 30.3L524.5 30L523.5 29.6L522.5 29.2L521.5 28.9L520.5 28.6L519.5 28.4L518.5 28.4L517.5 28.6L516.5 28.8L515.5 29.2L514.5 29.7L513.5 30.1L512.5 30.4L511.5 30.6L510.5 30.7L509.5 30.6L508.5 30.3L507.5 29.9L506.5 29.5L505.5 29L504.5 28.6L503.5 28.4L502.5 28.3L501.5 28.3L500.5 28.6L499.5 28.9L498.5 29.4L497.5 29.9L496.5 30.3L495.5 30.6L494.5 30.8L493.5 30.8L492.5 30.6L491.5 30.2L490.5 29.8L489.5 29.3L488.5 28.8L487.5 28.4L486.5 28.2L485.5 28.1L484.5 28.3L483.5 28.6L482.5 29.1L481.5 29.6L480.5 30.1L479.5 30.5L478.5 30.8L477.5 30.9L476.5 30.8L475.5 30.6L474.5 30.1L473.5 29.6L472.5 29L471.5 28.5L470.5 28.2L469.5 28L468.5 28L467.5 28.3L466.5 28.7L465.5 29.2L464.5 29.8L463.5 30.4L462.5 30.8L461.5 31L460.5 31.1L459.5 30.9L458.5 30.5L457.5 30L456.5 29.4L455.5 28.8L454.5 28.3L453.5 27.9L452.5 27.8L451.5 28L450.5 28.3L449.5 28.8L448.5 29.4L447.5 30.1L446.5 30.6L445.5 31.1L444.5 31.2L443.5 31.2L442.5 30.9L441.5 30.4L440.5 29.8L439.5 29.1L438.5 28.5L437.5 28L436.5 27.7L435.5 27.7L434.5 27.9L433.5 28.4L432.5 29L431.5 29.7L430.5 30.4L429.5 31L428.5 31.3L427.5 31.5L426.5 31.3L425.5 30.8L424.5 30.2L423.5 29.5L422.5 28.8L421.5 28.1L420.5 27.7L419.5 27.5L418.5 27.5L417.5 27.9L416.5 28.5L415.5 29.3L414.5 30L413.5 30.8L412.5 31.3L411.5 31.6L410.5 31.6L409.5 31.3L408.5 30.8L407.5 30L406.5 29.2L405.5 28.4L404.5 27.7L403.5 27.3L402.5 27.2L401.5 27.5L400.5 28L399.5 28.7L398.5 29.6L397.5 30.4L396.5 31.2L395.5 31.7L394.5 31.9L393.5 31.7L392.5 31.3L391.5 30.6L390.5 29.7L389.5 28.8L388.5 28L387.5 27.3L386.5 27L385.5 27.1L384.5 27.4L383.5 28.1L382.5 29L381.5 30L380.5 30.9L379.5 31.6L378.5 32L377.5 32.1L376.5 31.8L375.5 31.2L374.5 30.3L373.5 29.3L372.5 28.3L371.5 27.5L370.5 26.9L369.5 26.7L368.5 26.9L367.5 27.5L366.5 28.3L365.5 29.4L364.5 30.4L363.5 31.4L362.5 32L361.5 32.4L360.5 32.3L359.5 31.8L358.5 31L357.5 30.1L356.5 28.9L355.5 27.8L354.5 27L353.5 26.5L352.5 26.5L351.5 26.8L350.5 27.6L349.5 28.7L348.5 29.9L347.5 31L346.5 31.9L345.5 32.5L344.5 32.7L343.5 32.5L342.5 31.8L341.5 30.8L340.5 29.7L339.5 28.4L338.5 27.3L337.5 26.5L336.5 26.1L335.5 26.2L334.5 26.8L333.5 27.9L332.5 29.2L331.5 30.5L330.5 31.6L329.5 32.5L328.5 33L327.5 33L326.5 32.5L325.5 31.7L324.5 30.6L323.5 29.2L322.5 27.8L321.5 26.6L320.5 26L319.5 25.7L318.5 26.1L317.5 26.9L316.5 28.3L315.5 29.8L314.5 31.1L313.5 32.2L312.5 33.1L311.5 33.4L310.5 33.2L309.5 32.5L308.5 31.5L307.5 30.2L306.5 28.6L305.5 27.1L304.5 26L303.5 25.4L302.5 25.4L301.5 26L300.5 27.3L299.5 28.8L298.5 30.4L297.5 31.9L296.5 32.9L295.5 33.7L294.5 33.9L293.5 33.4L292.5 32.5L291.5 31.2L290.5 29.6L289.5 27.9L288.5 26.4L287.5 25.3L286.5 24.9L285.5 25.2L284.5 26.1L283.5 27.7L282.5 29.5L281.5 31.3L280.5 32.7L279.5 33.7L278.5 34.3L277.5 34.2L276.5 33.5L275.5 32.4L274.5 30.8L273.5 29L272.5 27.1L271.5 25.5L270.5 24.6L269.5 24.5L268.5 25L267.5 26.5L266.5 28.3L265.5 30.3L264.5 32.2L263.5 33.6L262.5 34.5L261.5 34.9L260.5 34.5L259.5 33.6L258.5 32.1L257.5 30.2L256.5 28.2L255.5 26.2L254.5 24.5L253.5 23.9L252.5 24.1L251.5 25.1L250.5 27L249.5 29.2L248.5 31.3L247.5 33.2L246.5 34.5L245.5 35.3L244.5 35.3L243.5 34.6L242.5 33.5L241.5 31.7L240.5 29.5L239.5 27.1L238.5 25.1L237.5 23.7L236.5 23.3L235.5 23.8L234.5 25.5L233.5 27.7L232.5 30.1L231.5 32.5L230.5 34.3L229.5 35.4L228.5 36L227.5 35.7L226.5 34.9L225.5 33.2L224.5 31.1L223.5 28.5L222.5 26L221.5 23.9L220.5 22.7L219.5 22.7L218.5 23.9L217.5 26L216.5 28.6L215.5 31.3L214.5 33.7L213.5 35.4L212.5 36.4L211.5 36.7L210.5 36.1L209.5 34.9L208.5 32.8L207.5 30.2L206.5 27.4L205.5 24.7L204.5 22.6L203.5 21.9L202.5 22.3L201.5 24.2L200.5 26.8L199.5 29.8L198.5 32.7L197.5 35.1L196.5 36.6L195.5 37.4L194.5 37.3L193.5 36.4L192.5 34.7L191.5 32.1L190.5 29L189.5 25.9L188.5 23.2L187.5 21.4L186.5 21.1L185.5 22.3L184.5 24.8L183.5 27.9L182.5 31.2L181.5 34.3L180.5 36.6L179.5 37.8L178.5 38.4L177.5 37.8L176.5 36.5L175.5 34.1L174.5 31L173.5 27.6L172.5 24.2L171.5 21.6L170.5 20.2L169.5 20.5L168.5 22.7L167.5 25.8L166.5 29.5L165.5 33L164.5 36.1L163.5 38.2L162.5 39.1L161.5 39.2L160.5 38.3L159.5 36.3L158.5 33.2L157.5 29.5L156.5 25.6L155.5 22.3L154.5 19.8L153.5 19.2L152.5 20.6L151.5 23.6L150.5 27.4L149.5 31.5L148.5 35.3L147.5 38.1L146.5 39.8L145.5 40.4L144.5 39.8L143.5 38.3L142.5 35.3L141.5 31.6L140.5 27.2L139.5 23.1L138.5 19.8L137.5 18.2L136.5 18.7L135.5 21.5L134.5 25.5L133.5 29.8L132.5 34.3L131.5 38L130.5 40.4L129.5 41.3L128.5 41.1L127.5 40.1L126.5 37.3L125.5 33.3L124.5 28.5L123.5 23.9L122.5 19.9L121.5 17.2L120.5 17.2L119.5 19.9L118.5 24L117.5 29L116.5 34.1L115.5 38.3L114.5 41.3L113.5 42.4L112.5 42.4L111.5 41.4L110.5 38.4L109.5 34L108.5 28.7L107.5 23.3L106.5 18.8L105.5 15.9L104.5 16.2L103.5 19.5L102.5 24.5L101.5 30.1L100.5 35.8L99.5 40.4L98.5 43.2L97.5 44L96.5 43.6L95.5 41.6L94.5 37.4L93.5 31.7L92.5 25.4L91.5 19.8L90.5 15.5L89.5 14.4L88.5 17.7L87.5 23L86.5 29.7L85.5 36.3L84.5 41.7L83.5 44.7L82.5 45.5L81.5 44.8L80.5 41.8L79.5 36.2L78.5 29.1L77.5 22L76.5 16L75.5 12.9L74.5 15.9L73.5 22.1L72.5 30L71.5 37.8L70.5 43.8L69.5 46.5L68.5 46.6L67.5 45.1L66.5 39.7L65.5 31.5L64.5 22.6L63.5 15.2L62.5 11.7L61.5 16.9L60.5 25.8L59.5 35.5L58.5 43.8L57.5 47.8L56.5 47.9L55.5 45.8L54.5 38.6L53.5 27.8L52.5 17.1L51.5 10.4L50.5 16.8L49.5 28.2L48.5 40.5L47.5 48.2L46.5 49.2L45.5 47.7L44.5 39L43.5 25.2L42.5 12.9L41.5 13.9L40.5 27.7L39.5 42.7L38.5 50.2L37.5 50.4L36.5 44L35.5 28.7L34.5 12.4L33.5 17.9L32.5 36.6L31.5 50.3L30.5 51.3L29.5 45.9L28.5 25.8L27.5 9.9L26.5 31.3L25.5 49.8L24.5 52.7L23.5 45.8L22.5 21.7L21.5 19.8L20.5 47L19.5 53.6L18.5 47.1L17.5 19.5L16.5 32.4L15.5 55.1L14.5 55L13.5 27.4L12.5 34.2L11.5 56.9L10.5 54.2L9.5 18.6L8.5 51.7L7.5 55.3L6.5 34.6L5.5 52.8L4.5 58L3.5 37.1L2.5 54.2L1.5 58L0.5 37.2Z" style="fill: var(--text-color)"></path></svg><i aria-hidden="true"></i></div>
+</section>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"dark","options":["system","light","dark"]},"$preview":{"width":900,"height":1890}}'>
+class Component extends DCLogic {
+renderVals() {
+const theme = this.props.theme ?? 'dark';
+return { rootClass: theme === 'system' ? 'tv-root' : 'tv-root ' + theme };
+}
+}
+</script>
+</body>
+</html>

@@ -9,7 +9,8 @@
   RocksDB 10.4.2. See [README.md](README.md) for SD card safety and the active
   project reload procedure.
 - Run commands from the repository root. Use `bun start` to launch the app,
-  `bun run test` for the UI and Rust tests, and `bun run lint` for lint checks.
+  `bun run dev` to launch it with live UI updates, `bun run test` for the UI and
+  Rust tests, and `bun run lint` for lint checks.
 
 ## Shared development standards
 

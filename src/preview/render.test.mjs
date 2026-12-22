@@ -35,7 +35,8 @@ test('includes an impulse at the last sample in the last waveform column', () =>
     devicePixelRatio: 2,
   }
   globalThis.getComputedStyle = () => ({
-    getPropertyValue: () => '#000',
+    color: '#000',
+    borderTopColor: '#000',
   })
 
   try {

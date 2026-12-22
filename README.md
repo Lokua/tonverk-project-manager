@@ -1,5 +1,7 @@
 # Tonverk Project Manager
 
+![The sample pool, with the patterns and tracks that use the selected sample](docs/screenshots/screen.png)
+
 This project targets **Tonverk OS 1.5.2**. Other firmware versions may work,
 but compatibility is not guaranteed. Project database writes require
 **RocksDB 10.4.2**, the version used by Tonverk OS 1.5.2.
@@ -21,8 +23,35 @@ work under a different name first.
 
 ## Running the App
 
-Run the app from the project root with `bun start`.
+This is pre-v1 software and there are no ready-made downloads yet. They are on
+the [roadmap](docs/roadmap.md). For now, you need to build the app yourself.
+
+You need:
+
+- A Mac with macOS 14.5 or later. The app doesn't run on Windows or Linux.
+- Xcode Command Line Tools. Install them with `xcode-select --install`.
+- [Rust](https://rustup.rs) 1.89 or later.
+- [Bun](https://bun.sh).
+
+Then, from the project root:
+
+```sh
+bun install
+bun start
+```
+
+The first start compiles RocksDB, so it can take several minutes.
+
 Run `bun run clear-cache` to forget the last SD card folder and project.
+
+## Development
+
+Run `bun run dev` to work on the app. Edits in `src/` appear in the open
+window. Edits in `native/` need a restart.
+
+- `bun run test` runs the UI and Rust tests.
+- `bun run lint` runs the lint checks.
+- `bun run build` builds the app without opening it.
 
 ## Prior Art
 

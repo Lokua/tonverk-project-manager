@@ -34,6 +34,7 @@ scope.
 - **Release checks** — Test edits, recovery, and reloads on hardware.
   The earlier rewrite and sample reference experiments passed on Tonverk.
   The native editor still needs its own validation.
+- **Downloads** — Provide a ready-made Mac app so no one has to build it.
 
 ## Later
 

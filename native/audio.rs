@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use wry::http::Response;
 
 use crate::pool::Pool;
+use crate::{card, writer};
 
 #[derive(Clone, Default)]
 pub(crate) struct Library(Arc<Mutex<Files>>);
@@ -36,25 +37,39 @@ impl Library {
         *self.0.lock().unwrap() = Files::default();
     }
 
+    /// Answer a read-only request for the open project's card.
+    ///
+    /// - `/sample/{id}` and `/wavetable/{id}` play a pool assignment.
+    /// - `/files` lists every WAV on the card as JSON.
+    /// - `/file/{path}` plays any listed file. The path is percent-encoded.
+    ///
+    /// Nothing is available until a project's pool is set.
     pub(crate) fn response(&self, path: &str) -> Response<Vec<u8>> {
-        let file = {
+        let (root, assigned) = {
             let files = self.0.lock().unwrap();
-            files
-                .paths
-                .get(path)
-                .map(|file| (files.root.clone(), file.clone()))
+            (files.root.clone(), files.paths.get(path).cloned())
         };
-        let result = file
-            .ok_or("Unknown sample.")
-            .and_then(|(root, file)| read_wave(&root, &file));
+        let result = if root.as_os_str().is_empty() {
+            Err("Open a project first.".into())
+        } else if path == "/files" {
+            list_files(&root).map(|bytes| ("application/json", bytes))
+        } else if let Some(name) = path.strip_prefix("/file/") {
+            read_card_file(&root, name).map(|bytes| ("audio/wav", bytes))
+        } else {
+            assigned
+                .ok_or("Unknown sample.")
+                .and_then(|name| read_wave(&root, &name))
+                .map(|bytes| ("audio/wav", bytes))
+                .map_err(String::from)
+        };
         let response = Response::builder()
             .header("Access-Control-Allow-Origin", "*")
             .header("Cache-Control", "no-store");
         match result {
-            Ok(bytes) => {
-                response.header("Content-Type", "audio/wav").body(bytes)
+            Ok((kind, bytes)) => {
+                response.header("Content-Type", kind).body(bytes)
             }
-            Err(error) => response.status(404).body(error.as_bytes().to_vec()),
+            Err(error) => response.status(404).body(error.into_bytes()),
         }
         .unwrap()
     }
@@ -79,6 +94,36 @@ pub(crate) fn resolve(
         return Err("Audio outside the card folder.");
     }
     Ok(file)
+}
+
+fn list_files(root: &Path) -> Result<Vec<u8>, String> {
+    let samples = card::list_samples(root)
+        .map_err(|error| format!("Cannot list the card. {error}"))?;
+    serde_json::to_vec(&samples).map_err(|error| error.to_string())
+}
+
+/// Read a file by card path, using the same checks as assigning it to a slot.
+fn read_card_file(root: &Path, encoded: &str) -> Result<Vec<u8>, String> {
+    let name = decode_path(encoded).ok_or("Invalid audio path.")?;
+    let root = root
+        .canonicalize()
+        .map_err(|_| "Card folder unavailable.")?;
+    writer::validate_sample(&root, &name).map_err(|error| error.to_string())?;
+    Ok(read_wave(&root, &name)?)
+}
+
+/// Decode `encodeURIComponent` output.
+fn decode_path(encoded: &str) -> Option<String> {
+    let mut parts = encoded.split('%');
+    let mut bytes = parts.next()?.as_bytes().to_vec();
+
+    for part in parts {
+        let (code, rest) = part.split_at_checked(2)?;
+        bytes.push(u8::from_str_radix(code, 16).ok()?);
+        bytes.extend_from_slice(rest.as_bytes());
+    }
+
+    String::from_utf8(bytes).ok()
 }
 
 fn read_wave(root: &Path, name: &str) -> Result<Vec<u8>, &'static str> {
@@ -127,5 +172,34 @@ mod tests {
 
         assert!(outside.is_err());
         assert_eq!(inside.unwrap(), wave);
+    }
+
+    #[test]
+    fn plays_card_files_that_are_not_in_the_pool() {
+        let root = std::env::temp_dir()
+            .join(format!("tonverk-browse-{}", std::process::id()));
+        let card = root.join("card");
+        std::fs::create_dir_all(card.join("User")).unwrap();
+        let wave = b"RIFF0000WAVE";
+        std::fs::write(root.join("elsewhere.wav"), wave).unwrap();
+        std::fs::write(card.join("User/50% caf\u{e9}.wav"), wave).unwrap();
+        std::fs::write(card.join("User/fake.wav"), "not audio").unwrap();
+
+        let library = Library::default();
+        let closed = library.response("/files");
+        library.set_pool(&card, &Pool::default());
+        let files = library.response("/files");
+        let inside = library.response("/file/User%2F50%25%20caf%C3%A9.wav");
+        let outside = library.response("/file/..%2Felsewhere.wav");
+        let fake = library.response("/file/User%2Ffake.wav");
+        std::fs::remove_dir_all(root).unwrap();
+
+        assert_eq!(closed.status(), 404);
+        let files: Vec<String> = serde_json::from_slice(files.body()).unwrap();
+        assert_eq!(files.len(), 2);
+        assert_eq!(inside.status(), 200);
+        assert_eq!(inside.body(), wave);
+        assert_eq!(outside.status(), 404);
+        assert_eq!(fake.status(), 404);
     }
 }

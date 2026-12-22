@@ -1,5 +1,6 @@
 import styled from '@emotion/styled'
 import {
+  type ReactNode,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -8,73 +9,102 @@ import {
 } from 'react'
 
 import Button from './Button'
-import type { ReferenceIndex, Replacement } from './bridge'
 import Details from './Details'
-import Preview from './Preview'
-import { displayCardPath } from './usage'
-import { wavetableRows } from './wavetables'
-import { type Filter, filters, poolRows } from './poolRows'
+import Player, { type AudioSource } from './Player'
+import ReplacePanel from './ReplacePanel'
 import { type Pool, getBanks, slotNumber } from './banks'
+import type { ReferenceIndex, Replacement } from './bridge'
+import { folderOf } from './cardFiles'
+import { applyChanges, describeImpact } from './edits'
+import { type Filter, filters, poolRows } from './poolRows'
+import { cardPath, displayCardPath } from './usage'
+import { wavetableRows } from './wavetables'
 
 type Props = {
   project: string
   references?: ReferenceIndex
+  // The project as it was last saved.
   pool: Pool
   changes: Replacement[]
-  editingBusy: boolean
-  onReplace?: (id: number) => void
+  editable: boolean
+  busy: boolean
+  playOnSelect: boolean
+  onChangePlayOnSelect: (enabled: boolean) => void
+  onReplace: (id: number, path: string) => void
+  renderTopBar: (views: ReactNode) => ReactNode
 }
 
-const Panel = styled.section`
-  display: flex;
+type View = 'banks' | 'internal' | 'waves'
+
+type Browser = {
+  folder: string
+  query: string
+  candidate?: string
+  hear: 'current' | 'new'
+}
+
+const Work = styled.div`
+  display: grid;
   flex: 1;
-  flex-direction: column;
   min-height: 0;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) clamp(236px, 38%, 420px);
+  grid-template-rows: minmax(0, 1fr);
+`
+
+const Slots = styled.section`
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 
   > nav {
     display: flex;
-    flex-wrap: wrap;
+    flex: none;
     gap: 4px;
-  }
+    padding: 8px 8px 0;
 
-  > nav button {
-    padding: 6px 10px;
-    font-size: 11px;
-    white-space: nowrap;
-
-    &[aria-pressed='true'] {
-      color: var(--strong-text);
-      background: var(--accent-selected);
-      border-color: var(--accent-border);
+    &:last-of-type {
+      padding-bottom: 8px;
     }
   }
 
-  nav[aria-label='Banks'] button {
-    display: grid;
-    flex: 1;
-    gap: 3px;
-    padding: 5px 0;
-    font-size: 13px;
+  button > span {
+    color: var(--quiet-text);
+  }
 
-    span {
-      font-size: 10px;
-    }
+  > p {
+    margin: 0;
+    padding: 14px;
+    color: var(--quiet-text);
+  }
 
-    &[aria-pressed='true'] b {
-      color: var(--accent);
+  @media (max-width: 760px) {
+    nav[aria-label='Usage filters'] button {
+      padding: 0 6px;
     }
   }
 `
 
-const Content = styled.div`
-  display: flex;
+const BankButton = styled(Button)`
+  display: grid;
   flex: 1;
-  min-height: 0;
-  gap: 10px;
+  align-content: center;
+  gap: 3px;
+  height: 36px;
+  padding: 0;
+  font-size: 13px;
 
-  @media (max-width: 790px) and (min-height: 570px) {
-    flex-direction: column;
+  span {
+    font-size: 10px;
+  }
+
+  &[aria-pressed='true'] b {
+    color: var(--accent);
+  }
+
+  &[data-vacant='true'] b {
+    font-weight: normal;
+    color: var(--quiet-text);
   }
 `
 
@@ -85,7 +115,7 @@ const Scroll = styled.div`
   overflow: auto;
   scroll-padding-top: 26px;
   background: var(--bg-canvas);
-  border: 1px solid var(--border-canvas);
+  border-top: 1px solid var(--border-canvas);
 
   table {
     width: 100%;
@@ -154,9 +184,21 @@ const Scroll = styled.div`
     color: inherit;
   }
 
+  /* The selected row shows where the keyboard is. */
+  &:focus-visible {
+    outline: none;
+  }
+
+  td small {
+    margin-left: 6px;
+    font-size: 10px;
+    color: var(--accent);
+  }
+
   tbody tr {
-    user-select: text;
-    -webkit-user-select: text;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
 
     &:hover {
       background: var(--accent-modified-hover);
@@ -164,28 +206,36 @@ const Scroll = styled.div`
 
     &[aria-selected='true'] {
       background: var(--accent-selected);
-      box-shadow: inset 2px 0 var(--accent);
     }
   }
 `
 
 export default function SamplePool({
-  pool,
+  pool: saved,
   references,
   project,
   changes,
+  editable,
+  busy,
+  playOnSelect,
+  onChangePlayOnSelect,
   onReplace,
-  editingBusy,
+  renderTopBar,
 }: Props) {
-  const [view, setView] = useState<'banks' | 'internal' | 'waves'>('banks')
+  const [view, setView] = useState<View>('banks')
   const [filter, setFilter] = useState<Filter>('All')
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<number>()
+  const [browser, setBrowser] = useState<Browser>()
+  const [playRequest, setPlayRequest] = useState(0)
   const activeRow = useRef<HTMLTableRowElement>(null)
+
+  const pool = applyChanges(saved, changes)
   const banks = getBanks(pool.slots)
   const bank = banks[index]
   const wave = view === 'waves'
   const internal = view === 'internal'
+  const inBank = view === 'banks'
   const kind = wave ? 'wavetable' : 'sample'
   const samples = wave ? pool.wavetables : internal ? pool.internal : pool.slots
   const internalIds = Object.keys(pool.internal).map(Number)
@@ -198,17 +248,26 @@ export default function SamplePool({
     : internal
       ? 'Internal samples'
       : `Bank ${bank.name}`
-
+  const edited = new Set(inBank ? changes.map((change) => change.id) : [])
   const path = selected === undefined ? undefined : samples[selected]
-
-  const replacement = changes.find((change) => change.id === selected)
+  const change = inBank
+    ? changes.find((change) => change.id === selected)
+    : undefined
+  const missing = isMissing(selected)
+  const candidate = browser?.candidate
+  const canCompare =
+    path !== undefined &&
+    !missing &&
+    candidate !== undefined &&
+    candidate !== cardPath(path)
+  const hearNew = browser?.hear === 'new' && candidate !== undefined
 
   const onArrow = useEffectEvent((event: KeyboardEvent) => {
     const down = event.key === 'ArrowDown'
     const editable =
       event.target instanceof HTMLElement &&
       (event.target.isContentEditable ||
-        event.target.matches('input, select, textarea'))
+        event.target.matches('input:not([type=checkbox]), select, textarea'))
 
     if (
       (!down && event.key !== 'ArrowUp') ||
@@ -228,12 +287,12 @@ export default function SamplePool({
     const last = ids.length - 1
 
     if (event.metaKey) {
-      setSelected(ids[down ? last : 0])
+      onMoveTo(ids[down ? last : 0])
     } else if (selected === undefined) {
-      setSelected(ids[down ? 0 : last])
+      onMoveTo(ids[down ? 0 : last])
     } else {
       const next = ids.indexOf(selected) + (down ? 1 : -1)
-      setSelected(ids[Math.max(0, Math.min(last, next))])
+      onMoveTo(ids[Math.max(0, Math.min(last, next))])
     }
   })
 
@@ -256,173 +315,312 @@ export default function SamplePool({
     [selected],
   )
 
-  function onClickRow(id: number, row: HTMLTableRowElement) {
-    const selection = window.getSelection()
-    const selectingRowText =
-      selection?.isCollapsed === false &&
-      Boolean(selection.anchorNode && row.contains(selection.anchorNode))
+  function isMissing(id?: number) {
+    const list = wave ? pool.missingWavetables : pool.missingSamples
 
-    if (!selectingRowText) {
-      setSelected(id)
+    return id !== undefined && list.includes(id)
+  }
+
+  function audition() {
+    setPlayRequest((previous) => previous + 1)
+  }
+
+  function onSelect(id?: number) {
+    setSelected(id)
+    const next = id === undefined ? undefined : samples[id]
+
+    if (browser && id !== selected) {
+      setBrowser({
+        folder: next ? folderOf(cardPath(next)) : browser.folder,
+        query: next ? '' : browser.query,
+        hear: 'current',
+      })
+    }
+  }
+
+  function onPickRow(id: number) {
+    onSelect(id)
+
+    if (browser && id === selected) {
+      setBrowser({
+        ...browser,
+        hear: 'current',
+      })
+    }
+
+    if (playOnSelect) {
+      audition()
+    }
+  }
+
+  function onMoveTo(id: number) {
+    if (id !== selected) {
+      onPickRow(id)
     }
   }
 
   function onClickBank(position: number) {
     if (position !== index) {
-      setSelected(undefined)
+      onSelect(undefined)
       setIndex(position)
     }
   }
 
-  function onClickView(next: typeof view) {
+  function onClickView(next: View) {
     if (next !== view) {
       setSelected(undefined)
+      setBrowser(undefined)
       setFilter('All')
       setView(next)
     }
   }
 
-  return (
-    <Panel>
-      <Preview
-        kind={kind}
-        slot={path ? selected : undefined}
-        path={path}
-        pending={Boolean(replacement) && !wave && !internal}
-        action={
-          onReplace &&
-          !wave &&
-          !internal && (
-            <Button
-              aria-label="Replace sample"
-              disabled={editingBusy || selected === undefined || !path}
-              onClick={() => {
-                if (selected !== undefined && path) {
-                  onReplace(selected)
-                }
-              }}
-            >
-              Replace…
-            </Button>
-          )
+  function onClickFilter(next: Filter) {
+    if (selected !== undefined && !rows[next].includes(selected)) {
+      onSelect(undefined)
+    }
+
+    setFilter(next)
+  }
+
+  function onStartReplacing() {
+    if (path) {
+      setBrowser({
+        folder: folderOf(cardPath(path)),
+        query: '',
+        hear: 'current',
+      })
+    }
+  }
+
+  function onPick(file: string) {
+    setBrowser((previous) => {
+      return (
+        previous && {
+          ...previous,
+          candidate: file,
+          hear: 'new',
         }
-      />
-      <nav aria-label="Sample views">
-        <button
-          aria-pressed={view === 'banks'}
-          onClick={() => onClickView('banks')}
-        >
-          Sample pool ({Object.keys(pool.slots).length})
-        </button>
-        <button aria-pressed={internal} onClick={() => onClickView('internal')}>
-          Internal ({internalIds.length})
-        </button>
-        <button aria-pressed={wave} onClick={() => onClickView('waves')}>
-          Wavetables ({Object.keys(pool.wavetables).length})
-        </button>
-      </nav>
-      {!wave &&
-        (internal ? (
-          <p>
-            Internal sample IDs are separate from bank slots. Paths can repeat.
-          </p>
-        ) : (
-          <nav aria-label="Banks">
-            {banks.map(({ name, used, capacity }, position) => (
-              <button
+      )
+    })
+
+    if (playOnSelect) {
+      audition()
+    }
+  }
+
+  function onHear(hear: Browser['hear']) {
+    if (browser) {
+      setBrowser({
+        ...browser,
+        hear,
+      })
+      audition()
+    }
+  }
+
+  function getSource(): AudioSource | undefined {
+    if (hearNew) {
+      return {
+        kind: 'sample',
+        path: candidate,
+      }
+    }
+
+    if (!path) {
+      return undefined
+    }
+
+    // The host only knows saved slots, so play an edited one by its path.
+    return {
+      kind,
+      path,
+      slot: change ? undefined : selected,
+    }
+  }
+
+  const views = [
+    ['banks', 'Sample pool', Object.keys(pool.slots).length],
+    ['internal', 'Internal', internalIds.length],
+    ['waves', 'Wavetables', Object.keys(pool.wavetables).length],
+  ] as const
+
+  return (
+    <>
+      {renderTopBar(
+        <nav aria-label="Sample views">
+          {views.map(([name, text, count]) => (
+            <Button
+              key={name}
+              type="button"
+              aria-pressed={view === name}
+              onClick={() => onClickView(name)}
+            >
+              {text} <span>{count}</span>
+            </Button>
+          ))}
+        </nav>,
+      )}
+      <Work>
+        <Slots aria-label={label}>
+          {inBank && (
+            <nav aria-label="Banks">
+              {banks.map(({ name, used, capacity }, position) => (
+                <BankButton
+                  key={name}
+                  type="button"
+                  aria-label={`Bank ${name}, ${used} of ${capacity} occupied`}
+                  aria-pressed={position === index}
+                  data-vacant={used === 0}
+                  onClick={() => onClickBank(position)}
+                >
+                  <b>{name}</b>
+                  <span>{used}</span>
+                </BankButton>
+              ))}
+            </nav>
+          )}
+          <nav aria-label="Usage filters">
+            {filters.map((name) => (
+              <Button
                 key={name}
-                aria-label={`Bank ${name}, ${used} of ${capacity} occupied`}
-                aria-pressed={position === index}
-                onClick={() => onClickBank(position)}
+                type="button"
+                aria-pressed={filter === name}
+                onClick={() => onClickFilter(name)}
               >
-                <b>{name}</b>
-                <span>
-                  {used}/{capacity}
-                </span>
-              </button>
+                {name === 'Unused' && pool.usage.limitations.length
+                  ? 'Unconfirmed'
+                  : name}{' '}
+                <span>{rows[name].length}</span>
+              </Button>
             ))}
           </nav>
-        ))}
-      <nav aria-label={wave ? 'Wavetable filters' : 'Sample filters'}>
-        {filters.map((name) => (
-          <button
-            key={name}
-            aria-pressed={filter === name}
-            onClick={() => {
-              if (filter !== name) {
-                setSelected(undefined)
-                setFilter(name)
+          {ids.length ? (
+            <Scroll
+              key={label + filter}
+              role="region"
+              aria-label={label}
+              tabIndex={0}
+            >
+              <table aria-label={label}>
+                <thead>
+                  <tr>
+                    <th scope="col">{internal ? 'ID' : 'Slot'}</th>
+                    <th scope="col">{wave ? 'Wavetable' : 'Sample'}</th>
+                    <th scope="col" title="Pattern usage in this project">
+                      Usage
+                    </th>
+                    <th scope="col">Folder</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ids.map((id) => {
+                    const file = samples[id] && displayCardPath(samples[id])
+                    const split = file?.lastIndexOf('/') ?? -1
+
+                    return (
+                      <tr
+                        key={id}
+                        data-empty={!file}
+                        ref={selected === id ? activeRow : undefined}
+                        aria-selected={selected === id}
+                        title={file}
+                        onClick={() => onPickRow(id)}
+                        onDoubleClick={playOnSelect ? undefined : audition}
+                      >
+                        <th scope="row">{internal ? id : slotNumber(id)}</th>
+                        <td>
+                          {file
+                            ? file.slice(split + 1)
+                            : id === 0
+                              ? 'Off'
+                              : 'Empty'}
+                          {edited.has(id) && <small>edited</small>}
+                        </td>
+                        <td data-usage={rows.indicator[id]}>
+                          {rows.status[id]}
+                        </td>
+                        <td>{file?.slice(0, split)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </Scroll>
+          ) : (
+            <p>{wave ? 'No matching wavetables.' : 'No matching samples.'}</p>
+          )}
+        </Slots>
+        {browser ? (
+          <ReplacePanel
+            id={path ? selected : undefined}
+            path={path && cardPath(path)}
+            impact={
+              path && selected !== undefined
+                ? describeImpact(saved, selected)
+                : 'Select an occupied slot on the left.'
+            }
+            slots={pool.slots}
+            folder={browser.folder}
+            query={browser.query}
+            candidate={candidate}
+            busy={busy}
+            onChangeFolder={(folder) =>
+              setBrowser({
+                ...browser,
+                folder,
+              })
+            }
+            onChangeQuery={(query) =>
+              setBrowser({
+                ...browser,
+                query,
+              })
+            }
+            onPick={onPick}
+            onUse={(file) => {
+              if (selected !== undefined) {
+                onReplace(selected, file)
               }
             }}
-          >
-            {name === 'Unused' && pool.usage.limitations.length
-              ? 'Unconfirmed'
-              : name}{' '}
-            ({rows[name].length})
-          </button>
-        ))}
-      </nav>
-      <Content>
-        {ids.length ? (
-          <Scroll key={label + filter} role="region" aria-label={label}>
-            <table aria-label={label}>
-              <thead>
-                <tr>
-                  <th>{internal ? 'ID' : 'Slot'}</th>
-                  <th>{wave ? 'Wavetable' : 'Sample'}</th>
-                  <th title="Pattern usage in this project">Usage</th>
-                  {!wave && <th>Folder</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {ids.map((id) => {
-                  const path = samples[id] && displayCardPath(samples[id])
-                  const indicator = rows.indicator[id]
-                  const split = path?.lastIndexOf('/') ?? -1
-
-                  return (
-                    <tr
-                      key={id}
-                      data-empty={!path}
-                      ref={selected === id ? activeRow : undefined}
-                      aria-selected={selected === id}
-                      title={path}
-                      onClick={(event) => onClickRow(id, event.currentTarget)}
-                    >
-                      <th scope="row">{internal ? id : slotNumber(id)}</th>
-                      <td>
-                        {path
-                          ? path.slice(split + 1)
-                          : id === 0
-                            ? 'Off'
-                            : 'Empty'}
-                      </td>
-                      <td data-usage={indicator} title={rows.status[id]}>
-                        {rows.status[id]}
-                      </td>
-                      {!wave && (
-                        <td>{split < 0 ? '' : path.slice(0, split)}</td>
-                      )}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </Scroll>
+            onDone={() => setBrowser(undefined)}
+          />
         ) : (
-          <p>{wave ? 'No matching wavetables.' : 'No matching samples.'}</p>
-        )}
-        {selected !== undefined && (path || rows.status[selected]) && (
           <Details
             project={project}
             references={references}
             kind={kind}
-            key={selected}
             pool={pool}
             id={selected}
+            missing={missing}
+            original={change?.before}
+            busy={busy}
+            onReplace={
+              editable && inBank && path ? onStartReplacing : undefined
+            }
+            onRevert={() => {
+              if (change) {
+                onReplace(change.id, change.before)
+              }
+            }}
           />
         )}
-      </Content>
-    </Panel>
+      </Work>
+      <Player
+        source={getSource()}
+        missing={!hearNew && missing}
+        playRequest={playRequest}
+        playOnSelect={playOnSelect}
+        onChangePlayOnSelect={onChangePlayOnSelect}
+        compare={
+          canCompare
+            ? {
+                hear: hearNew ? 'new' : 'current',
+                onHear,
+              }
+            : undefined
+        }
+      />
+    </>
   )
 }

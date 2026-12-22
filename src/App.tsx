@@ -1,10 +1,20 @@
 import styled from '@emotion/styled'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react'
 
-import SamplePool from './SamplePool'
-import { type Pool, slotLabel } from './banks'
-import { displayCardPath, groupHits } from './usage'
 import Button from './Button'
+import PrimaryButton from './PrimaryButton'
+import Dialog from './Dialog'
+import ReviewDialog from './ReviewDialog'
+import SamplePool from './SamplePool'
+import Start from './Start'
+import TopBar from './TopBar'
+import type { Pool } from './banks'
 import {
   type Card,
   type Project,
@@ -13,337 +23,159 @@ import {
   chooseCard,
   connect,
   openProject,
-  pickReplacement,
   quit,
+  restoreSelection,
   saveReplacements,
 } from './bridge'
+import { replaceSlot } from './edits'
 
-const Shell = styled.main`
+const Shell = styled.div`
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: auto;
-
-  > header,
-  > footer {
-    display: flex;
-    align-items: center;
-    flex: none;
-    gap: 8px;
-    padding: 10px 16px;
-    background: var(--bg-controls);
-  }
-
-  > header {
-    border-bottom: 1px solid var(--border-color);
-
-    strong {
-      max-width: 25%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-  }
-
-  > footer {
-    min-height: 45px;
-    justify-content: space-between;
-    font-size: 11px;
-    border-top: 1px solid var(--border-color);
-  }
-
-  h1,
-  h2,
-  p:not([class]) {
-    margin: 0;
-  }
-
-  h1 {
-    font-size: 17px;
-    color: var(--strong-text);
-  }
-
-  h2 {
-    font-size: 12px;
-  }
-
-  p {
-    line-height: 1.65;
-    overflow-wrap: anywhere;
-  }
-
-  small {
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--accent);
-  }
-
-  [role='alert'] {
-    color: var(--warning);
-  }
 `
 
-const Path = styled.span`
+const Editor = styled.main`
+  display: flex;
   flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-`
-
-const Start = styled.section`
-  width: min(460px, 90%);
-  padding: 32px 0;
-  margin: auto;
-
-  h1 {
-    margin: 12px 0;
-  }
-
-  button {
-    height: 30px;
-    padding: 0 16px;
-    font-size: 12px;
-  }
-`
-
-const Warning = styled.p`
-  padding: 10px 14px;
-  margin: 20px 0;
-  border-left: 2px solid var(--warning);
-  background: var(--bg-controls);
-
-  strong {
-    display: block;
-    color: var(--warning);
-  }
-`
-
-const Browser = styled.section`
-  display: grid;
-  flex: 1;
+  flex-direction: column;
   min-height: 0;
-  grid-template-columns: clamp(138px, 18%, 215px) minmax(0, 1fr);
-
-  &[data-collapsed='true'] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  > aside {
-    padding: 12px 8px;
-    overflow: auto;
-    background: var(--bg-controls);
-    border-right: 1px solid var(--border-color);
-  }
-
-  > aside h2 {
-    margin: 0 8px 12px;
-  }
-
-  > article {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    padding: 14px;
-    gap: 10px;
-    overflow-wrap: anywhere;
-  }
-
-  > aside button {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
-    padding: 8px;
-    text-align: left;
-    overflow-wrap: anywhere;
-    background: transparent;
-    border: 1px solid transparent;
-
-    &:hover {
-      background: var(--button-hover);
-    }
-
-    &[aria-pressed='true'] {
-      background: var(--accent-selected);
-      border-color: var(--accent-border);
-    }
-  }
 `
 
-const ToolbarGroup = styled.div`
+const ErrorBar = styled.div`
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
-`
-
-const Status = styled.span`
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`
-
-const Dialog = styled.dialog`
-  width: min(580px, calc(100% - 32px));
-  max-height: 75%;
-  padding: 14px;
-  color: var(--text-color);
+  justify-content: space-between;
+  gap: 8px;
+  max-height: 30%;
+  padding: 6px 10px 6px 12px;
+  overflow: auto;
   background: var(--bg-controls);
-  border: 1px solid var(--border-color);
-
-  &::backdrop {
-    background: rgb(0 0 0 / 35%);
-  }
-
-  > header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-
-  > ul {
-    padding-left: 20px;
-    overflow-wrap: anywhere;
-  }
-
-  li + li {
-    margin-top: 6px;
-  }
+  border-bottom: 1px solid var(--border-color);
+  border-left: 2px solid var(--warning);
+  color: var(--warning);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 `
+
+const Message = styled.p`
+  margin: auto;
+  color: var(--quiet-text);
+`
+
+type Leaving = {
+  destination: string
+  action: () => void
+}
 
 export default function App() {
   const [status, setStatus] = useState('Checking saved selection…')
-  const [pool, setPool] = useState<Pool>()
   const [error, setError] = useState('')
   const [card, setCard] = useState<Card>()
   const [selected, setSelected] = useState<Project>()
+  const [pool, setPool] = useState<Pool>()
   const [references, setReferences] = useState<ReferenceIndex>()
-  const [collapsed, setCollapsed] = useState(false)
-
   const [editable, setEditable] = useState(false)
   const [saving, setSaving] = useState(false)
   const [history, setHistory] = useState<Replacement[][]>([[]])
   const [step, setStep] = useState(0)
+  const [playOnSelect, setPlayOnSelect] = useState(true)
   const [backup, setBackup] = useState('')
-  const reviewRef = useRef<HTMLDialogElement>(null)
-  const backupRef = useRef<HTMLDialogElement>(null)
-  const confirmRef = useRef<HTMLDialogElement>(null)
-  const discardAction = useRef<(() => void) | null>(null)
+  const [dialog, setDialog] = useState<'review' | 'saved'>()
+  const [leaving, setLeaving] = useState<Leaving>()
+  const afterSave = useRef<(() => void) | null>(null)
+  const restored = useRef(false)
   const changes = history[step]
+  const busy = Boolean(status)
 
   const receive = useEffectEvent<Parameters<typeof connect>[0]>((message) => {
-    if (message.type === 'references') {
-      setReferences(message.index)
-      return
-    }
-
-    if (message.type === 'close') {
-      if (!saving) {
-        confirmDiscard(quit)
-      }
-      return
-    }
-
-    setStatus('')
-
     switch (message.type) {
-      case 'samples':
+      case 'references':
+        setReferences(message.index)
+        break
+      case 'close':
+        if (!saving) {
+          confirmLeaving('quit', quit)
+        }
+        break
+      case 'samples': {
+        const action = afterSave.current
+        afterSave.current = null
+        setStatus('')
+        setSaving(false)
         setPool(message.pool)
         setEditable(message.editable)
-        break
-      case 'samplePicked': {
-        const before = pool?.slots[message.id]
-
-        if (!before) {
-          break
-        }
-
-        const previous = changes.find((change) => change.id === message.id)
-        const after = message.path
-
-        if (after === previous?.after) {
-          break
-        }
-
-        const next = changes.filter((change) => change.id !== message.id)
-
-        if (after !== before) {
-          next.push({
-            id: message.id,
-            before,
-            after,
-          })
-        } else if (!previous) {
-          break
-        }
-
-        setHistory([...history.slice(0, step + 1), next])
-        setStep(step + 1)
+        resetHistory()
+        action?.()
         break
       }
       case 'saved':
-        setSaving(false)
-        resetHistory()
+        // Keep showing the edits until the saved project has been read back.
         setBackup(message.backup)
         setReferences(undefined)
         setStatus('Reloading project…')
         openProject(message.index)
         break
       case 'saveFailed':
+        afterSave.current = null
+        setStatus('')
         setSaving(false)
         setError(message.message)
         break
       case 'loaded':
-        setPool(undefined)
-        setCollapsed(false)
-        setReferences(undefined)
+        setStatus('')
         setCard(message.card)
         setSelected(undefined)
+        setPool(undefined)
+        setReferences(undefined)
+        setBackup('')
+        resetHistory()
 
         if (message.project != null) {
-          onClickProject(
-            message.card.projects[message.project],
-            message.project,
-          )
+          onOpenProject(message.card.projects[message.project], message.project)
         } else if (message.missing) {
           setError('The saved project is missing. Choose another project.')
         }
         break
       case 'failed':
+        setStatus('')
         setError(message.message)
+
+        // The project was saved but can't be read back.
+        if (saving) {
+          afterSave.current = null
+          setSaving(false)
+          setPool(undefined)
+          resetHistory()
+        }
+        break
+      case 'ready':
+      case 'cancelled':
+        setStatus('')
         break
     }
   })
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (
-      !event.metaKey ||
-      event.altKey ||
-      event.ctrlKey ||
-      confirmRef.current?.open ||
-      reviewRef.current?.open ||
-      backupRef.current?.open
-    ) {
+    const isPlainCommand = event.metaKey && !event.altKey && !event.ctrlKey
+
+    if (!isPlainCommand || document.querySelector('dialog[open]')) {
       return
     }
 
-    if (event.key.toLowerCase() === 's' && !event.shiftKey) {
+    const key = event.key.toLowerCase()
+    const isTyping =
+      event.target instanceof HTMLElement &&
+      event.target.matches('input:not([type=range]), textarea')
+
+    if (key === 's' && !event.shiftKey) {
       event.preventDefault()
-      onClickSave()
+      onSave()
     }
 
-    if (
-      event.key.toLowerCase() === 'z' &&
-      !(
-        event.target instanceof HTMLElement &&
-        event.target.matches('input, textarea, [contenteditable]')
-      )
-    ) {
+    if (key === 'z' && !isTyping) {
       event.preventDefault()
       changeStep(event.shiftKey ? 1 : -1)
     }
@@ -356,29 +188,21 @@ export default function App() {
     }
     window.addEventListener('keydown', handleKeyDown)
 
+    // Live refresh reruns effects. Restoring again would drop unsaved edits.
+    if (!restored.current) {
+      restored.current = true
+      restoreSelection()
+    }
+
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
       disconnect()
     }
   }, [])
 
-  const busy = Boolean(status)
-
   function resetHistory() {
     setHistory([[]])
     setStep(0)
-  }
-
-  function confirmDiscard(action: () => void) {
-    if (changes.length === 0) {
-      action()
-      return
-    }
-
-    if (!confirmRef.current?.open) {
-      discardAction.current = action
-      confirmRef.current?.showModal()
-    }
   }
 
   function changeStep(offset: number) {
@@ -387,35 +211,52 @@ export default function App() {
     }
   }
 
-  function onClickSave() {
-    if (busy || !editable || changes.length === 0) {
+  // Unsaved edits belong to the open project, so leaving it asks first.
+  function confirmLeaving(destination: string, action: () => void) {
+    if (!changes.length) {
+      action()
+    } else if (!leaving) {
+      setDialog(undefined)
+      setLeaving({
+        destination,
+        action,
+      })
+    }
+  }
+
+  function onReplace(id: number, path: string) {
+    if (busy || !editable || !pool) {
       return
     }
 
+    const next = replaceSlot(changes, pool, id, path)
+
+    if (next !== changes) {
+      setHistory([...history.slice(0, step + 1), next])
+      setStep(step + 1)
+    }
+  }
+
+  function onSave() {
+    if (busy || !editable || !changes.length) {
+      return
+    }
+
+    setDialog(undefined)
     setError('')
     setBackup('')
     setSaving(true)
-    setStatus('Verifying and saving project…')
+    setStatus('Verifying and saving…')
     saveReplacements(changes)
   }
 
-  function onReplace(id: number) {
+  function onOpenFolder() {
     setError('')
-    setStatus('Choosing a replacement…')
-    pickReplacement(id)
-  }
-
-  function onClickToggleProjects() {
-    setCollapsed((previous) => !previous)
-  }
-
-  function onClickChoose() {
     setStatus('Opening folder…')
-    setError('')
     chooseCard()
   }
 
-  function onClickProject(project: Project, index: number) {
+  function onOpenProject(project: Project, index: number) {
     setPool(undefined)
     resetHistory()
     setBackup('')
@@ -425,200 +266,153 @@ export default function App() {
     openProject(index)
   }
 
-  const choose = (
-    <Button disabled={busy} onClick={() => confirmDiscard(onClickChoose)}>
-      {card ? 'Change folder' : 'Open SD card folder'}
-    </Button>
-  )
+  function onSwitchProject(project: Project, index: number) {
+    if (project !== selected || !pool) {
+      confirmLeaving(`open ${project.name}`, () =>
+        onOpenProject(project, index),
+      )
+    }
+  }
+
+  function renderTopBar(views?: ReactNode) {
+    return (
+      card &&
+      selected && (
+        <TopBar
+          card={card}
+          project={selected}
+          views={views}
+          status={status}
+          editable={pool && editable}
+          busy={busy}
+          changeCount={changes.length}
+          canUndo={!busy && step > 0}
+          canRedo={!busy && step + 1 < history.length}
+          saved={Boolean(backup)}
+          onOpenProject={onSwitchProject}
+          onOpenFolder={() =>
+            confirmLeaving('open another folder', onOpenFolder)
+          }
+          onReview={() => setDialog('review')}
+          onShowSaved={() => setDialog('saved')}
+          onUndo={() => changeStep(-1)}
+          onRedo={() => changeStep(1)}
+          onSave={onSave}
+        />
+      )
+    )
+  }
 
   return (
     <Shell>
-      <header>
-        {card && (
-          <Button
-            aria-controls="projects"
-            aria-expanded={!collapsed}
-            onClick={onClickToggleProjects}
-          >
-            <span aria-hidden="true">{collapsed ? '▶' : '◀'}</span> Projects
+      {error && (
+        <ErrorBar role="alert">
+          {error}
+          <Button type="button" onClick={() => setError('')}>
+            Dismiss
           </Button>
-        )}
-        {collapsed && selected && (
-          <strong title={selected.path}>{selected.name}</strong>
-        )}
-        <small>SD card</small>
-        <Path title={card?.root}>{card?.root ?? 'No folder selected'}</Path>
-        {card && (
-          <ToolbarGroup>
-            {choose}
-            {editable && (
-              <ToolbarGroup role="group" aria-label="Project Edits">
-                <Button
-                  disabled={busy || step === 0}
-                  onClick={() => changeStep(-1)}
-                >
-                  Undo
-                </Button>
-                <Button
-                  disabled={busy || step + 1 >= history.length}
-                  onClick={() => changeStep(1)}
-                >
-                  Redo
-                </Button>
-                <Button
-                  disabled={busy || changes.length === 0}
-                  onClick={onClickSave}
-                >
-                  Save Project
-                </Button>
-              </ToolbarGroup>
-            )}
-          </ToolbarGroup>
-        )}
-      </header>
-      <Dialog
-        ref={confirmRef}
-        onClose={() => {
-          discardAction.current = null
-        }}
-      >
-        <header>
-          <h2>Discard unsaved slot changes?</h2>
-        </header>
-        <Button autoFocus onClick={() => confirmRef.current?.close()}>
-          Keep editing
-        </Button>
-        <Button
-          onClick={() => {
-            const action = discardAction.current
-            confirmRef.current?.close()
-            action?.()
-          }}
-        >
-          Discard changes
-        </Button>
-      </Dialog>
-      <Dialog ref={reviewRef} aria-labelledby="pending-heading">
-        <header>
-          <h2 id="pending-heading">Pending Replacements</h2>
-          <Button onClick={() => reviewRef.current?.close()}>Done</Button>
-        </header>
-        {pool && changes.length > 0 && (
-          <>
-            <ul>
-              {changes.map(({ id, before, after }) => {
-                const patterns = groupHits(pool.usage.bySlot, [id])
-                return (
-                  <li key={id}>
-                    <strong>{slotLabel(id)}</strong> {displayCardPath(before)} →{' '}
-                    {displayCardPath(after)}
-                    {patterns.length > 0 ? (
-                      <ul>
-                        {patterns.map(([pattern, tracks]) => (
-                          <li key={pattern}>
-                            {pattern} · {[...tracks.keys()].join(', ')}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p>No direct pattern references found.</p>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-            {pool.usage.limitations.length > 0 && (
-              <p>Pattern usage is incomplete.</p>
-            )}
-          </>
-        )}
-      </Dialog>
-      <Dialog ref={backupRef} aria-labelledby="backup-heading">
-        <header>
-          <h2 id="backup-heading">Project Backup</h2>
-          <Button onClick={() => backupRef.current?.close()}>Done</Button>
-        </header>
-        <p>{backup}</p>
-      </Dialog>
-      {card ? (
-        <Browser data-collapsed={collapsed}>
-          <aside hidden={collapsed} id="projects">
-            <h2>Projects ({card.projects.length})</h2>
-            {card.projects.map((project, index) => (
-              <button
-                key={project.path}
-                title={project.path}
-                disabled={busy}
-                aria-pressed={selected === project}
-                onClick={() =>
-                  confirmDiscard(() => onClickProject(project, index))
-                }
-              >
-                {project.name}
-                {project.factory && <small>Factory</small>}
-              </button>
-            ))}
-          </aside>
-          <article>
-            {selected ? (
-              pool && (
-                <SamplePool
-                  project={selected.path}
-                  changes={changes}
-                  editingBusy={busy}
-                  onReplace={editable ? onReplace : undefined}
-                  pool={pool}
-                  references={references}
-                />
-              )
-            ) : (
-              <p>
-                {card.projects.length
-                  ? 'Select a project to browse its sample pool.'
-                  : 'No Tonverk projects found. Choose a folder containing a full SD card copy.'}
-              </p>
-            )}
-          </article>
-        </Browser>
-      ) : (
-        <Start>
-          <small>Tonverk Project Manager</small>
-          <h1>Open an SD Card Copy</h1>
-          <p>
-            Choose the folder containing User and Elektron. The app will find
-            projects inside it automatically.
-          </p>
-          <Warning>
-            <strong>Edits will change files in the selected folder.</strong>
-            Use a working copy on your computer. Keep your original backup
-            untouched and never select the physical SD card.
-          </Warning>
-          {choose}
-        </Start>
+        </ErrorBar>
       )}
-      <footer>
-        <Status role={error ? 'alert' : 'status'} title={error || undefined}>
-          {error ||
-            status ||
-            (backup ? 'Project saved. Reload it on Tonverk.' : 'Ready')}
-        </Status>
-        <ToolbarGroup>
-          {changes.length > 0 && (
-            <Button
-              disabled={busy}
-              onClick={() => reviewRef.current?.showModal()}
-            >
-              Review Changes ({changes.length})
-            </Button>
+      {selected ? (
+        <Editor>
+          {pool ? (
+            <SamplePool
+              key={selected.path}
+              project={selected.path}
+              references={references}
+              pool={pool}
+              changes={changes}
+              editable={editable}
+              busy={busy}
+              playOnSelect={playOnSelect}
+              onChangePlayOnSelect={setPlayOnSelect}
+              onReplace={onReplace}
+              renderTopBar={renderTopBar}
+            />
+          ) : (
+            <>
+              {renderTopBar()}
+              <Message>
+                {status || 'This project couldn’t be opened. Choose another.'}
+              </Message>
+            </>
           )}
-          {backup && (
-            <Button onClick={() => backupRef.current?.showModal()}>
-              Backup
-            </Button>
-          )}
-          {!editable && <small>Read-only</small>}
-        </ToolbarGroup>
-      </footer>
+        </Editor>
+      ) : (
+        <Start
+          card={card}
+          status={status}
+          onOpenProject={onOpenProject}
+          onOpenFolder={onOpenFolder}
+        />
+      )}
+      {selected && pool && dialog === 'review' && (
+        <ReviewDialog
+          project={selected.name}
+          pool={pool}
+          changes={changes}
+          onRevert={({ id, before }) => onReplace(id, before)}
+          onSave={onSave}
+          onClose={() => setDialog(undefined)}
+        />
+      )}
+      {selected && dialog === 'saved' && (
+        <Dialog
+          narrow
+          title={`${selected.name} is saved`}
+          onClose={() => setDialog(undefined)}
+          actions={
+            <PrimaryButton type="button" onClick={() => setDialog(undefined)}>
+              Close
+            </PrimaryButton>
+          }
+        >
+          <p>
+            Reload it on Tonverk to hear the changes. The previous version is
+            kept at {backup}.
+          </p>
+        </Dialog>
+      )}
+      {selected && leaving && (
+        <Dialog
+          narrow
+          title={`Save changes to ${selected.name} first?`}
+          onClose={() => setLeaving(undefined)}
+          actions={
+            <>
+              <Button
+                type="button"
+                onClick={() => {
+                  setLeaving(undefined)
+                  leaving.action()
+                }}
+              >
+                Discard changes
+              </Button>
+              <Button type="button" onClick={() => setLeaving(undefined)}>
+                Keep editing
+              </Button>
+              <PrimaryButton
+                type="button"
+                onClick={() => {
+                  setLeaving(undefined)
+                  afterSave.current = leaving.action
+                  onSave()
+                }}
+              >
+                Save
+              </PrimaryButton>
+            </>
+          }
+        >
+          <p>
+            {changes.length === 1
+              ? '1 change isn’t'
+              : `${changes.length} changes aren’t`}{' '}
+            saved yet. You’re about to {leaving.destination}.
+          </p>
+        </Dialog>
+      )}
     </Shell>
   )
 }

@@ -83,6 +83,48 @@ pub(crate) fn discover(root: &Path) -> io::Result<Card> {
     })
 }
 
+/// List the WAV files below a card root as sorted, card-relative paths.
+///
+/// Links and hidden entries are skipped. Files are not opened, so a listed
+/// file can still turn out to be invalid.
+pub(crate) fn list_samples(root: &Path) -> io::Result<Vec<String>> {
+    let mut samples = Vec::new();
+    let mut pending = vec![root.to_owned()];
+
+    while let Some(directory) = pending.pop() {
+        for entry in fs::read_dir(directory)? {
+            let entry = entry?;
+
+            if entry.file_name().as_encoded_bytes().starts_with(b".") {
+                continue;
+            }
+
+            let path = entry.path();
+            let kind = entry.file_type()?;
+
+            if kind.is_dir() {
+                pending.push(path);
+                continue;
+            }
+
+            let is_wave = path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("wav"));
+
+            // Projects store UTF-8 paths, so other names can't be assigned.
+            if kind.is_file()
+                && is_wave
+                && let Some(name) = path.strip_prefix(root).unwrap().to_str()
+            {
+                samples.push(name.to_owned());
+            }
+        }
+    }
+
+    samples.sort();
+    Ok(samples)
+}
+
 fn is_project(directory: &Path) -> io::Result<bool> {
     let current = directory.join("CURRENT");
     match current.symlink_metadata() {
@@ -163,6 +205,47 @@ mod tests {
         assert_eq!(card.projects.len(), 2);
         assert_eq!(card.projects[0].name, "26L");
         assert!(card.projects[1].factory);
+    }
+
+    #[test]
+    fn lists_visible_waves_without_following_links() {
+        let root = std::env::temp_dir()
+            .join(format!("tonverk-samples-{}", std::process::id()));
+        fs::create_dir_all(root.join("User/drums")).unwrap();
+        fs::create_dir_all(root.join(".system")).unwrap();
+        for file in [
+            "User/drums/kick.WAV",
+            "User/bass.wav",
+            "User/notes.txt",
+            "User/._bass.wav",
+            ".system/hidden.wav",
+        ] {
+            fs::write(root.join(file), "").unwrap();
+        }
+        std::os::unix::fs::symlink(&root, root.join("loop")).unwrap();
+        let link = root.join("link.wav");
+        std::os::unix::fs::symlink(root.join("User/bass.wav"), link).unwrap();
+        let samples = list_samples(&root).unwrap();
+        fs::remove_dir_all(root).unwrap();
+
+        assert_eq!(samples, ["User/bass.wav", "User/drums/kick.WAV"]);
+    }
+
+    #[test]
+    #[ignore = "requires a local card copy"]
+    fn list_backup_samples() {
+        let root = std::env::var("TONVERK_CARD").unwrap();
+        let root = Path::new(&root).canonicalize().unwrap();
+        let start = std::time::Instant::now();
+        let samples = list_samples(&root).unwrap();
+        println!("{} samples in {:?}", samples.len(), start.elapsed());
+
+        let invalid = samples
+            .iter()
+            .filter(|path| crate::writer::validate_sample(&root, path).is_err())
+            .collect::<Vec<_>>();
+        println!("Invalid: {invalid:?}");
+        assert!(!samples.is_empty());
     }
 
     #[test]

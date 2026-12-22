@@ -31,6 +31,16 @@ references. The underlying audio stays in place.
 Leave Tonverk’s active copy alone and follow the
 [project reload procedure](../README.md#reloading-the-active-project).
 
+## Choosing Replacements
+
+The Replace panel lists every WAV in the open card folder and can play any
+of them. The native host serves the list and the audio read-only, and refuses
+paths outside the folder. It plays only files that Save would accept.
+
+Replacements appear in the pool immediately but stay in memory until Save.
+The UI derives that view from the saved pool plus the pending changes, and
+Save sends those changes to the native writer.
+
 ## Native Writer
 
 `writer::stage` works on a temporary copy of a saved ProjectV19 database.
@@ -44,6 +54,14 @@ the directories. The hidden sibling then contains the previous project.
 The app reports its path after Save. To recover, close the app, move the
 current project aside, and rename the backup to the original project name.
 Reload the saved project on Tonverk after transferring it to the card.
+
+Every save also adds one line to `project-manager-changes.jsonl` in the
+project folder. Each JSON line records the time in UTC, the backup folder, and
+each changed slot with its old file, new file, and the patterns and tracks that
+play it. The file is written in the stage after verification, so it reaches the
+project only if the save succeeds. It is for people and tests to read. The app
+never reads entries back. The tracks come from the project as it was before the
+save, and `limitations` lists anything that could not be traced.
 
 To repeat the read-only source experiment, point `TONVERK_CARD` at the
 2026.12b backup containing 26L and 26Lb. The test rewrites each project,

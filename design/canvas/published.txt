@@ -1,0 +1,9 @@
+452ee04aedfd501d86979a7ec1f8ffda8f272450  project/DiscardChanges.dc.html
+c6ab0a30f2326dfeaa5691edefaa804c5b2afc69  project/Main.dc.html
+9ec9657c69b3a9e7a122fe4a049aa47ed4c312e3  project/Replace.dc.html
+e66f4ef025521e22545a6b6ea86a45eb2e96b12f  project/ReviewChanges.dc.html
+0bad6214f1ed6ca472c7bc80a87cc436c7dbd368  project/Start.dc.html
+647497c7d5b1c2cc7ed6d571a32ea145f39fb645  project/System.dc.html
+f72c1c10971a7f44397e48d14fb20f69e5a245a5  project/SystemLight.dc.html
+df7a028bfa533815537007100c18d54a955ad1fa  project/app.css
+4fa32b4fad620ecf77fb42f512d2e1cfe22984ce  project/canvas.json

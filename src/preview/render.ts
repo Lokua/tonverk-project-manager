@@ -14,8 +14,9 @@ export function drawWaveform(canvas: HTMLCanvasElement, buffer: AudioBuffer) {
   context.scale(canvas.width / width, canvas.height / height)
 
   const colors = getComputedStyle(canvas)
-  const separator = colors.getPropertyValue('--separator-color').trim()
-  const waveform = colors.getPropertyValue('--text-color').trim()
+  // Custom properties keep light-dark() unresolved, which a canvas rejects.
+  const separator = colors.borderTopColor
+  const waveform = colors.color
   const channelHeight = height / buffer.numberOfChannels
 
   for (let channel = 0; channel < buffer.numberOfChannels; channel++) {

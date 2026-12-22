@@ -34,6 +34,20 @@ export function fileAssignments(pool: Pool, kind: AudioKind) {
   }
 }
 
+export function assignedIds(pool: Pool, kind: AudioKind, path: string) {
+  const files =
+    kind === 'wavetable'
+      ? pool.wavetables
+      : {
+          ...pool.slots,
+          ...pool.internal,
+        }
+
+  return Object.entries(files)
+    .filter(([, name]) => cardPath(name) === cardPath(path))
+    .map(([id]) => Number(id))
+}
+
 export function groupUsage(
   pool: Pool,
   selected: number,
