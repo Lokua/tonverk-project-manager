@@ -106,7 +106,9 @@ export default function Start({
                   type="button"
                   title={project.path}
                   disabled={busy}
-                  onClick={() => onOpenProject(project, index)}
+                  onClick={() => {
+                    onOpenProject(project, index)
+                  }}
                 >
                   {project.name}
                   {project.factory && <small>Factory</small>}

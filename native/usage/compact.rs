@@ -66,7 +66,17 @@ pub(super) fn mapping(mut input: &[u8]) -> Option<Vec<(u32, u32)>> {
     input.is_empty().then_some(slots)
 }
 
-pub(super) fn locks(mut input: &[u8]) -> Option<Vec<(u16, u16, f32)>> {
+pub(super) struct Lock {
+    pub(super) node: u16,
+    pub(super) param: u16,
+    pub(super) value: f32,
+    /// Position of the four value bytes in the record.
+    pub(super) offset: usize,
+}
+
+pub(super) fn locks(record: &[u8]) -> Option<Vec<Lock>> {
+    let mut input = record;
+
     if number(&mut input)? != 2 {
         return None;
     }
@@ -91,7 +101,13 @@ pub(super) fn locks(mut input: &[u8]) -> Option<Vec<(u16, u16, f32)>> {
         let node = number(&mut input)?.try_into().ok()?;
         for _ in 0..number(&mut input)? {
             let param = number(&mut input)?.try_into().ok()?;
-            result.push((node, param, constant_lock(&mut input)?));
+            let value = constant_lock(&mut input)?;
+            result.push(Lock {
+                node,
+                param,
+                value,
+                offset: record.len() - input.len() - 4,
+            });
         }
     }
 
@@ -192,6 +208,10 @@ mod tests {
             3, 1, 7, 0, 0, 0, 0, 0x96, 0x42,
         ];
 
-        assert_eq!(locks(&value), Some(vec![(404, 7, 75.0)]));
+        let locks = locks(&value).unwrap();
+        assert_eq!(locks.len(), 1);
+        assert_eq!((locks[0].node, locks[0].param), (404, 7));
+        assert_eq!(locks[0].value, 75.0);
+        assert_eq!(value[locks[0].offset..], 75_f32.to_le_bytes());
     }
 }

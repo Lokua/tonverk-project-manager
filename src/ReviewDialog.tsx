@@ -3,9 +3,9 @@ import styled from '@emotion/styled'
 import Button from './Button'
 import PrimaryButton from './PrimaryButton'
 import Dialog from './Dialog'
-import { type Pool, slotLabel } from './banks'
-import type { Replacement } from './bridge'
-import { describeImpact } from './edits'
+import { formatSlot } from './banks'
+import { fileName } from './cardFiles'
+import type { Change } from './edits'
 import { displayCardPath } from './usage'
 
 const Changes = styled.ul`
@@ -36,23 +36,19 @@ const Changes = styled.ul`
 
 type Props = {
   project: string
-  pool: Pool
-  changes: Replacement[]
-  onRevert: (change: Replacement) => void
+  changes: Change[]
+  onRevert: (change: Change) => void
   onSave: () => void
   onClose: () => void
 }
 
 export default function ReviewDialog({
   project,
-  pool,
   changes,
   onRevert,
   onSave,
   onClose,
 }: Props) {
-  const ordered = [...changes].sort((a, b) => a.id - b.id)
-
   return (
     <Dialog
       title={`Unsaved changes to ${project}`}
@@ -74,20 +70,19 @@ export default function ReviewDialog({
     >
       {!changes.length && <p>Nothing left to save.</p>}
       <Changes>
-        {ordered.map((change) => (
-          <li key={change.id}>
-            <b>{slotLabel(change.id)}</b>
+        {changes.map((change) => (
+          <li key={change.key}>
+            <b>{formatSlot(change.kind, change.slot)}</b>
             <div>
-              <p>
-                {displayCardPath(change.before)} →{' '}
-                <strong>{displayCardPath(change.after)}</strong>
-              </p>
-              <p>{describeImpact(pool, change.id)}</p>
+              <p>{describe(change)}</p>
+              <p>{change.impact}</p>
             </div>
             <Button
               type="button"
-              aria-label={`Revert ${slotLabel(change.id)}`}
-              onClick={() => onRevert(change)}
+              aria-label={`Revert ${formatSlot(change.kind, change.slot)}`}
+              onClick={() => {
+                onRevert(change)
+              }}
             >
               Revert
             </Button>
@@ -96,4 +91,43 @@ export default function ReviewDialog({
       </Changes>
     </Dialog>
   )
+}
+
+function describe({ kind, type, from = 0, before = '', after = '' }: Change) {
+  switch (type) {
+    case 'swap':
+      return (
+        <>
+          Swapped with {formatSlot(kind, from)}.{' '}
+          <strong>
+            {fileName(after)} ⇄ {fileName(before)}
+          </strong>
+        </>
+      )
+    case 'move':
+      return (
+        <>
+          Moved from {formatSlot(kind, from)}.{' '}
+          <strong>{fileName(after)}</strong>
+        </>
+      )
+    case 'clear':
+      return (
+        <>
+          Cleared. <strong>{displayCardPath(before)}</strong>
+        </>
+      )
+    case 'add':
+      return (
+        <>
+          Added to an empty slot. <strong>{displayCardPath(after)}</strong>
+        </>
+      )
+    case 'replace':
+      return (
+        <>
+          {displayCardPath(before)} → <strong>{displayCardPath(after)}</strong>
+        </>
+      )
+  }
 }

@@ -11,7 +11,7 @@ import Button from './Button'
 import PrimaryButton from './PrimaryButton'
 import Icon from './Icon'
 import Pane from './Pane'
-import { type Samples, slotLabel } from './banks'
+import { type AudioKind, type Samples, formatSlot } from './banks'
 import { loadCardFiles } from './bridge'
 import {
   fileName,
@@ -156,6 +156,7 @@ const Files = styled.div`
 const pageSize = 200
 
 type Props = {
+  kind: AudioKind
   id?: number
   path?: string
   impact: string
@@ -168,10 +169,12 @@ type Props = {
   onChangeQuery: (query: string) => void
   onPick: (file: string) => void
   onUse: (file: string) => void
+  onNextEmpty?: () => void
   onDone: () => void
 }
 
 export default function ReplacePanel({
+  kind,
   id,
   path,
   impact,
@@ -184,6 +187,7 @@ export default function ReplacePanel({
   onChangeQuery,
   onPick,
   onUse,
+  onNextEmpty,
   onDone,
 }: Props) {
   const [files, setFiles] = useState<string[]>()
@@ -210,34 +214,36 @@ export default function ReplacePanel({
 
     void load()
 
-    return () => abort.abort()
+    return () => {
+      abort.abort()
+    }
   }, [])
 
-  const slot = id === undefined ? 'slot' : slotLabel(id)
-  const canReplace = path !== undefined
+  const slot = id === undefined ? 'slot' : formatSlot(kind, id)
+  const canUse = id !== undefined
   const usable =
-    canReplace && !busy && candidate !== undefined && candidate !== path
+    canUse && !busy && candidate !== undefined && candidate !== path
   const useTitle = candidate
     ? `Use ${fileName(candidate)} in ${slot} (Return)`
     : 'Choose a file first'
 
   function onUseFile(file: string) {
-    if (canReplace && !busy && file !== path) {
+    if (canUse && !busy && file !== path) {
       onUse(file)
     }
   }
 
   return (
-    <Pane aria-label="Replace sample">
+    <Pane aria-label={`${path ? 'Replace' : 'Add'} ${kind}`}>
       <header>
         <h2 title={path && displayCardPath(path)}>
-          Replace{' '}
-          {path ? (
-            <>
-              <b>{slot}</b> {fileName(path)}
-            </>
+          {id === undefined ? (
+            'Choose a slot'
           ) : (
-            'a sample'
+            <>
+              {path ? 'Replace' : 'Add to'} <b>{slot}</b>{' '}
+              {path && fileName(path)}
+            </>
           )}
         </h2>
         <Button type="button" onClick={onDone}>
@@ -248,6 +254,7 @@ export default function ReplacePanel({
       {files ? (
         <FileBrowser
           files={files}
+          kind={kind}
           slots={slots}
           folder={nearestFolder(files, folder)}
           query={query}
@@ -265,6 +272,14 @@ export default function ReplacePanel({
         </Files>
       )}
       <footer>
+        <Button
+          type="button"
+          title="Go to the next empty slot"
+          disabled={!onNextEmpty}
+          onClick={onNextEmpty}
+        >
+          Next empty slot
+        </Button>
         <PrimaryButton
           type="button"
           title={useTitle}
@@ -284,6 +299,7 @@ export default function ReplacePanel({
 
 type FileBrowserProps = Pick<
   Props,
+  | 'kind'
   | 'slots'
   | 'folder'
   | 'query'
@@ -298,6 +314,7 @@ type FileBrowserProps = Pick<
 
 function FileBrowser({
   files,
+  kind,
   slots,
   folder,
   query,
@@ -358,7 +375,7 @@ function FileBrowser({
   // Arrow keys can move past the end of the page.
   const shown = matches.slice(0, Math.max(size, position + 1))
   const remaining = matches.length - shown.length
-  const assigned = slotsByFile(slots)
+  const assigned = slotsByFile(kind, slots)
   const parts = folder.split('/').filter(Boolean)
 
   function onArrow(event: ReactKeyboardEvent) {
@@ -417,7 +434,9 @@ function FileBrowser({
           autoComplete="off"
           spellCheck={false}
           value={query}
-          onChange={(event) => onChangeQuery(event.currentTarget.value)}
+          onChange={(event) => {
+            onChangeQuery(event.currentTarget.value)
+          }}
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown' && !event.metaKey) {
               onArrow(event)
@@ -443,7 +462,9 @@ function FileBrowser({
                 key={target}
                 type="button"
                 aria-current={index === parts.length}
-                onClick={() => onChangeFolder(target)}
+                onClick={() => {
+                  onChangeFolder(target)
+                }}
               >
                 {name}
               </Button>,
@@ -459,13 +480,15 @@ function FileBrowser({
         onKeyDown={onKeyDownFiles}
       >
         {!matches.length && !listing.folders.length && (
-          <p>No matching samples on this card.</p>
+          <p>No matching files on this card.</p>
         )}
         {listing.folders.map(([name, count]) => (
           <Button
             key={name}
             type="button"
-            onClick={() => onChangeFolder(`${folder}${name}/`)}
+            onClick={() => {
+              onChangeFolder(`${folder}${name}/`)
+            }}
           >
             <Icon name="folder" />
             <span>{name}</span>
@@ -479,8 +502,12 @@ function FileBrowser({
             data-file={file}
             title={displayCardPath(file)}
             aria-pressed={file === candidate}
-            onClick={() => onPick(file)}
-            onDoubleClick={() => onUse(file)}
+            onClick={() => {
+              onPick(file)
+            }}
+            onDoubleClick={() => {
+              onUse(file)
+            }}
           >
             <Icon name="wave" />
             <span>
@@ -496,12 +523,12 @@ function FileBrowser({
           <Button
             type="button"
             data-more
-            onClick={() =>
+            onClick={() => {
               setPage({
                 view,
                 size: shown.length + pageSize,
               })
-            }
+            }}
           >
             Show more ({remaining} left)
           </Button>
@@ -511,12 +538,15 @@ function FileBrowser({
   )
 }
 
-function slotsByFile(slots: Samples) {
+function slotsByFile(kind: AudioKind, slots: Samples) {
   const labels = new Map<string, string[]>()
 
   for (const [id, path] of Object.entries(slots)) {
     const file = cardPath(path)
-    labels.set(file, [...(labels.get(file) ?? []), slotLabel(Number(id))])
+    labels.set(file, [
+      ...(labels.get(file) ?? []),
+      formatSlot(kind, Number(id)),
+    ])
   }
 
   return labels

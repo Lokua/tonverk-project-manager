@@ -37,6 +37,11 @@ export function slotLabel(id: number) {
     : `${bankNames[Math.floor(id / width)]}${slotNumber(id)}`
 }
 
+// Name a slot in either pool.
+export function formatSlot(kind: AudioKind, id: number) {
+  return kind === 'wavetable' ? `WT ${id}` : slotLabel(id)
+}
+
 export function getBanks(slots: Samples) {
   return Array.from(bankNames, (name, index) => {
     const start = index * width

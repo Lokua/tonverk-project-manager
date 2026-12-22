@@ -2,11 +2,15 @@
 //! locks.
 
 mod compact;
+mod remap;
+
+pub(crate) use remap::remap;
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
+use crate::pool::Kind;
 use crate::table;
 
 #[derive(Default, Serialize)]
@@ -17,7 +21,17 @@ pub(crate) struct Usage {
     pub(crate) limitations: Vec<String>,
 }
 
-#[derive(Serialize)]
+impl Usage {
+    /// Slots that patterns point to directly.
+    pub(crate) fn slots(&self, kind: Kind) -> &BTreeMap<u32, Vec<Hit>> {
+        match kind {
+            Kind::Sample => &self.by_slot,
+            Kind::Wavetable => &self.wavetables,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub(crate) struct Hit {
     pub(crate) pattern: String,
     pub(crate) track: String,
@@ -208,13 +222,11 @@ impl Records {
                 ["data", "group_modifiers" | "event_modifiers", _],
             ) if compact && !value.is_empty() => {
                 if let Some(locks) = compact::locks(value) {
-                    self.locks.extend(locks.into_iter().filter_map(
-                        |(node, param, value)| {
-                            let track = track_for_node(node)?;
-                            is_source_parameter(param, compact)
-                                .then_some((id, track, param, value))
-                        },
-                    ));
+                    self.locks.extend(locks.into_iter().filter_map(|lock| {
+                        let track = track_for_node(lock.node)?;
+                        is_source_parameter(lock.param, compact)
+                            .then_some((id, track, lock.param, lock.value))
+                    }));
                 } else {
                     self.limitations.insert(
                         "Some parameter locks could not be decoded.".into(),

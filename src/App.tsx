@@ -19,15 +19,14 @@ import {
   type Card,
   type Project,
   type ReferenceIndex,
-  type Replacement,
   chooseCard,
   connect,
   openProject,
   quit,
   restoreSelection,
-  saveReplacements,
+  saveEdits,
 } from './bridge'
-import { replaceSlot } from './edits'
+import { type Edits, listChanges, noEdits, toProjectEdits } from './edits'
 
 const Shell = styled.div`
   display: flex;
@@ -79,7 +78,7 @@ export default function App() {
   const [references, setReferences] = useState<ReferenceIndex>()
   const [editable, setEditable] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [history, setHistory] = useState<Replacement[][]>([[]])
+  const [history, setHistory] = useState<Edits[]>([noEdits])
   const [step, setStep] = useState(0)
   const [playOnSelect, setPlayOnSelect] = useState(true)
   const [backup, setBackup] = useState('')
@@ -87,7 +86,8 @@ export default function App() {
   const [leaving, setLeaving] = useState<Leaving>()
   const afterSave = useRef<(() => void) | null>(null)
   const restored = useRef(false)
-  const changes = history[step]
+  const edits = history[step]
+  const changes = pool ? listChanges(pool, edits) : []
   const busy = Boolean(status)
 
   const receive = useEffectEvent<Parameters<typeof connect>[0]>((message) => {
@@ -182,11 +182,8 @@ export default function App() {
   })
 
   useEffect(function connectToHost() {
-    const disconnect = connect((message) => receive(message))
-    const handleKeyDown = (event: KeyboardEvent) => {
-      onShortcut(event)
-    }
-    window.addEventListener('keydown', handleKeyDown)
+    const disconnect = connect(receive)
+    window.addEventListener('keydown', onShortcut)
 
     // Live refresh reruns effects. Restoring again would drop unsaved edits.
     if (!restored.current) {
@@ -195,13 +192,13 @@ export default function App() {
     }
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('keydown', onShortcut)
       disconnect()
     }
   }, [])
 
   function resetHistory() {
-    setHistory([[]])
+    setHistory([noEdits])
     setStep(0)
   }
 
@@ -224,21 +221,22 @@ export default function App() {
     }
   }
 
-  function onReplace(id: number, path: string) {
+  // The update returns the same edits when there is nothing to do.
+  function onEdit(update: (edits: Edits) => Edits) {
     if (busy || !editable || !pool) {
       return
     }
 
-    const next = replaceSlot(changes, pool, id, path)
+    const next = update(edits)
 
-    if (next !== changes) {
+    if (next !== edits) {
       setHistory([...history.slice(0, step + 1), next])
       setStep(step + 1)
     }
   }
 
   function onSave() {
-    if (busy || !editable || !changes.length) {
+    if (busy || !editable || !pool || !changes.length) {
       return
     }
 
@@ -247,7 +245,7 @@ export default function App() {
     setBackup('')
     setSaving(true)
     setStatus('Verifying and saving…')
-    saveReplacements(changes)
+    saveEdits(toProjectEdits(pool, edits))
   }
 
   function onOpenFolder() {
@@ -268,9 +266,9 @@ export default function App() {
 
   function onSwitchProject(project: Project, index: number) {
     if (project !== selected || !pool) {
-      confirmLeaving(`open ${project.name}`, () =>
-        onOpenProject(project, index),
-      )
+      confirmLeaving(`open ${project.name}`, () => {
+        onOpenProject(project, index)
+      })
     }
   }
 
@@ -290,13 +288,21 @@ export default function App() {
           canRedo={!busy && step + 1 < history.length}
           saved={Boolean(backup)}
           onOpenProject={onSwitchProject}
-          onOpenFolder={() =>
+          onOpenFolder={() => {
             confirmLeaving('open another folder', onOpenFolder)
-          }
-          onReview={() => setDialog('review')}
-          onShowSaved={() => setDialog('saved')}
-          onUndo={() => changeStep(-1)}
-          onRedo={() => changeStep(1)}
+          }}
+          onReview={() => {
+            setDialog('review')
+          }}
+          onShowSaved={() => {
+            setDialog('saved')
+          }}
+          onUndo={() => {
+            changeStep(-1)
+          }}
+          onRedo={() => {
+            changeStep(1)
+          }}
           onSave={onSave}
         />
       )
@@ -308,7 +314,12 @@ export default function App() {
       {error && (
         <ErrorBar role="alert">
           {error}
-          <Button type="button" onClick={() => setError('')}>
+          <Button
+            type="button"
+            onClick={() => {
+              setError('')
+            }}
+          >
             Dismiss
           </Button>
         </ErrorBar>
@@ -321,12 +332,12 @@ export default function App() {
               project={selected.path}
               references={references}
               pool={pool}
-              changes={changes}
+              edits={edits}
               editable={editable}
               busy={busy}
               playOnSelect={playOnSelect}
               onChangePlayOnSelect={setPlayOnSelect}
-              onReplace={onReplace}
+              onEdit={onEdit}
               renderTopBar={renderTopBar}
             />
           ) : (
@@ -349,20 +360,30 @@ export default function App() {
       {selected && pool && dialog === 'review' && (
         <ReviewDialog
           project={selected.name}
-          pool={pool}
           changes={changes}
-          onRevert={({ id, before }) => onReplace(id, before)}
+          onRevert={(change) => {
+            onEdit(change.revert)
+          }}
           onSave={onSave}
-          onClose={() => setDialog(undefined)}
+          onClose={() => {
+            setDialog(undefined)
+          }}
         />
       )}
       {selected && dialog === 'saved' && (
         <Dialog
           narrow
           title={`${selected.name} is saved`}
-          onClose={() => setDialog(undefined)}
+          onClose={() => {
+            setDialog(undefined)
+          }}
           actions={
-            <PrimaryButton type="button" onClick={() => setDialog(undefined)}>
+            <PrimaryButton
+              type="button"
+              onClick={() => {
+                setDialog(undefined)
+              }}
+            >
               Close
             </PrimaryButton>
           }
@@ -377,7 +398,9 @@ export default function App() {
         <Dialog
           narrow
           title={`Save changes to ${selected.name} first?`}
-          onClose={() => setLeaving(undefined)}
+          onClose={() => {
+            setLeaving(undefined)
+          }}
           actions={
             <>
               <Button
@@ -389,7 +412,12 @@ export default function App() {
               >
                 Discard changes
               </Button>
-              <Button type="button" onClick={() => setLeaving(undefined)}>
+              <Button
+                type="button"
+                onClick={() => {
+                  setLeaving(undefined)
+                }}
+              >
                 Keep editing
               </Button>
               <PrimaryButton

@@ -2,10 +2,10 @@ import styled from '@emotion/styled'
 
 import Button from './Button'
 import Pane from './Pane'
-import { type AudioKind, type Pool, slotLabel } from './banks'
+import { type AudioKind, type Pool, formatSlot } from './banks'
 import type { ReferenceIndex } from './bridge'
 import { fileName } from './cardFiles'
-import { describeSources } from './edits'
+import { type Note, describeSources } from './edits'
 import {
   assignedIds,
   cardPath,
@@ -22,6 +22,13 @@ const Body = styled.div`
 
   &:focus-visible {
     outline: none;
+  }
+
+  > h3 {
+    margin: 0 0 2px;
+    font-size: 12px;
+    color: var(--strong-text);
+    overflow-wrap: anywhere;
   }
 
   > p {
@@ -90,6 +97,12 @@ const Body = styled.div`
   }
 `
 
+const Actions = styled.div`
+  display: flex;
+  flex: none;
+  gap: 4px;
+`
+
 const Original = styled.div`
   display: flex;
   align-items: center;
@@ -112,19 +125,29 @@ type Props = {
   pool: Pool
   id?: number
   missing: boolean
-  original?: string
+  notes: Note[]
   busy: boolean
-  onReplace?: () => void
-  onRevert: () => void
+  // Shown as the tooltip of a disabled button. The button is enabled without
+  // one.
+  clearDisabledReason?: string
+  moveDisabledReason?: string
+  onChoose?: () => void
+  onMove: () => void
+  onClear: () => void
+  onRevert: (note: Note) => void
 }
 
 export default function Details({
   id,
   pool,
   kind,
-  original,
+  notes,
   busy,
-  onReplace,
+  clearDisabledReason,
+  moveDisabledReason,
+  onChoose,
+  onMove,
+  onClear,
   onRevert,
   ...rest
 }: Props) {
@@ -134,19 +157,45 @@ export default function Details({
   return (
     <Pane aria-label="Details">
       <header>
-        <h2 title={path && displayCardPath(path)}>
+        <h2>
           {id === undefined ? (
             'Nothing selected'
           ) : (
-            <>
-              <b>{formatId(kind, id)}</b> {path ? fileName(path) : 'Empty'}
-            </>
+            <b>{formatSlot(kind, id)}</b>
           )}
         </h2>
-        {onReplace && (
-          <Button type="button" disabled={busy} onClick={onReplace}>
-            Replace
+        {onChoose && !path && (
+          <Button type="button" disabled={busy} onClick={onChoose}>
+            Add {kind}
           </Button>
+        )}
+        {onChoose && path && (
+          <Actions>
+            <Button type="button" disabled={busy} onClick={onChoose}>
+              Replace
+            </Button>
+            <Button
+              type="button"
+              title={
+                moveDisabledReason ?? 'Move to another slot, or swap with one'
+              }
+              disabled={busy || moveDisabledReason !== undefined}
+              onClick={onMove}
+            >
+              Move
+            </Button>
+            <Button
+              type="button"
+              title={
+                clearDisabledReason ??
+                'Empty this slot. The file stays on the card.'
+              }
+              disabled={busy || clearDisabledReason !== undefined}
+              onClick={onClear}
+            >
+              Clear
+            </Button>
+          </Actions>
         )}
       </header>
       <Body tabIndex={0}>
@@ -154,15 +203,27 @@ export default function Details({
           <p>Select a row to see where it’s used.</p>
         ) : (
           <>
-            {path && <p>{displayCardPath(path)}</p>}
-            {original && (
-              <Original>
-                <span>Was {displayCardPath(original)}</span>
-                <Button type="button" disabled={busy} onClick={onRevert}>
+            {path && (
+              <>
+                <h3>{fileName(path)}</h3>
+                <p>{displayCardPath(path)}</p>
+              </>
+            )}
+            {notes.map((note) => (
+              <Original key={note.label}>
+                <span>{note.text}</span>
+                <Button
+                  type="button"
+                  aria-label={note.label}
+                  disabled={busy}
+                  onClick={() => {
+                    onRevert(note)
+                  }}
+                >
                   Revert
                 </Button>
               </Original>
-            )}
+            ))}
             <Usage key={id} id={id} pool={pool} kind={kind} {...rest} />
           </>
         )}
@@ -193,7 +254,13 @@ function Usage({ id, pool, kind, project, references, missing }: UsageProps) {
   const empty = !path && !usage[id]?.length
 
   if (empty) {
-    return <p>No file is assigned to this slot.</p>
+    return (
+      <p>
+        {id === 0
+          ? `${formatSlot(kind, id)} always means Off, so it can’t hold a ${kind}.`
+          : 'Nothing is assigned here.'}
+      </p>
+    )
   }
 
   return (
@@ -204,8 +271,7 @@ function Usage({ id, pool, kind, project, references, missing }: UsageProps) {
       {!direct && hits.length > 0 && (
         <p data-tone="indirect">
           <b>Used indirectly.</b> Patterns play this file through{' '}
-          {wave ? 'other wavetable slots' : describeSources(hits)}, not through{' '}
-          {formatId(kind, id)}.
+          {describeSources(kind, hits)}, not through {formatSlot(kind, id)}.
         </p>
       )}
       {!used && limitations.length === 0 && (
@@ -278,7 +344,7 @@ function ProjectPatterns({
 }) {
   const hits = kind === 'wavetable' ? usage?.wavetables : usage?.bySlot
   const groups = hits ? groupHits(hits, ids) : []
-  const format = (id: number) => formatId(kind, id)
+  const format = (id: number) => formatSlot(kind, id)
 
   return (
     <>
@@ -302,8 +368,4 @@ function ProjectPatterns({
 
 function projectName(path: string) {
   return path.replace(/^User\/Projects\//, '')
-}
-
-function formatId(kind: AudioKind, id: number) {
-  return kind === 'wavetable' ? `WT ${id}` : slotLabel(id)
 }

@@ -26,12 +26,26 @@ use tao::window::WindowBuilder;
 use wry::WebViewBuilder;
 
 use card::{Card, discover};
+use pool::Kind;
 
 #[derive(Deserialize, Serialize)]
-struct Replacement {
+struct Edits {
+    samples: SlotEdits,
+    wavetables: SlotEdits,
+}
+
+#[derive(Deserialize, Serialize)]
+struct SlotEdits {
+    assignments: Vec<Assignment>,
+    /// Pairs of saved and new slots for references that follow a file.
+    moves: Vec<(u32, u32)>,
+}
+
+#[derive(Deserialize, Serialize)]
+struct Assignment {
     id: u32,
-    before: String,
-    after: String,
+    before: Option<String>,
+    after: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -53,7 +67,7 @@ enum Message {
         path: Option<String>,
     },
     Save {
-        changes: Vec<Replacement>,
+        edits: Edits,
     },
     Saved {
         backup: String,
@@ -125,11 +139,10 @@ fn main() -> Result<(), Box<dyn Error>> {
                 "choose" => Message::Choose,
                 "quit" => Message::Quit,
                 command if command.starts_with("save:") => {
-                    let Ok(changes) = serde_json::from_str(&command[5..])
-                    else {
+                    let Ok(edits) = serde_json::from_str(&command[5..]) else {
                         return;
                     };
-                    Message::Save { changes }
+                    Message::Save { edits }
                 }
                 command => {
                     let Some(index) = command
@@ -163,7 +176,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             Event::UserEvent(Message::Quit) if !saving && !picking => {
                 *flow = ControlFlow::Exit
             }
-            Event::UserEvent(Message::Save { changes })
+            Event::UserEvent(Message::Save { edits })
                 if !saving && !picking =>
             {
                 let Some((index, baseline, true)) = &opened else {
@@ -179,7 +192,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 let sender = sender.clone();
                 saving = true;
                 std::thread::spawn(move || {
-                    let result = save_project(&card, index, &baseline, changes);
+                    let result = save_project(&card, index, &baseline, edits);
                     let response = match result {
                         Ok(backup) => Message::Saved { backup, index },
                         Err(message) => Message::SaveFailed { message },
@@ -330,7 +343,7 @@ fn save_project(
     card: &Card,
     index: usize,
     baseline: &[u8],
-    changes: Vec<Replacement>,
+    edits: Edits,
 ) -> Result<String, String> {
     let relative = card.relative_project(index).ok_or("Unknown project.")?;
     let name = relative
@@ -339,9 +352,18 @@ fn save_project(
         .and_then(|path| path.to_str())
         .ok_or("Expected a saved user project.")?;
     let mut plan = writer::ChangeSet::default();
-    for change in changes {
-        plan.replace_sample(change.id, &change.before, &change.after)
-            .map_err(|error| error.to_string())?;
+    for (kind, slots) in [
+        (Kind::Sample, edits.samples),
+        (Kind::Wavetable, edits.wavetables),
+    ] {
+        for Assignment { id, before, after } in slots.assignments {
+            plan.assign(kind, id, before.as_deref(), after.as_deref())
+                .map_err(|error| error.to_string())?;
+        }
+        for (from, to) in slots.moves {
+            plan.move_references(kind, from, to)
+                .map_err(|error| error.to_string())?;
+        }
     }
     writer::save(card.root(), name, baseline, &plan)
         .map(|path| path.display().to_string())

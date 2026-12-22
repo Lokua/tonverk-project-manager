@@ -22,9 +22,14 @@
   --accent-modified-hover: color-mix(in srgb, var(--accent) 13%, transparent);
   --accent-expanded: color-mix(in srgb, var(--accent) 10%, transparent);
   --accent-selected: color-mix(in srgb, var(--accent) 24%, transparent);
-  --usage-used: light-dark(#188044, #58cf89);
-  --usage-indirect: light-dark(#bd7000, #ffb340);
-  --usage-unused: light-dark(#808080, #999);
+  /*
+    Light status colors are set in OKLCH. Used and indirect share lightness 0.60
+    and chroma 0.148, so only hue separates them. Unused is a neutral at 0.66.
+    All keep at least 3:1 contrast on --bg-canvas.
+  */
+  --usage-used: light-dark(#1e9851, #58cf89);
+  --usage-indirect: light-dark(#c16302, #ffb340);
+  --usage-unused: light-dark(#929292, #999);
   --usage-missing: light-dark(#c23434, #ff7171);
   --warning: light-dark(#904600, #ffc276);
   --on-accent: light-dark(#fff, #0a0a0a);

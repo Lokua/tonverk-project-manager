@@ -11,30 +11,55 @@ import {
 import Button from './Button'
 import Details from './Details'
 import Player, { type AudioSource } from './Player'
+import MovePanel from './MovePanel'
 import ReplacePanel from './ReplacePanel'
-import { type Pool, getBanks, slotNumber } from './banks'
-import type { ReferenceIndex, Replacement } from './bridge'
+import {
+  type AudioKind,
+  type Pool,
+  formatSlot,
+  getBanks,
+  slotNumber,
+} from './banks'
+import type { ReferenceIndex } from './bridge'
 import { folderOf } from './cardFiles'
-import { applyChanges, describeImpact } from './edits'
+import {
+  type Edits,
+  type Note,
+  applyEdits,
+  assignSlot,
+  getClearDisabledReason,
+  describeImpact,
+  describeTag,
+  exchangeSlots,
+  hasNewFile,
+  listNotes,
+  originOf,
+} from './edits'
 import { type Filter, filters, poolRows } from './poolRows'
 import { cardPath, displayCardPath } from './usage'
-import { wavetableRows } from './wavetables'
+import { wavetableIds, wavetableRows } from './wavetables'
 
 type Props = {
   project: string
   references?: ReferenceIndex
   // The project as it was last saved.
   pool: Pool
-  changes: Replacement[]
+  edits: Edits
   editable: boolean
   busy: boolean
   playOnSelect: boolean
   onChangePlayOnSelect: (enabled: boolean) => void
-  onReplace: (id: number, path: string) => void
+  onEdit: (update: (edits: Edits) => Edits) => void
   renderTopBar: (views: ReactNode) => ReactNode
 }
 
 type View = 'banks' | 'internal' | 'waves'
+
+// A destination the pointer or the arrow keys are on.
+type Target = {
+  id: number
+  byKey: boolean
+}
 
 type Browser = {
   folder: string
@@ -81,6 +106,10 @@ const Slots = styled.section`
   @media (max-width: 760px) {
     nav[aria-label='Usage filters'] button {
       padding: 0 6px;
+    }
+
+    nav[aria-label='Usage filters'] span {
+      display: none;
     }
   }
 `
@@ -214,12 +243,12 @@ export default function SamplePool({
   pool: saved,
   references,
   project,
-  changes,
+  edits,
   editable,
   busy,
   playOnSelect,
   onChangePlayOnSelect,
-  onReplace,
+  onEdit,
   renderTopBar,
 }: Props) {
   const [view, setView] = useState<View>('banks')
@@ -227,10 +256,19 @@ export default function SamplePool({
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<number>()
   const [browser, setBrowser] = useState<Browser>()
+  // While moving, the selected slot is the one being moved.
+  const [moving, setMoving] = useState(false)
+  const [target, setTarget] = useState<Target>()
+  // Samples and wavetables usually live in different folders.
+  const [lastFolders, setLastFolders] = useState<
+    Partial<Record<AudioKind, string>>
+  >({})
   const [playRequest, setPlayRequest] = useState(0)
+  const pointer = useRef('')
   const activeRow = useRef<HTMLTableRowElement>(null)
+  const targetRow = useRef<HTMLTableRowElement>(null)
 
-  const pool = applyChanges(saved, changes)
+  const pool = applyEdits(saved, edits)
   const banks = getBanks(pool.slots)
   const bank = banks[index]
   const wave = view === 'waves'
@@ -243,16 +281,17 @@ export default function SamplePool({
     ? wavetableRows(pool)
     : poolRows(pool, kind, internal ? internalIds : bank.ids)
   const ids = rows[filter]
+  const slotIds = wave ? wavetableIds : bank.ids
   const label = wave
     ? 'Wavetables'
     : internal
       ? 'Internal samples'
       : `Bank ${bank.name}`
-  const edited = new Set(inBank ? changes.map((change) => change.id) : [])
   const path = selected === undefined ? undefined : samples[selected]
-  const change = inBank
-    ? changes.find((change) => change.id === selected)
-    : undefined
+  const isMoving = moving && editable && !internal && path !== undefined
+  const highlighted = isMoving ? (target?.id ?? selected) : selected
+  const keyTarget = isMoving && target?.byKey ? target.id : undefined
+  const isEditable = !internal && selected !== undefined && selected !== 0
   const missing = isMissing(selected)
   const candidate = browser?.candidate
   const canCompare =
@@ -297,22 +336,32 @@ export default function SamplePool({
   })
 
   useEffect(function navigateRows() {
-    function onKeyDown(event: KeyboardEvent) {
-      onArrow(event)
+    window.addEventListener('keydown', onArrow)
+
+    return () => {
+      window.removeEventListener('keydown', onArrow)
     }
-
-    window.addEventListener('keydown', onKeyDown)
-
-    return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
   useLayoutEffect(
-    function revealRow() {
+    function revealSelectedRow() {
       activeRow.current?.scrollIntoView({
         block: 'nearest',
       })
     },
-    [selected],
+    [selected, index, filter],
+  )
+
+  // A row under the pointer is already in view.
+  useLayoutEffect(
+    function revealKeyTarget() {
+      if (keyTarget !== undefined) {
+        targetRow.current?.scrollIntoView({
+          block: 'nearest',
+        })
+      }
+    },
+    [keyTarget],
   )
 
   function isMissing(id?: number) {
@@ -339,6 +388,11 @@ export default function SamplePool({
   }
 
   function onPickRow(id: number) {
+    if (isMoving) {
+      onExchange(id)
+      return
+    }
+
     onSelect(id)
 
     if (browser && id === selected) {
@@ -361,8 +415,98 @@ export default function SamplePool({
 
   function onClickBank(position: number) {
     if (position !== index) {
-      onSelect(undefined)
+      if (isMoving) {
+        setTarget(undefined)
+      } else {
+        onSelect(undefined)
+      }
       setIndex(position)
+    }
+  }
+
+  // Select a slot in any bank and make sure its row is listed.
+  function onGoTo(id: number) {
+    onSelect(id)
+
+    if (inBank) {
+      setIndex(Math.floor(id / bank.ids.length))
+    }
+
+    setFilter('All')
+  }
+
+  function onExchange(to: number) {
+    if (busy || !to || to === selected || selected === undefined) {
+      return
+    }
+
+    onEdit((edits) => exchangeSlots(edits, saved, kind, selected, to))
+    onStopMoving()
+    onGoTo(to)
+  }
+
+  function onStartMoving() {
+    setMoving(true)
+    setTarget(undefined)
+  }
+
+  function onStopMoving() {
+    setMoving(false)
+    setTarget(undefined)
+  }
+
+  function onCancelMoving() {
+    onStopMoving()
+
+    if (selected !== undefined) {
+      onGoTo(selected)
+    }
+  }
+
+  // Scrolling with the arrow keys can put another row under a still pointer.
+  // Only follow the pointer when it moves.
+  function onPointRow(id: number, x: number, y: number) {
+    const position = `${x},${y}`
+
+    if (position === pointer.current) {
+      return
+    }
+
+    pointer.current = position
+
+    if (target?.id !== id) {
+      setTarget(id === selected ? undefined : { id, byKey: false })
+    }
+  }
+
+  function onStepTarget(direction: 1 | -1, toEnd: boolean) {
+    const last = ids.length - 1
+    const current = highlighted === undefined ? -1 : ids.indexOf(highlighted)
+    const next = toEnd
+      ? direction === 1
+        ? last
+        : 0
+      : Math.max(0, Math.min(last, current + direction))
+
+    if (ids.length) {
+      setTarget({
+        id: ids[next],
+        byKey: true,
+      })
+    }
+  }
+
+  function onClear() {
+    if (selected !== undefined) {
+      onEdit((edits) => assignSlot(edits, saved, kind, selected, null))
+    }
+  }
+
+  function onRevert(note: Note) {
+    onEdit(note.revert)
+
+    if (note.goTo !== undefined) {
+      onGoTo(note.goTo)
     }
   }
 
@@ -370,26 +514,53 @@ export default function SamplePool({
     if (next !== view) {
       setSelected(undefined)
       setBrowser(undefined)
+      onStopMoving()
       setFilter('All')
       setView(next)
     }
   }
 
   function onClickFilter(next: Filter) {
-    if (selected !== undefined && !rows[next].includes(selected)) {
+    if (isMoving) {
+      setTarget(undefined)
+    } else if (selected !== undefined && !rows[next].includes(selected)) {
       onSelect(undefined)
     }
 
     setFilter(next)
   }
 
-  function onStartReplacing() {
-    if (path) {
-      setBrowser({
-        folder: folderOf(cardPath(path)),
-        query: '',
-        hear: 'current',
-      })
+  function onStartBrowsing() {
+    // Start an empty slot where the last search ended, or near its neighbors.
+    const neighbor = slotIds
+      .filter((id) => selected !== undefined && id < selected && samples[id])
+      .pop()
+    const nearby =
+      neighbor === undefined ? '' : folderOf(cardPath(samples[neighbor]))
+
+    setBrowser({
+      folder: path ? folderOf(cardPath(path)) : (lastFolders[kind] ?? nearby),
+      query: '',
+      hear: 'current',
+    })
+  }
+
+  function onStopBrowsing() {
+    setLastFolders({
+      ...lastFolders,
+      [kind]: browser?.folder,
+    })
+    setBrowser(undefined)
+  }
+
+  function onUse(file: string) {
+    if (selected !== undefined) {
+      onEdit((edits) => assignSlot(edits, saved, kind, selected, file))
+
+      // The slot is no longer empty, so keep its row in view.
+      if (filter === 'Empty') {
+        setFilter('All')
+      }
     }
   }
 
@@ -422,7 +593,7 @@ export default function SamplePool({
   function getSource(): AudioSource | undefined {
     if (hearNew) {
       return {
-        kind: 'sample',
+        kind,
         path: candidate,
       }
     }
@@ -431,14 +602,49 @@ export default function SamplePool({
       return undefined
     }
 
-    // The host only knows saved slots, so play an edited one by its path.
+    // The host only knows saved slots. Play a moved sample from the slot it
+    // came from, and a new file by its path.
+    const isEdited = !internal && selected !== undefined
+    const isNewFile = isEdited && hasNewFile(edits, kind, selected)
+    const origin = isEdited ? originOf(edits, kind, selected) : selected
+
     return {
       kind,
       path,
-      slot: change ? undefined : selected,
+      slot: isNewFile ? undefined : origin,
     }
   }
 
+  function getTag(id: number) {
+    if (internal) {
+      return ''
+    }
+
+    if (isMoving && id === selected) {
+      return 'moving'
+    }
+
+    if (isMoving && id !== 0 && id === target?.id) {
+      return samples[id] ? 'swap' : 'move here'
+    }
+
+    return describeTag(saved, edits, kind, id)
+  }
+
+  function getImpact() {
+    if (selected === undefined) {
+      return 'Select a slot on the left.'
+    }
+
+    return selected === 0
+      ? `${formatSlot(kind, 0)} always means Off. Choose another slot.`
+      : describeImpact(saved, edits, kind, selected)
+  }
+
+  const empty = slotIds.filter((id) => id !== 0 && !samples[id])
+  const nextEmpty =
+    empty.find((id) => id > (selected ?? slotIds[0])) ??
+    empty.find((id) => id !== selected)
   const views = [
     ['banks', 'Sample pool', Object.keys(pool.slots).length],
     ['internal', 'Internal', internalIds.length],
@@ -454,7 +660,9 @@ export default function SamplePool({
               key={name}
               type="button"
               aria-pressed={view === name}
-              onClick={() => onClickView(name)}
+              onClick={() => {
+                onClickView(name)
+              }}
             >
               {text} <span>{count}</span>
             </Button>
@@ -472,7 +680,9 @@ export default function SamplePool({
                   aria-label={`Bank ${name}, ${used} of ${capacity} occupied`}
                   aria-pressed={position === index}
                   data-vacant={used === 0}
-                  onClick={() => onClickBank(position)}
+                  onClick={() => {
+                    onClickBank(position)
+                  }}
                 >
                   <b>{name}</b>
                   <span>{used}</span>
@@ -481,12 +691,17 @@ export default function SamplePool({
             </nav>
           )}
           <nav aria-label="Usage filters">
-            {filters.map((name) => (
+            {(internal
+              ? filters.filter((name) => name !== 'Empty')
+              : filters
+            ).map((name) => (
               <Button
                 key={name}
                 type="button"
                 aria-pressed={filter === name}
-                onClick={() => onClickFilter(name)}
+                onClick={() => {
+                  onClickFilter(name)
+                }}
               >
                 {name === 'Unused' && pool.usage.limitations.length
                   ? 'Unconfirmed'
@@ -501,6 +716,11 @@ export default function SamplePool({
               role="region"
               aria-label={label}
               tabIndex={0}
+              onMouseLeave={() => {
+                if (isMoving) {
+                  setTarget(undefined)
+                }
+              }}
             >
               <table aria-label={label}>
                 <thead>
@@ -517,16 +737,34 @@ export default function SamplePool({
                   {ids.map((id) => {
                     const file = samples[id] && displayCardPath(samples[id])
                     const split = file?.lastIndexOf('/') ?? -1
+                    const tag = getTag(id)
 
                     return (
                       <tr
                         key={id}
                         data-empty={!file}
-                        ref={selected === id ? activeRow : undefined}
-                        aria-selected={selected === id}
+                        ref={
+                          keyTarget === id
+                            ? targetRow
+                            : selected === id
+                              ? activeRow
+                              : undefined
+                        }
+                        aria-selected={highlighted === id}
                         title={file}
-                        onClick={() => onPickRow(id)}
-                        onDoubleClick={playOnSelect ? undefined : audition}
+                        onClick={() => {
+                          onPickRow(id)
+                        }}
+                        onMouseMove={
+                          isMoving
+                            ? (event) => {
+                                onPointRow(id, event.screenX, event.screenY)
+                              }
+                            : undefined
+                        }
+                        onDoubleClick={
+                          playOnSelect || isMoving ? undefined : audition
+                        }
                       >
                         <th scope="row">{internal ? id : slotNumber(id)}</th>
                         <td>
@@ -535,7 +773,7 @@ export default function SamplePool({
                             : id === 0
                               ? 'Off'
                               : 'Empty'}
-                          {edited.has(id) && <small>edited</small>}
+                          {tag && <small>{tag}</small>}
                         </td>
                         <td data-usage={rows.indicator[id]}>
                           {rows.status[id]}
@@ -548,42 +786,59 @@ export default function SamplePool({
               </table>
             </Scroll>
           ) : (
-            <p>{wave ? 'No matching wavetables.' : 'No matching samples.'}</p>
+            <p>
+              {filter === 'Empty'
+                ? wave
+                  ? 'Every wavetable slot is full.'
+                  : 'This bank is full.'
+                : `No matching ${kind}s.`}
+            </p>
           )}
         </Slots>
-        {browser ? (
+        {isMoving && selected !== undefined ? (
+          <MovePanel
+            pool={pool}
+            kind={kind}
+            id={selected}
+            path={path}
+            target={target?.id === selected ? undefined : target?.id}
+            onStep={onStepTarget}
+            onMove={onExchange}
+            onCancel={onCancelMoving}
+          />
+        ) : browser ? (
           <ReplacePanel
-            id={path ? selected : undefined}
+            kind={kind}
+            id={isEditable ? selected : undefined}
             path={path && cardPath(path)}
-            impact={
-              path && selected !== undefined
-                ? describeImpact(saved, selected)
-                : 'Select an occupied slot on the left.'
-            }
-            slots={pool.slots}
+            impact={getImpact()}
+            slots={samples}
             folder={browser.folder}
             query={browser.query}
             candidate={candidate}
             busy={busy}
-            onChangeFolder={(folder) =>
+            onChangeFolder={(folder) => {
               setBrowser({
                 ...browser,
                 folder,
               })
-            }
-            onChangeQuery={(query) =>
+            }}
+            onChangeQuery={(query) => {
               setBrowser({
                 ...browser,
                 query,
               })
-            }
-            onPick={onPick}
-            onUse={(file) => {
-              if (selected !== undefined) {
-                onReplace(selected, file)
-              }
             }}
-            onDone={() => setBrowser(undefined)}
+            onPick={onPick}
+            onUse={onUse}
+            onNextEmpty={
+              nextEmpty === undefined
+                ? undefined
+                : () => {
+                    onGoTo(nextEmpty)
+                  }
+            }
+            onDone={onStopBrowsing}
           />
         ) : (
           <Details
@@ -593,16 +848,22 @@ export default function SamplePool({
             pool={pool}
             id={selected}
             missing={missing}
-            original={change?.before}
+            notes={isEditable ? listNotes(saved, edits, kind, selected) : []}
             busy={busy}
-            onReplace={
-              editable && inBank && path ? onStartReplacing : undefined
+            clearDisabledReason={
+              isEditable
+                ? getClearDisabledReason(pool, kind, selected)
+                : undefined
             }
-            onRevert={() => {
-              if (change) {
-                onReplace(change.id, change.before)
-              }
-            }}
+            moveDisabledReason={
+              pool.usage.limitations.length
+                ? `Usage is incomplete, so patterns can’t follow this ${kind}`
+                : undefined
+            }
+            onChoose={editable && isEditable ? onStartBrowsing : undefined}
+            onMove={onStartMoving}
+            onClear={onClear}
+            onRevert={onRevert}
           />
         )}
       </Work>

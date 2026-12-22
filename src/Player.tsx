@@ -259,7 +259,9 @@ function SamplePlayer({
 
     window.addEventListener('keydown', onKeyDown)
 
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
   }, [])
 
   useEffect(
@@ -483,9 +485,13 @@ function SamplePlayer({
           aria-label={playLabel}
           title={`${playLabel} (Space)`}
           disabled={!buffer}
-          onClick={() =>
-            playing ? onClickStop() : void play(startRef.current, mode)
-          }
+          onClick={() => {
+            if (playing) {
+              onClickStop()
+            } else {
+              void play(startRef.current, mode)
+            }
+          }}
         >
           <Icon name={playing ? 'stop' : 'play'} />
         </IconButton>
@@ -494,7 +500,9 @@ function SamplePlayer({
           aria-label="Loop"
           title="Loop"
           aria-pressed={mode !== 'once'}
-          onClick={() => onClickMode(mode === 'once' ? 'loop' : 'once')}
+          onClick={() => {
+            onClickMode(mode === 'once' ? 'loop' : 'once')
+          }}
         >
           <Icon name="loop" />
         </IconButton>
@@ -503,9 +511,9 @@ function SamplePlayer({
           aria-label="Ping-pong"
           title="Ping-pong loop"
           aria-pressed={mode === 'ping-pong'}
-          onClick={() =>
+          onClick={() => {
             onClickMode(mode === 'ping-pong' ? 'loop' : 'ping-pong')
-          }
+          }}
         >
           <Icon name="pingPong" />
         </IconButton>
@@ -518,14 +526,18 @@ function SamplePlayer({
             <Button
               type="button"
               aria-pressed={compare.hear === 'current'}
-              onClick={() => compare.onHear('current')}
+              onClick={() => {
+                compare.onHear('current')
+              }}
             >
               Current
             </Button>
             <Button
               type="button"
               aria-pressed={compare.hear === 'new'}
-              onClick={() => compare.onHear('new')}
+              onClick={() => {
+                compare.onHear('new')
+              }}
             >
               New
             </Button>
@@ -546,7 +558,9 @@ function SamplePlayer({
               min={0}
               max={buffer.length - 1}
               defaultValue={0}
-              onChange={(event) => onSeek(event.currentTarget.valueAsNumber)}
+              onChange={(event) => {
+                onSeek(event.currentTarget.valueAsNumber)
+              }}
               onPointerDown={(event) => {
                 if (event.button !== 0) {
                   return

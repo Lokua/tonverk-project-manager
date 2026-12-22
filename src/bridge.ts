@@ -24,7 +24,17 @@ export type ReferenceIndex = {
   skipped: Record<string, string>
 }
 
-export type Replacement = { id: number; before: string; after: string }
+export type ProjectEdits = {
+  samples: SlotEdits
+  wavetables: SlotEdits
+}
+
+export type SlotEdits = {
+  // Every slot whose file differs from the saved project. Null means empty.
+  assignments: { id: number; before: string | null; after: string | null }[]
+  // Saved and new slots for pattern references that follow a file.
+  moves: number[][]
+}
 
 type HostMessage =
   | { type: 'saved'; index: number; backup: string }
@@ -66,8 +76,8 @@ export function openProject(index: number) {
   window.ipc.postMessage(`open:${index}`)
 }
 
-export function saveReplacements(changes: Replacement[]) {
-  window.ipc.postMessage(`save:${JSON.stringify(changes)}`)
+export function saveEdits(edits: ProjectEdits) {
+  window.ipc.postMessage(`save:${JSON.stringify(edits)}`)
 }
 
 export function quit() {

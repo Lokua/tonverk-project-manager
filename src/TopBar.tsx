@@ -271,20 +271,12 @@ function ProjectMenu({
         return
       }
 
-      function handlePointerDown(event: PointerEvent) {
-        onPointerDown(event)
-      }
-
-      function handleKeyDown(event: KeyboardEvent) {
-        onKeyDown(event)
-      }
-
-      window.addEventListener('pointerdown', handlePointerDown)
-      window.addEventListener('keydown', handleKeyDown)
+      window.addEventListener('pointerdown', onPointerDown)
+      window.addEventListener('keydown', onKeyDown)
 
       return () => {
-        window.removeEventListener('pointerdown', handlePointerDown)
-        window.removeEventListener('keydown', handleKeyDown)
+        window.removeEventListener('pointerdown', onPointerDown)
+        window.removeEventListener('keydown', onKeyDown)
       }
     },
     [open],
@@ -299,7 +291,9 @@ function ProjectMenu({
         aria-expanded={open}
         title={project.path}
         disabled={busy}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setOpen(!open)
+        }}
       >
         <b>{project.name}</b>
         <Icon name="chevron" />

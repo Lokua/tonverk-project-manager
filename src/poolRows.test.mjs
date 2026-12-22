@@ -29,6 +29,7 @@ test('bank and internal hits make matching files indirectly used', () => {
   expect(rows.Unused).toEqual([])
   expect(rows.Used).toEqual([128, 129])
   expect(rows.Missing).toEqual([])
+  expect(rows.Empty).toEqual([130])
   expect(rows.status[128]).toBe('Used indirectly')
   expect(rows.status[129]).toBe('Used indirectly')
   expect(rows.indicator[128]).toBe('indirect')

@@ -1,7 +1,7 @@
 import type { AudioKind, Pool } from './banks'
 import { fileAssignments } from './usage'
 
-export const filters = ['All', 'Used', 'Unused', 'Missing'] as const
+export const filters = ['All', 'Used', 'Unused', 'Missing', 'Empty'] as const
 export type Filter = (typeof filters)[number]
 
 export function poolRows(pool: Pool, kind: AudioKind, ids: number[]) {
@@ -54,6 +54,8 @@ export function poolRows(pool: Pool, kind: AudioKind, ids: number[]) {
     Used: used,
     Unused: unused,
     Missing: ids.filter((id) => missing.has(id)),
+    // Slot 0 always means Off.
+    Empty: ids.filter((id) => id !== 0 && !assignment(id).path),
     status,
     indicator,
   }

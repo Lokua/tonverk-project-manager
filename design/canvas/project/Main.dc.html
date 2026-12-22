@@ -92,12 +92,12 @@ body{margin:0}
     </nav>
     <sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}"><p>{{ noRowsText }}</p></sc-if>
     <sc-if value="{{ hasRows }}" hint-placeholder-val="{{ true }}">
-    <div class="Scroll" role="region" tabindex="0" aria-label="{{ listLabel }}" onKeyDown="{{ rowKey }}">
+    <div class="Scroll" ref="{{ scrollRef }}" role="region" tabindex="0" aria-label="{{ listLabel }}" onKeyDown="{{ rowKey }}" onMouseLeave="{{ leaveRows }}">
       <table aria-label="{{ listLabel }}">
         <thead><tr><th scope="col">{{ idHeading }}</th><th scope="col">{{ nameHeading }}</th><th scope="col">Usage</th><th scope="col">Folder</th></tr></thead>
         <tbody>
           <sc-for list="{{ rows }}" as="row" hint-placeholder-count="16">
-            <tr data-row="{{ row.id }}" data-empty="{{ row.empty }}" aria-selected="{{ row.on }}" title="{{ row.path }}" onClick="{{ row.pick }}" onDoubleClick="{{ row.play }}"><th scope="row">{{ row.number }}</th><td>{{ row.name }}<sc-if value="{{ row.edited }}" hint-placeholder-val="{{ false }}"><small>edited</small></sc-if></td><td data-usage="{{ row.usage }}">{{ row.status }}</td><td>{{ row.folder }}</td></tr>
+            <tr data-row="{{ row.id }}" data-empty="{{ row.empty }}" onMouseEnter="{{ row.hover }}" aria-selected="{{ row.on }}" title="{{ row.path }}" onClick="{{ row.pick }}" onDoubleClick="{{ row.play }}"><th scope="row">{{ row.number }}</th><td>{{ row.name }}<sc-if value="{{ row.tag }}" hint-placeholder-val="{{ false }}"><small>{{ row.tag }}</small></sc-if></td><td data-usage="{{ row.usage }}">{{ row.status }}</td><td>{{ row.folder }}</td></tr>
           </sc-for>
         </tbody>
       </table>
@@ -108,16 +108,24 @@ body{margin:0}
   <sc-if value="{{ isDetails }}" hint-placeholder-val="{{ true }}">
   <aside class="Pane" aria-label="Details">
     <header>
-      <h2><b>{{ slotName }}</b> {{ currentName }}</h2>
+      <h2><b>{{ detailsTitle }}</b></h2>
+      <sc-if value="{{ canAdd }}" hint-placeholder-val="{{ false }}">
+        <button type="button" class="Button" onClick="{{ startReplace }}">{{ addLabel }}</button>
+      </sc-if>
       <sc-if value="{{ canReplace }}" hint-placeholder-val="{{ true }}">
-        <button type="button" class="Button" onClick="{{ startReplace }}">Replace</button>
+        <div class="PaneActions">
+          <button type="button" class="Button" onClick="{{ startReplace }}">Replace</button>
+          <button type="button" class="Button" title="Move to another slot, or swap with one" onClick="{{ startMove }}">Move</button>
+          <button type="button" class="Button" title="{{ clearTitle }}" disabled="{{ cantClear }}" onClick="{{ clear }}">Clear</button>
+        </div>
       </sc-if>
     </header>
     <div class="PaneBody">
       <sc-if value="{{ noSelection }}" hint-placeholder-val="{{ false }}"><p>Select a row to see where it’s used.</p></sc-if>
-      <sc-if value="{{ hasPath }}" hint-placeholder-val="{{ true }}"><p>{{ currentPath }}</p></sc-if>
+      <sc-if value="{{ hasPath }}" hint-placeholder-val="{{ true }}"><h3>{{ currentName }}</h3><p>{{ currentPath }}</p></sc-if>
       <sc-if value="{{ isMissing }}" hint-placeholder-val="{{ false }}"><p data-tone="missing">This file isn’t on the card.</p></sc-if>
-      <sc-if value="{{ wasPath }}" hint-placeholder-val="{{ false }}"><div class="Was"><span>Was {{ wasPath }}</span><button type="button" class="Button" onClick="{{ revert }}">Revert</button></div></sc-if>
+      <sc-if value="{{ emptyText }}" hint-placeholder-val="{{ false }}"><p>{{ emptyText }}</p></sc-if>
+      <sc-for list="{{ notes }}" as="note" hint-placeholder-count="0"><div class="Was"><span>{{ note.text }}</span><button type="button" class="Button" aria-label="{{ note.label }}" onClick="{{ note.revert }}">Revert</button></div></sc-for>
       <sc-if value="{{ isIndirect }}" hint-placeholder-val="{{ false }}"><p data-tone="indirect"><b>Used indirectly.</b> Patterns play this file through internal IDs, not through {{ slotName }}.</p></sc-if>
       <sc-if value="{{ isUnused }}" hint-placeholder-val="{{ false }}"><p>No patterns in {{ projectName }} use this.</p></sc-if>
       <sc-for list="{{ usageGroups }}" as="group" hint-placeholder-count="2">
@@ -137,9 +145,9 @@ body{margin:0}
   </sc-if>
 
   <sc-if value="{{ isBrowse }}" hint-placeholder-val="{{ false }}">
-  <aside class="Pane" aria-label="Replace sample">
+  <aside class="Pane" aria-label="{{ browseLabel }}">
     <header>
-      <h2>Replace <b>{{ slotName }}</b> {{ currentName }}</h2>
+      <h2>{{ browseVerb }} <b>{{ slotName }}</b> {{ browseName }}</h2>
       <button type="button" class="Button" onClick="{{ stopReplace }}">Done</button>
     </header>
     <p class="Impact">{{ impact }}</p>
@@ -150,7 +158,7 @@ body{margin:0}
       </nav>
     </sc-if>
     <div class="Files" role="group" aria-label="Files on the card" onKeyDown="{{ fileKey }}">
-      <sc-if value="{{ noFiles }}" hint-placeholder-val="{{ false }}"><p>No matching samples on this card.</p></sc-if>
+      <sc-if value="{{ noFiles }}" hint-placeholder-val="{{ false }}"><p>No matching files on this card.</p></sc-if>
       <sc-for list="{{ folders }}" as="folder" hint-placeholder-count="1">
         <button type="button" class="Button" onClick="{{ folder.open }}"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M1 2.5h3.5l1 1.5H11v6H1z"></path></svg><span>{{ folder.name }}</span><small>{{ folder.count }}</small></button>
       </sc-for>
@@ -159,8 +167,28 @@ body{margin:0}
       </sc-for>
     </div>
     <footer>
+      <button type="button" class="Button" title="Go to the next empty slot in this bank" disabled="{{ noNextEmpty }}" onClick="{{ nextEmpty }}">Next empty slot</button>
       <button type="button" class="Button is-primary" title="{{ assignTitle }}" disabled="{{ cantAssign }}" onClick="{{ assign }}">Use in {{ slotName }}</button>
     </footer>
+  </aside>
+  </sc-if>
+
+  <sc-if value="{{ isMove }}" hint-placeholder-val="{{ false }}">
+  <aside class="Pane" aria-label="{{ moveLabel }}" onKeyDown="{{ moveKey }}">
+    <header>
+      <h2>Move <b>{{ slotName }}</b> {{ currentName }}</h2>
+      <button type="button" class="Button" title="Cancel (Esc)" onClick="{{ stopMove }}">Cancel</button>
+    </header>
+    <div class="PaneBody">
+      <p>{{ moveHint }}</p>
+      <sc-if value="{{ hasRoute }}" hint-placeholder-val="{{ false }}">
+        <ul class="Route">
+          <sc-for list="{{ route }}" as="leg" hint-placeholder-count="2"><li><span>{{ leg.name }}</span><b>{{ leg.from }} → {{ leg.to }}</b></li></sc-for>
+        </ul>
+        <sc-for list="{{ effects }}" as="effect" hint-placeholder-count="2"><p>{{ effect.text }}</p></sc-for>
+        <p><strong>Every pattern keeps sounding the same.</strong></p>
+      </sc-if>
+    </div>
   </aside>
   </sc-if>
 </div>
@@ -201,7 +229,7 @@ body{margin:0}
     <sc-if value="{{ clean }}" hint-placeholder-val="{{ false }}"><p>Nothing left to save.</p></sc-if>
     <ul class="Changes">
       <sc-for list="{{ changes }}" as="change" hint-placeholder-count="2">
-        <li><b>{{ change.slot }}</b><div><p>{{ change.before }} → <strong>{{ change.after }}</strong></p><p>{{ change.impact }}</p></div><button type="button" class="Button" aria-label="{{ change.revertLabel }}" onClick="{{ change.revert }}">Revert</button></li>
+        <li><b>{{ change.slot }}</b><div><p>{{ change.before }} <strong>{{ change.after }}</strong></p><p>{{ change.impact }}</p></div><button type="button" class="Button" aria-label="{{ change.revertLabel }}" onClick="{{ change.revert }}">Revert</button></li>
       </sc-for>
     </ul>
     <div class="DialogActions">
@@ -235,8 +263,9 @@ body{margin:0}
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"enum","default":"editor","options":["editor","replace","review","discard","start"]},"theme":{"editor":"enum","default":"system","options":["system","light","dark"]},"$preview":{"width":900,"height":580}}'>
+<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"enum","default":"editor","options":["editor","replace","move","review","discard","start"]},"theme":{"editor":"enum","default":"system","options":["system","light","dark"]},"$preview":{"width":900,"height":580}}'>
 class Component extends DCLogic {
+  WAVES = 20000;
   state = { byScreen: {} };
 
   // Sample data. IDs below 1024 are bank slots (128 per bank).
@@ -258,8 +287,9 @@ class Component extends DCLogic {
       7733: E + 'bd-a4-gnarly.wav', 7739: D + 'cy.wav', 7905: D + 'bd-02.wav', 7906: D + 'hh-02.wav',
       7909: E + 'bd-a4-gnarly.wav', 7913: D + 'sd-02.wav', 7914: D + 'cp-01.wav', 8010: E + 'bd-a4-gnarly.wav',
     };
+    // Wavetable slots get their own ID range so both pools share the edit logic.
     const waves = {};
-    [1, 2, 3, 4, 5, 6, 7, 8, 12].forEach((n) => { waves[n] = '/User/Wavetables/wt-' + String(n).padStart(2, '0') + '.wav'; });
+    [1, 2, 3, 4, 5, 6, 7, 8, 12].forEach((n) => { waves[this.WAVES + n] = '/User/Wavetables/wt-' + String(n).padStart(2, '0') + '.wav'; });
     const missing = new Set([D + 'sd-02.wav', D + 'oh-01.wav', '/User/Wavetables/wt-06.wav']);
     const extra = ['bd-05', 'bd-06', 'hh-03', 'sd-03', 'tom-01', 'tom-02'].map((n) => D + n + '.wav')
       .concat(['bd-a3', 'bd-a6', 'sd-a3'].map((n) => E + n + '.wav'))
@@ -273,6 +303,7 @@ class Component extends DCLogic {
       5: [['A01', 'T3 · Single Player']],
       9: [['A02', 'T2 · Single Player']],
       11: [['B01 Dawn', 'T5 · Single Player']],
+      20: [['C11', 'T4 · Single Player']],
       21: [['C11', 'T6 · Stretcher']],
       133: [['B01 Dawn', 'T6 · Single Player']],
       256: [['C03', 'T1 · Single Player']],
@@ -282,11 +313,12 @@ class Component extends DCLogic {
       7909: [['C03', 'T3 · Subtracks 1']],
       8010: [['C11', 'T3 · Subtracks 1']],
     };
-    const waveHits = {
-      2: [['A02', 'T5 · Wavetone · Osc 1']], 3: [['A02', 'T5 · Wavetone · Osc 2']],
-      7: [['C03', 'T7 · Wavetone · Osc 1']], 12: [['C11', 'T7 · Wavetone · Osc 1']],
-    };
-    this.data = { slots, internal, waves, missing, files, hits, waveHits };
+    Object.assign(hits, {
+      [this.WAVES + 2]: [['A02', 'T5 · Wavefinder · Osc 1']], [this.WAVES + 3]: [['A02', 'T5 · Wavefinder · Osc 2']],
+      [this.WAVES + 7]: [['C03', 'T7 · Wavefinder · Osc 1']], [this.WAVES + 12]: [['C11', 'T7 · Wavefinder · Osc 1']],
+    });
+    Object.assign(slots, waves);
+    this.data = { slots, internal, missing, files, hits };
     return this.data;
   }
 
@@ -294,16 +326,18 @@ class Component extends DCLogic {
 
   initial(screen) {
     const D = '/User/2026/drums/';
-    const edits = { 4: D + 'events/bd-a5.wav', 3: D + 'events/bd-a1.wav' };
     const base = {
-      stage: 'editor', project: '26L', saved: {}, history: [{}], step: 0, view: 'banks', bank: 0, filter: 'All',
+      stage: 'editor', project: '26L', saved: null, history: [{ at: {}, files: {} }], step: 0, target: null, view: 'banks', bank: 0, filter: 'All',
       selected: 4, pane: 'details', folder: D, query: '', candidate: '', hear: 'current', autoPlay: true,
       mode: 'once', playing: false, seek: 0, menu: false, dialog: '', next: null, justSaved: false,
     };
+    const layout = { at: { 1: 25, 25: 1, 4: 8, 8: 4 }, files: { 3: D + 'events/bd-a1.wav', 7: '', 19: D + 'bd-06.wav' } };
+    const edited = { ...base, history: [{ at: {}, files: {} }, layout], step: 1 };
     if (screen === 'start') return { ...base, stage: 'folder' };
     if (screen === 'replace') return { ...base, pane: 'browse', candidate: D + 'bd-06.wav', hear: 'new' };
-    if (screen === 'review') return { ...base, history: [{}, edits], step: 1, dialog: 'review' };
-    if (screen === 'discard') return { ...base, history: [{}, edits], step: 1, dialog: 'discard', next: { project: '26Lb' } };
+    if (screen === 'move') return { ...base, pane: 'move', target: 8 };
+    if (screen === 'review') return { ...edited, dialog: 'review' };
+    if (screen === 'discard') return { ...edited, dialog: 'discard', next: { project: '26Lb' } };
     return base;
   }
 
@@ -320,21 +354,51 @@ class Component extends DCLogic {
 
   base(path) { return path.slice(path.lastIndexOf('/') + 1); }
   dir(path) { return path.slice(0, path.lastIndexOf('/') + 1); }
-  slotLabel(id, view) {
-    if (view === 'waves') return 'WT ' + id;
+  slotLabel(id) {
+    if (id >= this.WAVES) return 'WT ' + (id - this.WAVES);
     return id >= 1024 ? 'ID ' + id : 'ABCDEFGH'[Math.floor(id / 128)] + (id % 128);
   }
 
-  // Same rules as fileAssignments and poolRows in the app.
-  usageOf(s, id, view) {
+  /*
+    Pending edits are a layout: at says which saved slot's contents now sit in
+    a slot, and files holds new file choices by saved slot. Pattern references
+    belong to the contents, so they follow every move and swap.
+  */
+  origin(s, slot) { return s.history[s.step].at[slot] ?? slot; }
+  holder(s, origin) {
+    const { at } = s.history[s.step];
+    const slot = Object.keys(at).find((key) => at[key] === origin);
+    return slot === undefined ? origin : Number(slot);
+  }
+  savedPath(s, origin) { return (s.saved ? s.saved.slots : this.buildData().slots)[origin] ?? ''; }
+  pathAt(s, slot) { const from = this.origin(s, slot); return s.history[s.step].files[from] ?? this.savedPath(s, from); }
+
+  isOff(id) { return id === 0 || id === this.WAVES; }
+
+  poolNow(s, waves) {
+    const pool = {};
+    const first = waves ? this.WAVES : 0;
+    const last = waves ? this.WAVES + 128 : 1024;
+    for (let slot = first + 1; slot < last; slot++) { const path = this.pathAt(s, slot); if (path) pool[slot] = path; }
+    return pool;
+  }
+
+  hitsAt(s, id) {
+    const { hits } = this.buildData();
+    if (id >= 1024 && id < this.WAVES) return hits[id];
+    const from = this.origin(s, id);
+    return hits[s.saved ? s.saved.refs[from] ?? from : from];
+  }
+
+  usageOf(s, id, view, pool) {
     const d = this.buildData();
     const wave = view === 'waves';
-    const names = wave ? d.waves : { ...d.slots, ...s.saved, ...s.history[s.step], ...d.internal };
-    const hits = wave ? d.waveHits : d.hits;
+    const names = { ...(pool ?? this.poolNow(s, wave)), ...(wave ? {} : d.internal) };
+    const hitsOf = (other) => this.hitsAt(s, other);
     const path = names[id];
     if (!path) return { path: '', ids: [], hitIds: [], direct: false, status: '', kind: undefined, missing: false };
     const ids = Object.keys(names).map(Number).filter((other) => names[other] === path);
-    const hitIds = ids.filter((other) => hits[other]);
+    const hitIds = ids.filter(hitsOf);
     const direct = hitIds.includes(id);
     const missing = d.missing.has(path);
     const word = direct ? 'Used' : hitIds.length ? 'Used indirectly' : 'Unused';
@@ -345,43 +409,133 @@ class Component extends DCLogic {
     };
   }
 
+  tracks(hits) {
+    const patterns = [...new Set(hits.map((hit) => hit[0]))];
+    return hits.length + (hits.length === 1 ? ' track in ' : ' tracks in ') + patterns.join(', ');
+  }
+
+  // Everything that differs from the saved project, one entry per edit.
+  changesOf(s) {
+    const { at, files } = s.history[s.step];
+    const label = (id) => this.slotLabel(id);
+    const list = [];
+    Object.keys(at).map(Number).forEach((slot) => {
+      const from = at[slot];
+      if (!this.savedPath(s, from) || !this.pathAt(s, slot)) return;
+      const swapped = at[from] === slot && Boolean(this.savedPath(s, slot) && this.pathAt(s, from));
+      if (swapped && slot > from) return;
+      const mine = this.hitsAt(s, slot) ?? [];
+      const theirs = swapped ? this.hitsAt(s, from) ?? [] : [];
+      const hits = [...mine, ...theirs];
+      list.push({
+        id: slot, slot: label(slot),
+        before: swapped ? 'Swapped with ' + label(from) + '.' : 'Moved from ' + label(from) + '.',
+        after: this.base(this.pathAt(s, slot)) + (swapped ? ' ⇄ ' + this.base(this.pathAt(s, from)) : ''),
+        impact: hits.length ? this.tracks(hits) + (hits.length === 1 ? ' follows. ' : ' follow. ') + 'Nothing sounds different.' : 'No patterns point here.',
+        revert: () => this.exchange(slot, from, from),
+      });
+    });
+    Object.keys(files).map(Number).forEach((from) => {
+      const slot = this.holder(s, from);
+      const before = this.savedPath(s, from);
+      const cleared = !files[from];
+      list.push({
+        id: cleared ? from : slot, slot: label(cleared ? from : slot),
+        before: cleared ? 'Cleared.' : before ? before + ' →' : 'Added to an empty slot.', after: files[from] || this.base(before),
+        impact: this.impactOf(s, slot), revert: () => this.commit(slot, before),
+      });
+    });
+    return list.sort((a, b) => a.id - b.id);
+  }
+
   impactOf(s, id) {
-    const hits = this.buildData().hits[id];
-    if (hits) {
-      const patterns = [...new Set(hits.map((hit) => hit[0]))];
-      return 'Changes ' + hits.length + (hits.length === 1 ? ' track in ' : ' tracks in ') + patterns.join(', ') + '.';
+    const hits = this.hitsAt(s, id);
+    const from = this.origin(s, id);
+    const before = this.savedPath(s, from);
+    if (!before) {
+      return hits
+        ? this.tracks(hits) + (hits.length === 1 ? ' already points' : ' already point') + ' here and will start playing it.'
+        : 'No patterns use this slot yet.';
     }
-    const before = this.usageOf({ ...s, history: [{}], step: 0 }, id, 'banks');
-    return before.hitIds.length
+    if (hits) return 'Changes ' + this.tracks(hits) + '.';
+    if (id >= this.WAVES) return this.usageOf(s, id, 'waves').hitIds.length ? 'Patterns use the original through other wavetable slots, so they won’t change.' : 'No patterns use this slot.';
+    const { internal, hits: all } = this.buildData();
+    return Object.keys(internal).some((key) => internal[key] === before && all[key])
       ? 'Patterns use the original through internal IDs, so they won’t change.'
       : 'No patterns use this slot.';
   }
 
+  push(layout, patch) {
+    const s = this.now();
+    this.set({ history: [...s.history.slice(0, s.step + 1), layout], step: s.step + 1, justSaved: false, ...patch });
+  }
+
+  // An empty path clears the slot, or takes back an added sample.
   commit(id, path) {
     const s = this.now();
-    const d = this.buildData();
-    const original = s.saved[id] ?? d.slots[id];
-    const next = { ...s.history[s.step] };
-    if (path === original) delete next[id]; else next[id] = path;
-    this.set({ history: [...s.history.slice(0, s.step + 1), next], step: s.step + 1, justSaved: false });
+    const { at, files } = s.history[s.step];
+    const from = this.origin(s, id);
+    const next = { ...files };
+    if (path === this.savedPath(s, from)) delete next[from]; else next[from] = path;
+    this.push({ at, files: next }, s.filter === 'Empty' ? { filter: 'All' } : {});
+    this.reveal(id);
+  }
+
+  // Moving to an empty slot is a swap with nothing, so both use this.
+  exchange(a, b, follow) {
+    const s = this.now();
+    if (this.isOff(a) || this.isOff(b) || a === b) return;
+    this.stop();
+    const { at, files } = s.history[s.step];
+    const next = { ...at, [a]: this.origin(s, b), [b]: this.origin(s, a) };
+    [a, b].forEach((slot) => { if (next[slot] === slot) delete next[slot]; });
+    this.push({ at: next, files }, {
+      selected: follow, bank: follow < 1024 ? Math.floor(follow / 128) : s.bank, pane: 'details', target: null, filter: 'All', candidate: '', hear: 'current', seek: 0,
+    });
+    this.reveal(follow);
+  }
+
+  reveal(id) {
+    setTimeout(() => {
+      const row = this.box && this.box.querySelector('tr[data-row="' + id + '"]');
+      if (!row) return;
+      const top = row.offsetTop - 26;
+      const bottom = row.offsetTop + row.offsetHeight - this.box.clientHeight;
+      if (this.box.scrollTop > top) this.box.scrollTop = top;
+      else if (this.box.scrollTop < bottom) this.box.scrollTop = bottom;
+    }, 0);
+  }
+
+  // Pointing at a destination previews it. Clicking or Return applies it.
+  aim(id) {
+    const s = this.now();
+    const target = id === s.selected ? null : id;
+    if (s.target !== target) this.set({ target });
   }
 
   move(offset) {
     const s = this.now();
     this.stop();
-    this.set({ step: Math.max(0, Math.min(s.history.length - 1, s.step + offset)) });
+    this.set({ step: Math.max(0, Math.min(s.history.length - 1, s.step + offset)), target: null });
   }
 
   saveNow(patch) {
     const s = this.now();
-    this.set({ saved: { ...s.saved, ...s.history[s.step] }, history: [{}], step: 0, dialog: '', justSaved: true, ...patch });
+    const refs = {};
+    const slots = { ...this.poolNow(s), ...this.poolNow(s, true) };
+    [...Array(1024).keys(), ...Array.from({ length: 128 }, (_, i) => this.WAVES + i)].forEach((slot) => {
+      const from = this.origin(s, slot);
+      const key = s.saved ? s.saved.refs[from] ?? from : from;
+      if (key !== slot) refs[slot] = key;
+    });
+    this.set({ saved: { slots, refs }, history: [{ at: {}, files: {} }], step: 0, dialog: '', justSaved: true, ...patch });
   }
 
   // Unsaved edits belong to one project, so leaving it asks first.
   leave(next) {
     const s = this.now();
     if (next.project === s.project && s.stage === 'editor') { this.set({ menu: false }); return; }
-    if (Object.keys(s.history[s.step]).length) { this.set({ menu: false, dialog: 'discard', next }); return; }
+    if (this.changesOf(s).length) { this.set({ menu: false, dialog: 'discard', next }); return; }
     this.go(next);
   }
 
@@ -391,16 +545,14 @@ class Component extends DCLogic {
     this.set(next.folder ? { ...fresh, stage: 'folder' } : { ...fresh, project: next.project });
   }
 
-  select(id, scroll) {
+  select(id) {
     const s = this.now();
     this.stop();
     const { path, missing } = this.usageOf(s, id, s.view);
     const patch = { selected: id, seek: 0, hear: 'current', candidate: '' };
     if (s.pane === 'browse' && path) { patch.folder = this.dir(path); patch.query = ''; }
-    this.set(patch, scroll ? () => {
-      const row = scroll.querySelector('tr[data-row="' + id + '"]');
-      if (row) row.scrollIntoView({ block: 'nearest' });
-    } : undefined);
+    this.set(patch);
+    this.reveal(id);
     if (s.autoPlay && path && !missing) this.play(path, 0);
   }
 
@@ -543,46 +695,67 @@ class Component extends DCLogic {
     const s = this.now();
     const d = this.buildData();
     const theme = this.props.theme ?? 'system';
-    const edits = s.history[s.step];
-    const editIds = Object.keys(edits).map(Number);
-    const dirty = editIds.length > 0;
+    const isWaves = s.view === 'waves';
+    const isSlots = s.view !== 'internal';
+    const noun = isWaves ? 'wavetable' : 'sample';
+    const off = isWaves ? 'WT 0' : 'A0';
+    const banked = this.poolNow(s);
+    const waves = this.poolNow(s, true);
+    const pool = isWaves ? waves : banked;
+    const changes = this.changesOf(s);
+    const dirty = changes.length > 0;
+    const layout = s.history[s.step];
     const editable = s.project !== 'Factory';
     const isBanks = s.view === 'banks';
 
-    const all = isBanks
-      ? Array.from({ length: 128 }, (_, i) => s.bank * 128 + i)
-      : Object.keys(s.view === 'waves' ? d.waves : d.internal).map(Number);
+    const first = isWaves ? this.WAVES : s.bank * 128;
+    const all = isSlots ? Array.from({ length: 128 }, (_, i) => first + i) : Object.keys(d.internal).map(Number);
     const info = {};
-    all.forEach((id) => { info[id] = this.usageOf(s, id, s.view); });
+    all.forEach((id) => { info[id] = this.usageOf(s, id, s.view, pool); });
     const groups = {
       All: all,
       Used: all.filter((id) => info[id].hitIds.length),
       Unused: all.filter((id) => info[id].path && !info[id].hitIds.length),
       Missing: all.filter((id) => info[id].missing),
     };
+    if (isSlots) groups.Empty = all.filter((id) => !this.isOff(id) && !info[id].path);
+    const isMove = s.pane === 'move' && isSlots && editable && Boolean(s.selected && pool[s.selected]);
+    const label = (id) => this.slotLabel(id);
+    const tagOf = (id) => {
+      if (!isSlots) return '';
+      if (isMove && s.target === id && !this.isOff(id)) return pool[id] ? 'swap' : 'move here';
+      if (isMove && s.selected === id) return 'moving';
+      const from = this.origin(s, id);
+      if (!pool[id]) return from === id && from in layout.files ? 'cleared' : '';
+      return [
+        from !== id && this.savedPath(s, from) ? 'from ' + label(from) : '',
+        from in layout.files ? (this.savedPath(s, from) ? 'edited' : 'added') : '',
+      ].filter(Boolean).join(' · ');
+    };
     const ids = groups[s.filter];
     const rows = ids.map((id) => {
       const { path, kind, status } = info[id];
       return {
-        id, path, status, usage: kind, empty: !path, on: s.selected === id, edited: isBanks && id in edits,
-        number: isBanks ? id % 128 : id,
-        name: path ? this.base(path) : id === 0 ? 'Off' : 'Empty',
+        id, path, status, usage: kind, empty: !path, on: (isMove ? s.target ?? s.selected : s.selected) === id, tag: tagOf(id),
+        number: isWaves ? id - this.WAVES : isBanks ? id % 128 : id,
+        name: path ? this.base(path) : this.isOff(id) ? 'Off' : 'Empty',
         folder: path ? this.dir(path).slice(0, -1) : '',
-        pick: () => this.select(id),
-        play: () => { if (path && !d.missing.has(path)) this.play(path, 0); },
+        pick: () => (isMove ? this.exchange(s.selected, id, id) : this.select(id)),
+        hover: () => { if (isMove) this.aim(id); },
       };
     });
 
-    const chosen = s.selected == null ? null : this.usageOf(s, s.selected, s.view);
+    const chosen = s.selected == null ? null : this.usageOf(s, s.selected, s.view, pool);
     const path = chosen ? chosen.path : '';
     const slotName = s.selected == null ? '' : this.slotLabel(s.selected, s.view);
-    const canReplace = Boolean(path) && isBanks && editable;
-    const isBrowse = s.pane === 'browse' && isBanks && editable;
+    const canReplace = Boolean(path) && isSlots && editable;
+    const canAdd = isSlots && editable && s.selected != null && !this.isOff(s.selected) && !path;
+    const isBrowse = s.pane === 'browse' && isSlots && editable;
 
-    const table = s.view === 'waves' ? d.waveHits : d.hits;
+    const hitsOf = (id) => this.hitsAt(s, id) ?? [];
     const patternsOf = (list) => {
       const byName = new Map();
-      list.forEach((id) => (table[id] ?? []).forEach(([name, track]) => {
+      list.forEach((id) => hitsOf(id).forEach(([name, track]) => {
         if (!byName.has(name)) byName.set(name, []);
         byName.get(name).push({ name: track, id: this.slotLabel(id, s.view) });
       }));
@@ -600,9 +773,8 @@ class Component extends DCLogic {
     }
 
     // Card browser. Paths start at the card root, so nothing outside it exists here.
-    const pool = { ...d.slots, ...s.saved, ...edits };
     const where = {};
-    Object.keys(pool).forEach((id) => { (where[pool[id]] = where[pool[id]] ?? []).push(this.slotLabel(Number(id), 'banks')); });
+    Object.keys(pool).forEach((id) => { (where[pool[id]] = where[pool[id]] ?? []).push(this.slotLabel(Number(id))); });
     const query = s.query.trim().toLowerCase();
     const shown = query
       ? d.files.filter((file) => file.toLowerCase().includes(query))
@@ -611,7 +783,7 @@ class Component extends DCLogic {
       path: file, name: this.base(file), folder: query ? this.dir(file).slice(0, -1) : '',
       slots: (where[file] ?? []).join(' '), on: s.candidate === file,
       pick: () => this.pickFile(file),
-      assign: () => { if (file !== path) this.commit(s.selected, file); },
+      assign: () => { if (s.selected != null && !this.isOff(s.selected) && file !== path) this.commit(s.selected, file); },
     }));
     const inner = {};
     if (!query) d.files.forEach((file) => {
@@ -629,10 +801,10 @@ class Component extends DCLogic {
       pick: () => this.set({ folder: '/' + parts.slice(0, i).map((part) => part + '/').join('') }),
     }));
 
-    const heardPath = this.heard(isBrowse ? s : { ...s, pane: 'details' });
+    const heardPath = this.heard(isBrowse || isMove ? s : { ...s, pane: 'details' });
     const lost = d.missing.has(heardPath);
     const sound = heardPath && !lost ? this.render(heardPath) : null;
-    const cantAssign = !isBrowse || !s.candidate || !path || s.candidate === path;
+    const cantAssign = !isBrowse || !s.candidate || s.selected == null || this.isOff(s.selected) || s.candidate === path;
     const assign = () => { if (!cantAssign) this.commit(s.selected, s.candidate); };
 
     const step = (event, list, current, choose) => {
@@ -645,7 +817,40 @@ class Component extends DCLogic {
       choose(list[next]);
     };
 
-    const views = [['banks', 'Sample pool', Object.keys(d.slots).length], ['internal', 'Internal', Object.keys(d.internal).length], ['waves', 'Wavetables', Object.keys(d.waves).length]];
+    // Move or swap
+    const target = isMove && s.target != null && !this.isOff(s.target) ? s.target : null;
+    const targetPath = target ? pool[target] ?? '' : '';
+    const effects = [];
+    if (target) {
+      [[s.selected, target], [target, s.selected]].forEach(([from, to]) => {
+        const hits = this.hitsAt(s, from);
+        if (!hits) return;
+        effects.push({ text: this.tracks(hits) + (pool[from]
+          ? (hits.length === 1 ? ' follows ' : ' follow ') + 'it to ' + label(to) + '.'
+          : (hits.length === 1 ? ' points' : ' point') + ' to empty ' + label(from) + ' and will stay silent.') });
+      });
+      if (!effects.length) effects.push({ text: 'No patterns point to ' + (targetPath ? 'either' : 'this') + ' ' + noun + '.' });
+    }
+    const confirmMove = () => { if (target) this.exchange(s.selected, target, target); };
+    const stopMove = () => { this.stop(); this.set({ pane: 'details', target: null, bank: isBanks ? Math.floor(s.selected / 128) : s.bank, filter: 'All' }); this.reveal(s.selected); };
+    const moveKey = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); stopMove(); }
+    };
+
+    const free = Array.from({ length: 128 }, (_, i) => first + i).filter((id) => !this.isOff(id) && !pool[id]);
+    const nextFree = free.find((id) => id > (s.selected ?? first)) ?? free.find((id) => id !== s.selected);
+    const notes = [];
+    if (isSlots && s.selected != null && (path || this.origin(s, s.selected) === s.selected)) {
+      const from = this.origin(s, s.selected);
+      const was = this.savedPath(s, from);
+      if (from !== s.selected && was) {
+        const swapped = layout.at[from] === s.selected && this.savedPath(s, s.selected) && pool[from];
+        notes.push({ text: (swapped ? 'Swapped with ' : 'Moved from ') + label(from), label: 'Revert move', revert: () => this.exchange(s.selected, from, from) });
+      }
+      if (from in layout.files) notes.push({ text: was ? 'Was ' + was : 'Added to an empty slot', label: 'Revert ' + noun, revert: () => { this.stop(); this.commit(s.selected, was); } });
+    }
+
+    const views = [['banks', 'Sample pool', Object.keys(banked).length], ['internal', 'Internal', Object.keys(d.internal).length], ['waves', 'Wavetables', Object.keys(waves).length]];
     const next = s.next ?? {};
 
     return {
@@ -667,54 +872,64 @@ class Component extends DCLogic {
         pick: () => { if (s.view !== id) { this.stop(); this.set({ view: id, filter: 'All', selected: null, pane: 'details', candidate: '' }); } },
       })),
       editable, readOnly: !editable, dirty, clean: !dirty, justSaved: s.justSaved && !dirty,
-      dirtyLabel: editIds.length + ' unsaved',
+      dirtyLabel: changes.length + ' unsaved',
       cantUndo: s.step === 0, cantRedo: s.step >= s.history.length - 1,
       undo: () => this.move(-1), redo: () => this.move(1), save: () => this.saveNow({}),
       showReview: () => this.set({ dialog: 'review' }), showSaved: () => this.set({ dialog: 'saved' }),
       closeDialog: () => this.set({ dialog: '', next: null }),
       isReview: s.dialog === 'review', isDiscard: s.dialog === 'discard', isSaved: s.dialog === 'saved',
-      discardText: (editIds.length === 1 ? '1 change isn’t' : editIds.length + ' changes aren’t') + ' saved yet. You’re about to open ' + (next.project ?? 'another folder') + '.',
+      discardText: (changes.length === 1 ? '1 change isn’t' : changes.length + ' changes aren’t') + ' saved yet. You’re about to open ' + (next.project ?? 'another folder') + '.',
       discard: () => this.go(next), saveAndGo: () => this.go(next),
-      changes: editIds.map((id) => ({
-        slot: this.slotLabel(id, 'banks'), before: s.saved[id] ?? d.slots[id], after: edits[id], impact: this.impactOf(s, id),
-        revertLabel: 'Revert ' + this.slotLabel(id, 'banks'),
-        revert: () => this.commit(id, s.saved[id] ?? d.slots[id]),
-      })),
+      changes: changes.map((change) => ({ ...change, revertLabel: 'Revert ' + change.slot })),
 
       isBanks,
       banks: Array.from('ABCDEFGH', (name, i) => {
-        const used = Object.keys(d.slots).filter((id) => Math.floor(id / 128) === i).length;
+        const used = Object.keys(banked).filter((id) => Math.floor(id / 128) === i).length;
         return {
           name, used, vacant: !used, on: s.bank === i, label: 'Bank ' + name + ', ' + used + ' of ' + (i ? 128 : 127) + ' occupied',
-          pick: () => { if (s.bank !== i) { this.stop(); this.set({ bank: i, selected: null, candidate: '' }); } },
+          pick: () => { if (s.bank !== i) { this.stop(); this.set(isMove ? { bank: i, target: null } : { bank: i, selected: null, candidate: '' }); } },
         };
       }),
       filters: Object.keys(groups).map((name) => ({
         name, count: groups[name].length, on: s.filter === name,
-        pick: () => { this.stop(); this.set({ filter: name, selected: groups[name].includes(s.selected) ? s.selected : null }); },
+        pick: () => { this.stop(); this.set(isMove ? { filter: name, target: groups[name].includes(s.target) ? s.target : null } : { filter: name, selected: groups[name].includes(s.selected) ? s.selected : null }); },
       })),
       rows, hasRows: rows.length > 0, noRows: !rows.length,
-      noRowsText: s.view === 'waves' ? 'No matching wavetables.' : 'No matching samples.',
+      noRowsText: s.filter === 'Empty' ? (isWaves ? 'Every wavetable slot is full.' : 'This bank is full.') : 'No matching ' + noun + 's.',
       idHeading: s.view === 'internal' ? 'ID' : 'Slot', nameHeading: s.view === 'waves' ? 'Wavetable' : 'Sample',
       listLabel: isBanks ? 'Bank ' + 'ABCDEFGH'[s.bank] : s.view === 'waves' ? 'Wavetables' : 'Internal samples',
       rowKey: (event) => {
         if (event.key === ' ') { event.preventDefault(); this.toggle(); return; }
-        const box = event.currentTarget;
-        step(event, ids, s.selected, (id) => this.select(id, box));
+        if (isMove && event.key === 'Enter') { event.preventDefault(); confirmMove(); return; }
+        if (isMove) moveKey(event);
+        step(event, ids, isMove ? s.target ?? s.selected : s.selected, (id) => { if (isMove) { this.aim(id); this.reveal(id); } else this.select(id); });
       },
 
-      isDetails: !isBrowse, isBrowse, canReplace, slotName,
-      currentName: s.selected == null ? (isBrowse ? 'a sample' : 'Nothing selected') : path ? this.base(path) : 'Empty',
+      isDetails: !isBrowse && !isMove, isBrowse, isMove, canReplace, canAdd, detailsTitle: s.selected == null ? 'Nothing selected' : slotName,
+      cantClear: !canReplace || Boolean(chosen.direct),
+      clearTitle: chosen && chosen.direct ? this.tracks(hitsOf(s.selected)) + (hitsOf(s.selected).length === 1 ? ' plays' : ' play') + ' this slot, so it can’t be cleared' : 'Empty this slot. The file stays on the card.',
+      clear: () => { this.stop(); this.commit(s.selected, ''); },
+      slotName, notes,
+      emptyText: s.selected == null || path ? '' : this.isOff(s.selected) ? off + ' always means Off, so it can’t hold a ' + noun + '.' : this.hitsAt(s, s.selected) ? this.tracks(this.hitsAt(s, s.selected)) + (this.hitsAt(s, s.selected).length === 1 ? ' already points' : ' already point') + ' here, but there’s nothing to play.' : 'Nothing is assigned here.',
+      scrollRef: (element) => { if (element && element !== this.box) { this.box = element; this.reveal(this.now().selected); } },
+      startMove: () => { this.stop(); this.set({ pane: 'move', target: null }); if (this.box) this.box.focus(); },
+      stopMove, moveKey, leaveRows: () => { if (isMove && s.target != null) this.set({ target: null }); }, hasRoute: Boolean(target), effects,
+      noun, addLabel: 'Add ' + noun, moveLabel: 'Move ' + noun,
+      moveHint: s.target != null && this.isOff(s.target) ? off + ' always means Off. Choose another slot.' : 'Click a destination' + (isWaves ? '' : ' in any bank') + '. If it’s occupied, the two ' + noun + 's swap.',
+      route: target ? [{ name: this.base(path), from: slotName, to: label(target) }].concat(targetPath ? [{ name: this.base(targetPath), from: label(target), to: slotName }] : []) : [],
+      currentName: s.selected == null ? (isBrowse ? 'a ' + noun : 'Nothing selected') : path ? this.base(path) : 'Empty',
       noSelection: s.selected == null, hasPath: Boolean(path), currentPath: path,
       isMissing: Boolean(chosen && chosen.missing),
-      wasPath: isBanks && s.selected in edits ? (s.saved[s.selected] ?? d.slots[s.selected]) : '',
-      revert: () => { this.stop(); this.commit(s.selected, s.saved[s.selected] ?? d.slots[s.selected]); },
       isIndirect: Boolean(chosen && !chosen.direct && chosen.hitIds.length),
       isUnused: Boolean(path && !chosen.hitIds.length), usageGroups,
 
-      startReplace: () => { this.stop(); this.set({ pane: 'browse', folder: this.dir(path), query: '', candidate: '', hear: 'current' }); },
+      startReplace: () => { this.stop(); this.set({ pane: 'browse', folder: path ? this.dir(path) : s.folder, query: '', candidate: '', hear: 'current' }); },
       stopReplace: () => { this.stop(); this.set({ pane: 'details', candidate: '', hear: 'current' }); },
-      impact: canReplace ? this.impactOf(s, s.selected) : 'Select an occupied slot on the left.',
+      impact: s.selected != null && this.isOff(s.selected) ? off + ' always means Off. Choose another slot.' : s.selected == null ? 'Select a slot on the left.' : this.impactOf(s, s.selected),
+      browseLabel: (path ? 'Replace ' : 'Add ') + noun,
+      browseVerb: s.selected == null ? 'Choose a slot' : path ? 'Replace' : 'Add to', browseName: path ? this.base(path) : '',
+      noNextEmpty: nextFree === undefined,
+      nextEmpty: () => { this.set({ filter: 'All' }); this.select(nextFree); },
       query: s.query, onQuery: (event) => this.set({ query: event.target.value }), notSearching: !query,
       crumbs, folders, files, noFiles: !files.length && !folders.length,
       fileKey: (event) => {
@@ -741,7 +956,7 @@ class Component extends DCLogic {
       playCurrent: () => { this.set({ hear: 'current', seek: 0 }); this.play(path, 0); },
       playNew: () => { this.set({ hear: 'new', seek: 0 }); this.play(s.candidate, 0); },
       hasWave: Boolean(sound), noWave: !sound, wave: sound ? sound.path : '',
-      noWaveText: lost ? 'File not found on the card' : 'Select a sample to preview',
+      noWaveText: lost ? 'File not found on the card' : s.selected == null ? 'Select a sample to preview' : 'Nothing to play',
       seekValue: s.seek,
       onSeek: (event) => {
         const seek = Number(event.target.value);

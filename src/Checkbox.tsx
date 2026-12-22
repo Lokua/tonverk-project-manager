@@ -69,7 +69,9 @@ export default function Checkbox({ checked, onChange, children }: Props) {
         <input
           type="checkbox"
           checked={checked}
-          onChange={(event) => onChange(event.currentTarget.checked)}
+          onChange={(event) => {
+            onChange(event.currentTarget.checked)
+          }}
         />
         {checked && <Icon name="check" />}
       </Box>

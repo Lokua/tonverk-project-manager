@@ -7,6 +7,14 @@ use serde::Serialize;
 
 use crate::table;
 
+/// The two independent slot pools in a project.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Kind {
+    Sample,
+    Wavetable,
+}
+
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Pool {
@@ -19,6 +27,15 @@ pub(crate) struct Pool {
 }
 
 impl Pool {
+    /// The saved path in a slot, or `None` while it is empty.
+    pub(crate) fn path(&self, kind: Kind, id: u32) -> Option<&str> {
+        let slots = match kind {
+            Kind::Sample => &self.slots,
+            Kind::Wavetable => &self.wavetables,
+        };
+        slots.get(&id).map(String::as_str)
+    }
+
     pub(crate) fn samples(&self) -> impl Iterator<Item = (u32, &str)> {
         self.slots
             .iter()

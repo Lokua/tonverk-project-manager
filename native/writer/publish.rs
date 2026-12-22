@@ -27,7 +27,7 @@ pub fn save(
             "Choose a working copy on your Mac to edit projects.".into()
         );
     }
-    if changes.replacements.is_empty() {
+    if changes.is_empty() {
         return Err("No changes to save.".into());
     }
 

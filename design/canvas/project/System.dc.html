@@ -106,6 +106,7 @@ body{margin:0}
 <button type="button" class="Button" aria-pressed="false">Used <span>9</span></button>
 <button type="button" class="Button" aria-pressed="false">Unused <span>13</span></button>
 <button type="button" class="Button" aria-pressed="false">Missing <span>2</span></button>
+<button type="button" class="Button" aria-pressed="false">Empty <span>106</span></button>
 </nav></div>
 </section>
 <section style="display: flex; flex-direction: column; gap: 12px">
@@ -123,9 +124,9 @@ body{margin:0}
 <h2 style="margin: 0; font-size: 12px; color: var(--strong-text)">Panels: details and replace</h2>
 <div class="Editor" style="height: 330px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
 <aside class="Pane" aria-label="Details" style="border: 1px solid var(--border-color)">
-<header><h2><b>A2</b> bd-05.wav</h2><button type="button" class="Button">Replace</button></header>
+<header><h2><b>A2</b></h2><div class="PaneActions"><button type="button" class="Button">Replace</button><button type="button" class="Button">Move</button><button type="button" class="Button">Clear</button></div></header>
 <div class="PaneBody">
-<p>/User/2026/drums/bd-05.wav</p>
+<h3>bd-05.wav</h3><p>/User/2026/drums/bd-05.wav</p>
 <div class="Was"><span>Was /User/2026/drums/bd-02.wav</span><button type="button" class="Button">Revert</button></div>
 <p data-tone="indirect"><b>Used indirectly.</b> Patterns play this file through internal IDs, not through A2.</p>
 <p data-tone="missing">This file isn’t on the card.</p>
@@ -142,7 +143,7 @@ body{margin:0}
 <button type="button" class="Button" aria-pressed="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M1 5v2M3.5 3v6M6 1v10M8.5 4v4M11 5v2"></path></svg><span>bd-05.wav</span><small></small></button>
 <button type="button" class="Button" aria-pressed="false"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M1 5v2M3.5 3v6M6 1v10M8.5 4v4M11 5v2"></path></svg><span>bd-04.wav</span><small>A4</small></button>
 </div>
-<footer><button type="button" class="Button is-primary">Use in A4</button></footer>
+<footer><button type="button" class="Button">Next empty slot</button><button type="button" class="Button is-primary">Use in A4</button></footer>
 </aside>
 </div>
 </section>

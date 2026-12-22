@@ -10,9 +10,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 
+use crate::pool::Kind;
 use crate::usage::{self, Hit};
 
-use super::{ChangeSet, Result};
+use super::{ChangeSet, Result, label};
 
 pub(super) const FILE_NAME: &str = "project-manager-changes.jsonl";
 
@@ -24,6 +25,9 @@ struct Entry<'a> {
     /// Folder beside the project that holds the version before this save.
     backup: String,
     changes: Vec<Change<'a>>,
+    /// Slots that traded places, with the patterns that followed them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    moves: Vec<Move>,
     /// Reasons the pattern lists may be incomplete.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     limitations: Vec<String>,
@@ -31,10 +35,20 @@ struct Entry<'a> {
 
 #[derive(Serialize)]
 struct Change<'a> {
+    kind: Kind,
     slot: String,
     id: u32,
-    before: &'a str,
-    after: &'a str,
+    before: Option<&'a str>,
+    after: Option<&'a str>,
+    /// Patterns that pointed to this slot before the save.
+    patterns: Vec<Pattern>,
+}
+
+#[derive(Serialize)]
+struct Move {
+    kind: Kind,
+    from: String,
+    to: String,
     patterns: Vec<Pattern>,
 }
 
@@ -50,6 +64,8 @@ struct Track {
     machine: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     subtrack: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    oscillator: Option<u8>,
 }
 
 /// Copy the project's history into its stage and add an entry for this save.
@@ -92,23 +108,39 @@ pub(super) fn entry(
     baseline: &[u8],
     changes: &ChangeSet,
 ) -> Result<String> {
-    let mut usage = usage::trace(baseline);
+    let usage = usage::trace(baseline);
+    let patterns = |kind, id| {
+        group(usage.slots(kind).get(&id).cloned().unwrap_or_default())
+    };
+    let mut entries = Vec::new();
+    let mut moves = Vec::new();
+
+    for (kind, slots) in changes.pools() {
+        entries.extend(slots.assignments.iter().map(|(&id, assignment)| {
+            Change {
+                kind,
+                slot: label(kind, id),
+                id,
+                before: assignment.before.as_deref(),
+                after: assignment.after.as_deref(),
+                patterns: patterns(kind, id),
+            }
+        }));
+        moves.extend(slots.moves.iter().map(|(&from, &to)| Move {
+            kind,
+            from: label(kind, from),
+            to: label(kind, to),
+            patterns: patterns(kind, from),
+        }));
+    }
+
     let entry = Entry {
         saved_at: timestamp(SystemTime::now().duration_since(UNIX_EPOCH)?),
         project,
         backup: backup.to_owned(),
-        changes: changes
-            .replacements
-            .iter()
-            .map(|(&id, (before, after))| Change {
-                slot: slot_label(id),
-                id,
-                before,
-                after,
-                patterns: group(usage.by_slot.remove(&id).unwrap_or_default()),
-            })
-            .collect(),
-        limitations: usage.limitations,
+        changes: entries,
+        moves,
+        limitations: usage.limitations.clone(),
     };
     Ok(serde_json::to_string(&entry)?)
 }
@@ -121,6 +153,7 @@ fn group(hits: Vec<Hit>) -> Vec<Pattern> {
             track: hit.track,
             machine: hit.machine,
             subtrack: hit.subtrack,
+            oscillator: hit.oscillator,
         };
         match patterns.last_mut() {
             Some(last) if last.pattern == hit.pattern => {
@@ -133,12 +166,6 @@ fn group(hits: Vec<Hit>) -> Vec<Pattern> {
         }
     }
     patterns
-}
-
-/// Match the slot names in the UI. Banks A to H hold 128 IDs each.
-fn slot_label(id: u32) -> String {
-    let bank = char::from(b'A' + (id / 128) as u8);
-    format!("{bank}{}", id % 128)
 }
 
 /// Format time since the Unix epoch as UTC, such as 2026-12-22T05:33:18Z.
@@ -227,8 +254,9 @@ mod tests {
 
     #[test]
     fn names_slots_like_the_editor() {
-        assert_eq!(slot_label(11), "A11");
-        assert_eq!(slot_label(550), "E38");
-        assert_eq!(slot_label(1023), "H127");
+        assert_eq!(label(Kind::Sample, 11), "A11");
+        assert_eq!(label(Kind::Sample, 550), "E38");
+        assert_eq!(label(Kind::Sample, 1023), "H127");
+        assert_eq!(label(Kind::Wavetable, 12), "WT 12");
     }
 }

@@ -7,7 +7,7 @@ mod staging;
 
 pub use publish::save;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 use std::path::Path;
 
@@ -16,58 +16,273 @@ use rocksdb::{
     Options, WriteBatch, WriteOptions,
 };
 
+use crate::pool::{Kind, Pool};
+use crate::usage::{self, Usage};
 use crate::{audio, pool, table};
 use staging::Scratch;
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 type Records = BTreeMap<Vec<u8>, Vec<u8>>;
 
-/// Expected old and new assignments for a single saved project.
-/// The writer currently supports replacing existing bank assignments only.
+/// Expected edits to the slots of a single saved project.
+/// Internal samples and mappings stay as they are.
 #[derive(Default)]
 pub struct ChangeSet {
-    replacements: BTreeMap<u32, (String, String)>,
+    samples: SlotChanges,
+    wavetables: SlotChanges,
+}
+
+/// Edits to one pool of slots.
+#[derive(Default)]
+struct SlotChanges {
+    assignments: BTreeMap<u32, Assignment>,
+    moves: BTreeMap<u32, u32>,
+}
+
+/// The stored card path of a slot, or `None` while it is empty.
+/// Paths include any original mount prefix.
+struct Assignment {
+    before: Option<String>,
+    after: Option<String>,
 }
 
 impl ChangeSet {
-    /// Plan a replacement without changing the slot ID or any other mapping.
-    /// Use the stored card paths, including any original mount prefix.
-    pub fn replace_sample(
+    /// Plan a slot's new contents without changing any reference to it.
+    pub fn assign(
         &mut self,
+        kind: Kind,
         id: u32,
-        expected: &str,
-        replacement: &str,
+        before: Option<&str>,
+        after: Option<&str>,
     ) -> Result<()> {
-        if !(1..1024).contains(&id) {
-            return Err("Expected a populated bank slot from 1 to 1023.".into());
+        check_slot(kind, id)?;
+
+        if before == after {
+            return Err(
+                format!("Nothing changes in {}.", label(kind, id)).into()
+            );
         }
 
-        if self.replacements.contains_key(&id) {
-            return Err(format!("Duplicate edit for slot {id}.").into());
+        let assignment = Assignment {
+            before: before.map(Into::into),
+            after: after.map(Into::into),
+        };
+        let assignments = &mut self.slots_mut(kind).assignments;
+        if assignments.insert(id, assignment).is_some() {
+            return Err(
+                format!("Duplicate edit for {}.", label(kind, id)).into()
+            );
         }
-
-        self.replacements
-            .insert(id, (expected.into(), replacement.into()));
         Ok(())
     }
 
-    fn validate(&self, root: &Path, records: &mut Records) -> Result<()> {
-        for (&id, (before, after)) in &self.replacements {
-            let key = format!("/project/data/samples/{id:010}");
-            let value = records
-                .get_mut(key.as_bytes())
-                .ok_or_else(|| format!("Missing sample slot {id}."))?;
+    /// Point every reference to `from` at `to`. The slots' new contents are
+    /// planned separately with [`ChangeSet::assign`].
+    pub fn move_references(
+        &mut self,
+        kind: Kind,
+        from: u32,
+        to: u32,
+    ) -> Result<()> {
+        check_slot(kind, from)?;
+        check_slot(kind, to)?;
 
-            if *value != packed_path(before) {
-                return Err(
-                    format!("Slot {id} changed since it was loaded.").into()
-                );
-            }
-
-            validate_sample(root, after)?;
-            *value = packed_path(after);
+        let moves = &mut self.slots_mut(kind).moves;
+        if from == to || moves.insert(from, to).is_some() {
+            return Err(
+                format!("Invalid move for {}.", label(kind, from)).into()
+            );
         }
         Ok(())
+    }
+
+    fn is_empty(&self) -> bool {
+        self.pools().iter().all(|(_, slots)| {
+            slots.assignments.is_empty() && slots.moves.is_empty()
+        })
+    }
+
+    fn pools(&self) -> [(Kind, &SlotChanges); 2] {
+        [
+            (Kind::Sample, &self.samples),
+            (Kind::Wavetable, &self.wavetables),
+        ]
+    }
+
+    fn slots_mut(&mut self, kind: Kind) -> &mut SlotChanges {
+        match kind {
+            Kind::Sample => &mut self.samples,
+            Kind::Wavetable => &mut self.wavetables,
+        }
+    }
+
+    /// Apply the plan to `records`, which still hold the saved project.
+    fn apply(
+        &self,
+        root: &Path,
+        records: &mut Records,
+        usage: &Usage,
+    ) -> Result<()> {
+        for (kind, slots) in self.pools() {
+            slots.apply(kind, root, records, usage)?;
+        }
+        Ok(())
+    }
+
+    /// Check that every reference still finds its file and that nothing
+    /// else about pattern usage changed.
+    fn verify_usage(&self, before: &Usage, after: &Usage) -> Result<()> {
+        let is_expected = self.pools().iter().all(|(kind, slots)| {
+            let expected: BTreeMap<_, _> = before
+                .slots(*kind)
+                .iter()
+                .map(|(id, hits)| (*slots.moves.get(id).unwrap_or(id), hits))
+                .collect();
+            expected
+                .into_iter()
+                .eq(after.slots(*kind).iter().map(|(&id, hits)| (id, hits)))
+        });
+
+        if !is_expected || before.limitations != after.limitations {
+            return Err("Pattern usage changed unexpectedly.".into());
+        }
+        Ok(())
+    }
+
+    fn verify_paths(&self, pool: &Pool) -> Result<()> {
+        for (kind, slots) in self.pools() {
+            for (&id, Assignment { after, .. }) in &slots.assignments {
+                if pool.path(kind, id) != after.as_deref() {
+                    return Err(format!(
+                        "Failed to verify {}.",
+                        label(kind, id)
+                    )
+                    .into());
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+impl SlotChanges {
+    fn apply(
+        &self,
+        kind: Kind,
+        root: &Path,
+        records: &mut Records,
+        usage: &Usage,
+    ) -> Result<()> {
+        // Two slots merging into one would lose track of who uses what.
+        let targets: BTreeSet<_> = self.moves.values().collect();
+        if !targets.iter().copied().eq(self.moves.keys()) {
+            return Err("Moves must trade places between slots.".into());
+        }
+
+        let moving: BTreeMap<_, _> = self
+            .moves
+            .iter()
+            .filter_map(|(from, &to)| {
+                Some((to, records.get(&slot_key(kind, *from))?.clone()))
+            })
+            .collect();
+        let unreadable = usage.limitations.first();
+
+        for (&id, Assignment { before, after }) in &self.assignments {
+            let key = slot_key(kind, id);
+            let saved = before.as_deref().map(|path| encode_path(kind, path));
+            if records.get(&key) != saved.as_ref() {
+                return Err(format!(
+                    "{} changed since it was loaded.",
+                    label(kind, id)
+                )
+                .into());
+            }
+
+            if let Some(after) = after {
+                let value = encode_path(kind, after);
+                // A missing file can still move with its slot.
+                if moving.get(&id) != Some(&value) {
+                    validate_sample(root, after)?;
+                }
+                records.insert(key, value);
+            } else {
+                records.remove(&key);
+            }
+        }
+
+        // A slot can only lose its file if no pattern plays it directly.
+        for (&id, Assignment { before, .. }) in &self.assignments {
+            let to = self.moves.get(&id).unwrap_or(&id);
+            let kept = records.contains_key(&slot_key(kind, *to));
+            if before.is_none() || kept {
+                continue;
+            }
+            if usage.slots(kind).contains_key(&id) {
+                return Err(format!(
+                    "{} is used by patterns and can't be cleared.",
+                    label(kind, id)
+                )
+                .into());
+            }
+            if let Some(reason) = unreadable {
+                return Err(reason.as_str().into());
+            }
+        }
+
+        if self.moves.is_empty() {
+            return Ok(());
+        }
+        if let Some(reason) = unreadable {
+            return Err(reason.as_str().into());
+        }
+        for (key, value) in records {
+            let key = std::str::from_utf8(key)?;
+            if let Some(updated) = usage::remap(key, value, kind, &self.moves)?
+            {
+                *value = updated;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Slot 0 always means Off.
+fn check_slot(kind: Kind, id: u32) -> Result<()> {
+    let last = match kind {
+        Kind::Sample => 1023,
+        Kind::Wavetable => 127,
+    };
+    if !(1..=last).contains(&id) {
+        return Err(format!("Expected a slot from 1 to {last}.").into());
+    }
+    Ok(())
+}
+
+fn slot_key(kind: Kind, id: u32) -> Vec<u8> {
+    let pool = match kind {
+        Kind::Sample => "samples",
+        Kind::Wavetable => "wavetables",
+    };
+    format!("/project/data/{pool}/{id:010}").into_bytes()
+}
+
+/// Wavetable records hold the bare path. Sample records pack it.
+fn encode_path(kind: Kind, path: &str) -> Vec<u8> {
+    match kind {
+        Kind::Sample => packed_path(path),
+        Kind::Wavetable => path.into(),
+    }
+}
+
+/// Match the slot names in the UI. Banks A to H hold 128 IDs each.
+fn label(kind: Kind, id: u32) -> String {
+    match kind {
+        Kind::Sample => {
+            let bank = char::from(b'A' + (id / 128) as u8);
+            format!("{bank}{}", id % 128)
+        }
+        Kind::Wavetable => format!("WT {id}"),
     }
 }
 
@@ -130,7 +345,8 @@ fn verify_stage(
 
     // Make sure the table reader and the manifest agree before any edits.
     verify(path, &expected)?;
-    changes.validate(root, &mut expected)?;
+    let usage = usage::trace(&bytes);
+    changes.apply(root, &mut expected, &usage)?;
     rewrite(path, &expected)?;
     staging::check_version(path)?;
     verify(path, &expected)?;
@@ -142,15 +358,8 @@ fn verify_stage(
         );
     }
 
-    for (&id, (_, after)) in &changes.replacements {
-        if !pool
-            .samples()
-            .any(|(slot, name)| slot == id && name == after)
-        {
-            return Err(format!("Failed to verify sample slot {id}.").into());
-        }
-        validate_sample(root, after)?;
-    }
+    changes.verify_usage(&usage, &usage::trace(&bytes))?;
+    changes.verify_paths(&pool)?;
 
     Ok(VerifiedProject {
         scratch,
@@ -245,6 +454,12 @@ fn rewrite(path: &Path, expected: &Records) -> Result<()> {
 
     let db = DB::open_cf_descriptors(&options, path, families)?;
     let mut batch = WriteBatch::default();
+    for row in db.iterator(IteratorMode::Start) {
+        let (key, _) = row?;
+        if !expected.contains_key(key.as_ref()) {
+            batch.delete(key);
+        }
+    }
     for (key, value) in expected {
         batch.put(key, value);
     }

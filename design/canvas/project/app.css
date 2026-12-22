@@ -1,9 +1,6 @@
 /*
-  Canvas stylesheet for the approved design. It started as a copy of
-  src/theme.css and the app's Emotion styles and is now ahead of them until the
-  design is ported. A port adds, changes and removes styles until the app
-  matches this file. Differences that exist only for the canvas, and are never
-  ported:
+  Canvas stylesheet for the approved design. It mirrors src/theme.css and the
+  Emotion styles in src/. Differences that exist only for the canvas:
   - Tokens and base type live on .tv-root (each artboard's root element)
     instead of :root and body. Light and dark values are merged with
     light-dark(). The color scheme follows the system unless .light or .dark
@@ -40,9 +37,14 @@
   --accent-modified-hover: color-mix(in srgb, var(--accent) 13%, transparent);
   --accent-expanded: color-mix(in srgb, var(--accent) 10%, transparent);
   --accent-selected: color-mix(in srgb, var(--accent) 24%, transparent);
-  --usage-used: light-dark(#188044, #58cf89);
-  --usage-indirect: light-dark(#bd7000, #ffb340);
-  --usage-unused: light-dark(#808080, #999);
+  /*
+    Light status colors are set in OKLCH. Used and indirect share lightness 0.60
+    and chroma 0.148, so only hue separates them. Unused is a neutral at 0.66.
+    All keep at least 3:1 contrast on --bg-canvas.
+  */
+  --usage-used: light-dark(#1e9851, #58cf89);
+  --usage-indirect: light-dark(#c16302, #ffb340);
+  --usage-unused: light-dark(#929292, #999);
   --usage-missing: light-dark(#c23434, #ff7171);
   --warning: light-dark(#904600, #ffc276);
   --on-accent: light-dark(#fff, #0a0a0a);
@@ -596,6 +598,12 @@
     }
   }
 
+  .PaneActions {
+    display: flex;
+    flex: none;
+    gap: 4px;
+  }
+
   > footer {
     display: flex;
     flex: none;
@@ -613,9 +621,45 @@
   padding: 0 12px 12px;
   overflow: auto;
 
+  > h3 {
+    margin-bottom: 2px;
+    font-size: 12px;
+    color: var(--strong-text);
+    overflow-wrap: anywhere;
+  }
+
   > p {
     margin-bottom: 10px;
     overflow-wrap: anywhere;
+  }
+
+  > p strong {
+    color: var(--strong-text);
+  }
+
+  .Route {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 10px 0;
+    border-block: 1px solid var(--border-color);
+    list-style: none;
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    b {
+      flex: none;
+      color: var(--strong-text);
+    }
   }
 
   > p[data-tone='missing'] {
@@ -951,5 +995,9 @@
 
   .TopBar .ProjectButton {
     max-width: 100px;
+  }
+
+  .Slots > nav[aria-label='Usage filters'] .Button > span {
+    display: none;
   }
 }
