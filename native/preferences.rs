@@ -1,4 +1,4 @@
-//! Remember the player settings between launches.
+//! Remember the player settings and editing mode between launches.
 
 use std::io;
 
@@ -11,10 +11,21 @@ const FILE: &str = "preferences.json";
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Preferences {
+    /// Missing from files saved before pattern mode.
+    #[serde(default)]
+    editing_mode: EditingMode,
     loop_mode: LoopMode,
     /// The MIDI note that wavetables play.
     note: u8,
     play_on_select: bool,
+}
+
+#[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum EditingMode {
+    Patterns,
+    #[default]
+    Samples,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -38,10 +49,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn keeps_the_settings_the_player_sends() {
-        let sent = r#"{"loopMode":"ping-pong","note":48,"playOnSelect":false}"#;
-        let preferences: Preferences = serde_json::from_str(sent).unwrap();
+    fn keeps_the_settings_the_app_sends() {
+        let player = r#""loopMode":"ping-pong","note":48,"playOnSelect":false"#;
+        let sent = format!(r#"{{"editingMode":"patterns",{player}}}"#);
+        let preferences: Preferences = serde_json::from_str(&sent).unwrap();
         assert_eq!(serde_json::to_string(&preferences).unwrap(), sent);
+
+        let older: Preferences =
+            serde_json::from_str(&format!("{{{player}}}")).unwrap();
+        assert_eq!(older.editing_mode, EditingMode::Samples);
 
         let root = std::env::temp_dir()
             .join(format!("tonverk-preferences-{}", std::process::id()));

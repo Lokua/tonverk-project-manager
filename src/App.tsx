@@ -10,6 +10,7 @@ import {
 import Button from './Button'
 import PrimaryButton from './PrimaryButton'
 import Dialog from './Dialog'
+import PatternEditor from './PatternEditor'
 import ReviewDialog from './ReviewDialog'
 import SamplePool from './SamplePool'
 import Start from './Start'
@@ -28,6 +29,7 @@ import {
   savePreferences,
 } from './bridge'
 import { type Edits, listChanges, noEdits, toProjectEdits } from './edits'
+import { type Patterns, listPatternChanges } from './patterns'
 import { type Preferences, defaultPreferences } from './preferences'
 
 const Shell = styled.div`
@@ -77,12 +79,14 @@ export default function App() {
   const [card, setCard] = useState<Card>()
   const [selected, setSelected] = useState<Project>()
   const [pool, setPool] = useState<Pool>()
+  const [patterns, setPatterns] = useState<Patterns | null>(null)
   const [references, setReferences] = useState<ReferenceIndex>()
   const [editable, setEditable] = useState(false)
   const [saving, setSaving] = useState(false)
   const [history, setHistory] = useState<Edits[]>([noEdits])
   const [step, setStep] = useState(0)
   const [preferences, setPreferences] = useState(defaultPreferences)
+  const mode = preferences.editingMode
   const [backup, setBackup] = useState('')
   const [dialog, setDialog] = useState<'review' | 'saved'>()
   const [leaving, setLeaving] = useState<Leaving>()
@@ -90,6 +94,10 @@ export default function App() {
   const restored = useRef(false)
   const edits = history[step]
   const changes = pool ? listChanges(pool, edits) : []
+  const patternChanges = patterns
+    ? listPatternChanges(patterns, edits.patterns)
+    : []
+  const changeCount = changes.length + patternChanges.length
   const busy = Boolean(status)
 
   const receive = useEffectEvent<Parameters<typeof connect>[0]>((message) => {
@@ -101,9 +109,9 @@ export default function App() {
         setPreferences(message.preferences)
         break
       case 'close':
-        if (!saving) {
-          confirmLeaving('quit', quit)
-        }
+        applyDraft(() => {
+          onRequestQuit()
+        })
         break
       case 'samples': {
         const action = afterSave.current
@@ -111,6 +119,7 @@ export default function App() {
         setStatus('')
         setSaving(false)
         setPool(message.pool)
+        setPatterns(message.patterns)
         setEditable(message.editable)
         resetHistory()
         action?.()
@@ -163,6 +172,14 @@ export default function App() {
     }
   })
 
+  const onRequestQuit = useEffectEvent(() => {
+    if (!saving) {
+      confirmLeaving('quit', quit)
+    }
+  })
+
+  const onRequestSave = useEffectEvent(onSave)
+
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
     const isPlainCommand = event.metaKey && !event.altKey && !event.ctrlKey
 
@@ -177,7 +194,9 @@ export default function App() {
 
     if (key === 's' && !event.shiftKey) {
       event.preventDefault()
-      onSave()
+      applyDraft(() => {
+        onRequestSave()
+      })
     }
 
     if (key === 'z' && !isTyping) {
@@ -224,7 +243,7 @@ export default function App() {
 
   // Unsaved edits belong to the open project, so leaving it asks first.
   function confirmLeaving(destination: string, action: () => void) {
-    if (!changes.length) {
+    if (!changeCount) {
       action()
     } else if (!leaving) {
       setDialog(undefined)
@@ -250,7 +269,7 @@ export default function App() {
   }
 
   function onSave() {
-    if (busy || !editable || !pool || !changes.length) {
+    if (busy || !editable || !pool || !changeCount) {
       return
     }
 
@@ -293,14 +312,20 @@ export default function App() {
         <TopBar
           card={card}
           project={selected}
+          mode={mode}
           views={views}
           status={status}
           editable={pool && editable}
           busy={busy}
-          changeCount={changes.length}
+          changeCount={changeCount}
           canUndo={!busy && step > 0}
           canRedo={!busy && step + 1 < history.length}
           saved={Boolean(backup)}
+          onChangeMode={(editingMode) => {
+            onChangePreferences({
+              editingMode,
+            })
+          }}
           onOpenProject={onSwitchProject}
           onOpenFolder={() => {
             confirmLeaving('open another folder', onOpenFolder)
@@ -340,7 +365,26 @@ export default function App() {
       )}
       {selected ? (
         <Editor>
-          {pool ? (
+          {pool && mode === 'patterns' ? (
+            <>
+              {renderTopBar()}
+              {patterns ? (
+                <PatternEditor
+                  key={selected.path}
+                  patterns={patterns}
+                  pool={pool}
+                  edits={edits}
+                  editable={editable}
+                  busy={busy}
+                  onEdit={onEdit}
+                />
+              ) : (
+                <Message>
+                  Patterns can’t be read in this project’s format.
+                </Message>
+              )}
+            </>
+          ) : pool ? (
             <SamplePool
               key={selected.path}
               project={selected.path}
@@ -375,9 +419,8 @@ export default function App() {
         <ReviewDialog
           project={selected.name}
           changes={changes}
-          onRevert={(change) => {
-            onEdit(change.revert)
-          }}
+          patternChanges={patternChanges}
+          onRevert={onEdit}
           onSave={onSave}
           onClose={() => {
             setDialog(undefined)
@@ -448,13 +491,25 @@ export default function App() {
           }
         >
           <p>
-            {changes.length === 1
+            {changeCount === 1
               ? '1 change isn’t'
-              : `${changes.length} changes aren’t`}{' '}
+              : `${changeCount} changes aren’t`}{' '}
             saved yet. You’re about to {leaving.destination}.
           </p>
         </Dialog>
       )}
     </Shell>
   )
+}
+
+// A text field applies its draft when it loses focus. Wait for that change to
+// render before acting on the edits.
+function applyDraft(action: () => void) {
+  const field = document.activeElement
+
+  if (field instanceof HTMLElement && field.matches('[data-draft]')) {
+    field.blur()
+  }
+
+  setTimeout(action)
 }

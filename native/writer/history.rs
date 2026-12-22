@@ -13,7 +13,7 @@ use serde::Serialize;
 use crate::pool::Kind;
 use crate::usage::{self, Hit};
 
-use super::{ChangeSet, Result, label};
+use super::{ChangeSet, Result, label, patterns};
 
 pub(super) const FILE_NAME: &str = "project-manager-changes.jsonl";
 
@@ -28,6 +28,9 @@ struct Entry<'a> {
     /// Slots that traded places, with the patterns that followed them.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     moves: Vec<Move>,
+    /// Pattern and track edits, in the order they were applied.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    patterns: Vec<String>,
     /// Reasons the pattern lists may be incomplete.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     limitations: Vec<String>,
@@ -109,7 +112,7 @@ pub(super) fn entry(
     changes: &ChangeSet,
 ) -> Result<String> {
     let usage = usage::trace(baseline);
-    let patterns = |kind, id| {
+    let players = |kind, id| {
         group(usage.slots(kind).get(&id).cloned().unwrap_or_default())
     };
     let mut entries = Vec::new();
@@ -123,14 +126,14 @@ pub(super) fn entry(
                 id,
                 before: assignment.before.as_deref(),
                 after: assignment.after.as_deref(),
-                patterns: patterns(kind, id),
+                patterns: players(kind, id),
             }
         }));
         moves.extend(slots.moves.iter().map(|(&from, &to)| Move {
             kind,
             from: label(kind, from),
             to: label(kind, to),
-            patterns: patterns(kind, from),
+            patterns: players(kind, from),
         }));
     }
 
@@ -140,6 +143,7 @@ pub(super) fn entry(
         backup: backup.to_owned(),
         changes: entries,
         moves,
+        patterns: changes.patterns.iter().map(patterns::describe).collect(),
         limitations: usage.limitations.clone(),
     };
     Ok(serde_json::to_string(&entry)?)

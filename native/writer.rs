@@ -2,6 +2,7 @@
 //! ever points into the supplied card. Publishing is a separate Save step.
 
 mod history;
+mod patterns;
 mod publish;
 mod staging;
 
@@ -16,6 +17,7 @@ use rocksdb::{
     Options, WriteBatch, WriteOptions,
 };
 
+use crate::patterns::PatternEdit;
 use crate::pool::{Kind, Pool};
 use crate::usage::{self, Usage};
 use crate::{audio, pool, table};
@@ -24,12 +26,14 @@ use staging::Scratch;
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 type Records = BTreeMap<Vec<u8>, Vec<u8>>;
 
-/// Expected edits to the slots of a single saved project.
+/// Expected edits to the slots and patterns of a single saved project.
 /// Internal samples and mappings stay as they are.
 #[derive(Default)]
 pub struct ChangeSet {
     samples: SlotChanges,
     wavetables: SlotChanges,
+    /// Applied in order, after the slots.
+    patterns: Vec<PatternEdit>,
 }
 
 /// Edits to one pool of slots.
@@ -96,10 +100,18 @@ impl ChangeSet {
         Ok(())
     }
 
+    /// Plan an edit that sees the result of the pattern edits before it.
+    pub fn edit_pattern(&mut self, edit: PatternEdit) -> Result<()> {
+        patterns::check(&edit)?;
+        self.patterns.push(edit);
+        Ok(())
+    }
+
     fn is_empty(&self) -> bool {
-        self.pools().iter().all(|(_, slots)| {
-            slots.assignments.is_empty() && slots.moves.is_empty()
-        })
+        self.patterns.is_empty()
+            && self.pools().iter().all(|(_, slots)| {
+                slots.assignments.is_empty() && slots.moves.is_empty()
+            })
     }
 
     fn pools(&self) -> [(Kind, &SlotChanges); 2] {
@@ -116,7 +128,8 @@ impl ChangeSet {
         }
     }
 
-    /// Apply the plan to `records`, which still hold the saved project.
+    /// Apply the slot changes to `records`, which still hold the saved
+    /// project.
     fn apply(
         &self,
         root: &Path,
@@ -347,6 +360,11 @@ fn verify_stage(
     verify(path, &expected)?;
     let usage = usage::trace(&bytes);
     changes.apply(root, &mut expected, &usage)?;
+    // Slots and patterns are traced one after the other, so neither check
+    // has to account for the other's edits.
+    let arranged = usage::trace_records(&expected);
+    changes.verify_usage(&usage, &arranged)?;
+    patterns::apply(&changes.patterns, &mut expected)?;
     rewrite(path, &expected)?;
     staging::check_version(path)?;
     verify(path, &expected)?;
@@ -358,7 +376,11 @@ fn verify_stage(
         );
     }
 
-    changes.verify_usage(&usage, &usage::trace(&bytes))?;
+    patterns::verify_usage(
+        &changes.patterns,
+        &arranged,
+        &usage::trace(&bytes),
+    )?;
     changes.verify_paths(&pool)?;
 
     Ok(VerifiedProject {

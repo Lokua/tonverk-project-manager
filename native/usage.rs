@@ -4,12 +4,14 @@
 mod compact;
 mod remap;
 
+pub(crate) use compact::{push_number, rewrite_locks, split_sequence};
 pub(crate) use remap::remap;
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
+use crate::patterns::{self, Place};
 use crate::pool::Kind;
 use crate::table;
 
@@ -41,6 +43,20 @@ pub(crate) struct Hit {
     pub(crate) oscillator: Option<u8>,
 }
 
+impl Hit {
+    /// Find the pattern and track again from their labels.
+    pub(crate) fn place(&self) -> Option<Place> {
+        let label = self.pattern.get(..3)?;
+        let pattern =
+            (0..patterns::PATTERNS).find(|&id| patterns::label(id) == label)?;
+        let track = self.track.strip_prefix('T')?.parse::<u16>().ok()?;
+        Some(Place {
+            pattern,
+            track: track.checked_sub(1)?,
+        })
+    }
+}
+
 type Location = (u16, u16, Option<u32>);
 type Presets = BTreeMap<(u16, u16), BTreeMap<u16, f32>>;
 type Mappings = BTreeMap<u32, BTreeSet<(u32, u32)>>;
@@ -53,6 +69,21 @@ struct Records {
     locks: Vec<(u16, u16, u16, f32)>,
     pattern_names: BTreeMap<u16, String>,
     limitations: BTreeSet<String>,
+}
+
+/// Trace ProjectV19 records that aren't in a table yet.
+pub(crate) fn trace_records(rows: &BTreeMap<Vec<u8>, Vec<u8>>) -> Usage {
+    let mut records = Records::default();
+
+    for (key, value) in rows {
+        if let Some(key) = std::str::from_utf8(key)
+            .ok()
+            .and_then(|key| key.strip_prefix("/project/data/"))
+        {
+            records.read(key, value, true);
+        }
+    }
+    records.resolve(true)
 }
 
 /// Resolve sample IDs to their saved pattern, track and optional subtrack.
@@ -361,11 +392,12 @@ fn machine(params: &BTreeMap<u16, f32>) -> u32 {
         .unwrap_or(0)
 }
 
-fn machine_name(machine: u32) -> &'static str {
+pub(crate) fn machine_name(machine: u32) -> &'static str {
     match machine {
         0 => "Single Player",
         1 => "Multi Player",
         2 => "Subtracks",
+        3 => "MIDI",
         4 => "Grainer",
         5 => "Wavefinder",
         6 => "Waveswarmer",
@@ -474,9 +506,7 @@ fn track_for_node(node: u16) -> Option<u16> {
 }
 
 fn pattern_label(pattern: u16, name: Option<&String>) -> String {
-    let bank = char::from(b'A' + (pattern / 16) as u8);
-    let slot = pattern % 16 + 1;
-    let label = format!("{bank}{slot:02}");
+    let label = patterns::label(pattern);
     match name {
         Some(name) => format!("{label} {name}"),
         None => label,

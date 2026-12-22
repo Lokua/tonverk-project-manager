@@ -5,7 +5,8 @@ import PrimaryButton from './PrimaryButton'
 import Dialog from './Dialog'
 import { formatSlot } from './banks'
 import { fileName } from './cardFiles'
-import type { Change } from './edits'
+import type { Change, Edits } from './edits'
+import type { PatternChange } from './patterns'
 import { displayCardPath } from './usage'
 
 const Changes = styled.ul`
@@ -37,7 +38,9 @@ const Changes = styled.ul`
 type Props = {
   project: string
   changes: Change[]
-  onRevert: (change: Change) => void
+  // In the order they were made.
+  patternChanges: PatternChange[]
+  onRevert: (revert: (edits: Edits) => Edits) => void
   onSave: () => void
   onClose: () => void
 }
@@ -45,10 +48,13 @@ type Props = {
 export default function ReviewDialog({
   project,
   changes,
+  patternChanges,
   onRevert,
   onSave,
   onClose,
 }: Props) {
+  const hasChanges = changes.length > 0 || patternChanges.length > 0
+
   return (
     <Dialog
       title={`Unsaved changes to ${project}`}
@@ -58,17 +64,13 @@ export default function ReviewDialog({
           <Button type="button" onClick={onClose}>
             Close
           </Button>
-          <PrimaryButton
-            type="button"
-            disabled={!changes.length}
-            onClick={onSave}
-          >
+          <PrimaryButton type="button" disabled={!hasChanges} onClick={onSave}>
             Save
           </PrimaryButton>
         </>
       }
     >
-      {!changes.length && <p>Nothing left to save.</p>}
+      {!hasChanges && <p>Nothing left to save.</p>}
       <Changes>
         {changes.map((change) => (
           <li key={change.key}>
@@ -81,7 +83,33 @@ export default function ReviewDialog({
               type="button"
               aria-label={`Revert ${formatSlot(change.kind, change.slot)}`}
               onClick={() => {
-                onRevert(change)
+                onRevert(change.revert)
+              }}
+            >
+              Revert
+            </Button>
+          </li>
+        ))}
+        {patternChanges.map(({ key, slot, text, impact, revert }) => (
+          <li key={key}>
+            <b>{slot}</b>
+            <div>
+              <p>
+                <strong>{text}</strong>
+              </p>
+              <p>{impact}</p>
+            </div>
+            <Button
+              type="button"
+              aria-label={`Revert ${slot}`}
+              title={
+                revert ? undefined : 'Revert the later changes to it first'
+              }
+              disabled={!revert}
+              onClick={() => {
+                if (revert) {
+                  onRevert(revert)
+                }
               }}
             >
               Revert

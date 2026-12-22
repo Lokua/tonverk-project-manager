@@ -1,53 +1,13 @@
-import styled from '@emotion/styled'
 import { useEffect, useEffectEvent } from 'react'
 
 import Button from './Button'
 import Pane from './Pane'
+import PaneBody from './PaneBody'
+import Route from './Route'
 import { type AudioKind, type Pool, formatSlot } from './banks'
 import { fileName } from './cardFiles'
 import { describeExchange } from './edits'
 import { displayCardPath } from './usage'
-
-const Body = styled.div`
-  flex: 1;
-  min-height: 0;
-  padding: 0 12px 12px;
-  overflow: auto;
-
-  > p {
-    margin-bottom: 10px;
-    overflow-wrap: anywhere;
-  }
-
-  strong {
-    color: var(--strong-text);
-  }
-`
-
-const Route = styled.ul`
-  display: grid;
-  gap: 6px;
-  margin: 0 0 12px;
-  padding: 10px 0;
-  border-block: 1px solid var(--border-color);
-  list-style: none;
-
-  > li {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  b {
-    flex: none;
-    color: var(--strong-text);
-  }
-`
 
 type Props = {
   // The project with every edit so far applied.
@@ -122,7 +82,7 @@ export default function MovePanel({
           Cancel
         </Button>
       </header>
-      <Body>
+      <PaneBody>
         <p>
           {target === 0
             ? `${formatSlot(kind, 0)} always means Off. Choose another slot.`
@@ -146,7 +106,7 @@ export default function MovePanel({
             </p>
           </>
         )}
-      </Body>
+      </PaneBody>
     </Pane>
   )
 }

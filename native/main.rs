@@ -1,5 +1,6 @@
 mod audio;
 mod card;
+mod patterns;
 mod pool;
 mod preferences;
 mod references;
@@ -28,6 +29,7 @@ use tao::window::WindowBuilder;
 use wry::WebViewBuilder;
 
 use card::{Card, discover};
+use patterns::PatternEdit;
 use pool::Kind;
 use preferences::Preferences;
 
@@ -35,6 +37,7 @@ use preferences::Preferences;
 struct Edits {
     samples: SlotEdits,
     wavetables: SlotEdits,
+    patterns: Vec<PatternEdit>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -67,6 +70,8 @@ enum Message {
     },
     Samples {
         pool: pool::Pool,
+        /// Missing when the project's patterns can't be read.
+        patterns: Option<patterns::Overview>,
         index: usize,
         editable: bool,
         #[serde(skip)]
@@ -304,6 +309,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                     let _ = sender.send_event(match result {
                         Ok((pool, baseline, editable)) => Message::Samples {
                             pool,
+                            patterns: patterns::read(&baseline),
                             index,
                             baseline,
                             editable,
@@ -327,6 +333,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                         index,
                         baseline,
                         editable,
+                        ..
                     } => {
                         if let Some(card) = &active {
                             audio.set_pool(card.root(), &pool);
@@ -396,6 +403,9 @@ fn save_project(
             plan.move_references(kind, from, to)
                 .map_err(|error| error.to_string())?;
         }
+    }
+    for edit in edits.patterns {
+        plan.edit_pattern(edit).map_err(|error| error.to_string())?;
     }
     writer::save(card.root(), name, baseline, &plan)
         .map(|path| path.display().to_string())

@@ -51,9 +51,20 @@ const Bar = styled.header`
 
   /* Small windows keep every control and drop the counts. */
   @media (max-width: 760px) {
+    flex-wrap: wrap;
+
     > nav {
       margin-left: 2px;
       padding-left: 6px;
+    }
+
+    /* The views of a mode get their own row. */
+    > nav:nth-of-type(2) {
+      order: 1;
+      width: 100%;
+      margin-left: 0;
+      padding-left: 0;
+      border-left: 0;
     }
 
     > nav button {
@@ -128,6 +139,7 @@ const Menu = styled.div`
 type Props = {
   card: Card
   project: Project
+  mode: 'patterns' | 'samples'
   views?: ReactNode
   status: string
   editable?: boolean
@@ -136,6 +148,7 @@ type Props = {
   canUndo: boolean
   canRedo: boolean
   saved: boolean
+  onChangeMode: (mode: Props['mode']) => void
   onOpenProject: (project: Project, index: number) => void
   onOpenFolder: () => void
   onReview: () => void
@@ -148,6 +161,7 @@ type Props = {
 export default function TopBar({
   card,
   project,
+  mode,
   views,
   status,
   editable,
@@ -156,6 +170,7 @@ export default function TopBar({
   canUndo,
   canRedo,
   saved,
+  onChangeMode,
   onOpenProject,
   onOpenFolder,
   onReview,
@@ -175,6 +190,26 @@ export default function TopBar({
         onOpenProject={onOpenProject}
         onOpenFolder={onOpenFolder}
       />
+      <nav aria-label="Editing mode">
+        <Button
+          type="button"
+          aria-pressed={mode === 'patterns'}
+          onClick={() => {
+            onChangeMode('patterns')
+          }}
+        >
+          Patterns
+        </Button>
+        <Button
+          type="button"
+          aria-pressed={mode === 'samples'}
+          onClick={() => {
+            onChangeMode('samples')
+          }}
+        >
+          Samples
+        </Button>
+      </nav>
       {views}
       <small role="status">{status}</small>
       {editable === false && <small>Read-only</small>}

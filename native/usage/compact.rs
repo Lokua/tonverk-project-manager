@@ -1,8 +1,16 @@
 //! Compact postcard values used by ProjectV19.
 
+use std::ops::Range;
+
 use crate::table;
 
 pub(super) fn sequence_id(input: &[u8]) -> Option<u16> {
+    Some(split_sequence(input)?.1)
+}
+
+/// Split a pattern's track record into everything before its sequence ID,
+/// and the ID.
+pub(crate) fn split_sequence(input: &[u8]) -> Option<(&[u8], u16)> {
     if input.first() != Some(&2) {
         return None;
     }
@@ -16,7 +24,16 @@ pub(super) fn sequence_id(input: &[u8]) -> Option<u16> {
 
     let mut last = &input[start..];
     let sequence = number(&mut last)?.try_into().ok()?;
-    (start > 0 && last.is_empty()).then_some(sequence)
+    (start > 0 && last.is_empty()).then_some((&input[..start], sequence))
+}
+
+/// Append a number in the variable-length form these values use.
+pub(crate) fn push_number(output: &mut Vec<u8>, mut number: u32) {
+    while number >= 128 {
+        output.push((number as u8 & 0x7f) | 0x80);
+        number >>= 7;
+    }
+    output.push(number as u8);
 }
 
 pub(super) fn mapping(mut input: &[u8]) -> Option<Vec<(u32, u32)>> {
@@ -74,7 +91,50 @@ pub(super) struct Lock {
     pub(super) offset: usize,
 }
 
+/// Parameter locks that share a node.
+struct Group {
+    node: u16,
+    /// Bytes of the node number in the record.
+    bytes: Range<usize>,
+    locks: Vec<Lock>,
+}
+
 pub(super) fn locks(record: &[u8]) -> Option<Vec<Lock>> {
+    let groups = lock_groups(record)?;
+    Some(groups.into_iter().flat_map(|group| group.locks).collect())
+}
+
+/// Give every lock a new node and value. Locks on one node must stay
+/// together. Return `None` if the record can't be read or `change` refuses.
+pub(crate) fn rewrite_locks(
+    record: &[u8],
+    change: impl Fn(u16, u16, f32) -> Option<(u16, f32)>,
+) -> Option<Vec<u8>> {
+    let mut output = Vec::with_capacity(record.len());
+    let mut copied = 0;
+
+    for group in lock_groups(record)? {
+        let changes = group
+            .locks
+            .iter()
+            .map(|lock| change(group.node, lock.param, lock.value))
+            .collect::<Option<Vec<_>>>()?;
+        let node = changes.first().map_or(group.node, |(node, _)| *node);
+        output.extend_from_slice(&record[copied..group.bytes.start]);
+        push_number(&mut output, node.into());
+        copied = group.bytes.end;
+
+        for (lock, (_, value)) in group.locks.iter().zip(changes) {
+            output.extend_from_slice(&record[copied..lock.offset]);
+            output.extend_from_slice(&value.to_le_bytes());
+            copied = lock.offset + 4;
+        }
+    }
+    output.extend_from_slice(&record[copied..]);
+    Some(output)
+}
+
+fn lock_groups(record: &[u8]) -> Option<Vec<Group>> {
     let mut input = record;
 
     if number(&mut input)? != 2 {
@@ -98,17 +158,22 @@ pub(super) fn locks(record: &[u8]) -> Option<Vec<Lock>> {
 
     let mut result = Vec::new();
     for _ in 0..number(&mut input)? {
+        let start = record.len() - input.len();
         let node = number(&mut input)?.try_into().ok()?;
+        let bytes = start..record.len() - input.len();
+        let mut locks = Vec::new();
+
         for _ in 0..number(&mut input)? {
             let param = number(&mut input)?.try_into().ok()?;
             let value = constant_lock(&mut input)?;
-            result.push(Lock {
+            locks.push(Lock {
                 node,
                 param,
                 value,
                 offset: record.len() - input.len() - 4,
             });
         }
+        result.push(Group { node, bytes, locks });
     }
 
     input.is_empty().then_some(result)

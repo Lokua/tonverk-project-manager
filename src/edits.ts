@@ -2,6 +2,7 @@ import { type AudioKind, type Pool, type Samples, formatSlot } from './banks'
 import type { ProjectEdits, SlotEdits } from './bridge'
 import { cardPath, displayCardPath, fileAssignments, groupHits } from './usage'
 import { fileName } from './cardFiles'
+import type { PatternEdit } from './patterns'
 
 /*
   Unsaved edits, described by where each saved slot's contents are now. `at`
@@ -15,7 +16,10 @@ type Layout = {
 }
 
 // Samples and wavetables have separate slots.
-export type Edits = Record<AudioKind, Layout>
+export type Edits = Record<AudioKind, Layout> & {
+  // Applied in order, after the slots.
+  patterns: PatternEdit[]
+}
 
 export type Change = {
   key: string
@@ -46,6 +50,7 @@ const saved: Layout = {
 export const noEdits: Edits = {
   sample: saved,
   wavetable: saved,
+  patterns: [],
 }
 
 export function originOf(edits: Edits, kind: AudioKind, slot: number) {
@@ -260,6 +265,7 @@ export function toProjectEdits(pool: Pool, edits: Edits): ProjectEdits {
   return {
     samples: toSlotEdits(pool, edits, 'sample'),
     wavetables: toSlotEdits(pool, edits, 'wavetable'),
+    patterns: edits.patterns,
   }
 }
 
@@ -279,7 +285,7 @@ function toSlotEdits(pool: Pool, edits: Edits, kind: AudioKind): SlotEdits {
   }
 }
 
-// List everything that differs from the saved project, one entry per edit.
+// List every slot that differs from the saved project, one entry per edit.
 export function listChanges(pool: Pool, edits: Edits): Change[] {
   return [
     ...listSlotChanges(pool, edits, 'sample'),

@@ -4,6 +4,8 @@ use rocksdb::BlockBasedOptions;
 
 use super::*;
 
+mod patterns;
+
 const SLOT: &[u8] = b"/project/data/samples/0000000550";
 
 #[test]

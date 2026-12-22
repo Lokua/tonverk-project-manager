@@ -1,10 +1,37 @@
 # Tonverk Project Manager
 
-![The sample pool, with the patterns and tracks that use the selected sample](docs/screenshots/screen.png)
+![Pattern mode, with a bank of patterns, their tracks, and the selected pattern's details](docs/screenshots/patterns.png)
+
+![Sample mode, with the sample pool and the patterns and tracks that use the selected sample](docs/screenshots/samples.png)
 
 This project targets **Tonverk OS 1.5.2**. Other firmware versions may work,
 but compatibility is not guaranteed. Project database writes require
 **RocksDB 10.4.2**, the version used by Tonverk OS 1.5.2.
+
+## Features
+
+**Patterns**
+
+- See every pattern in a bank, with its tempo and which tracks have trigs.
+- Move, swap, copy and clear patterns across banks. Songs follow moved patterns.
+- Rename patterns and set their BPM.
+- Swap audio tracks within a pattern, or move them to another pattern.
+- Clear a whole pattern or track, only its sequence, or only its sounds.
+- See the samples and wavetables each track uses.
+
+**Samples and wavetables**
+
+- Browse the sample pool, internal samples and wavetables.
+- See which patterns and tracks use a file, including in other projects.
+- Find used, unused, missing and empty slots.
+- Add, replace, move, swap and clear slots. Tracks follow moved files.
+- Preview samples and wavetables.
+
+**Saving**
+
+- Undo, redo and review every change before saving.
+- Each save is verified and backs up the project first.
+- Audio files on the card are never changed.
 
 ## Disclaimer
 
@@ -20,6 +47,23 @@ on Tonverk for the changes to take effect**.
 Load a different project, then load the edited project again. If prompted,
 decline to save the active copy over the edited project. Save any unsaved
 work under a different name first.
+
+## Caveats
+
+Some of the project format is still unconfirmed.
+
+Check these on Tonverk after moving a track within a pattern:
+
+- **Mix compressor sidechain.** The app doesn't know where Tonverk saves the
+  sidechain source for a compressor on the Mix track. If it was set to a track
+  you moved, set it again.
+- **Second insert on a bus.** A compressor's sidechain source follows a moved
+  track. This is confirmed for a bus's first insert and inferred for its second.
+- **External inputs.** An input routed to a track keeps its track number and
+  doesn't follow the sound.
+
+Tonverk's limits for pattern names and tempo aren't documented. The app allows
+names of up to 16 plain characters, and 30 to 300 BPM in steps of 0.1.
 
 ## Running the App
 

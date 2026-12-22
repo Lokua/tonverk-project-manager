@@ -51,6 +51,42 @@ from it. Slot 0 always means Off in both pools and can't be edited.
 Clear and Move are unavailable while a project has usage `limitations`, since a
 reference the app can't read could go silent or play the wrong sample.
 
+## Pattern Edits
+
+Pattern P owns kit P and sequences P × 16 to P × 16 + 15. Sample mappings are
+shared between patterns, so copies share them too. An empty slot has a bare kit
+and no pattern record.
+
+Pattern edits are an ordered list, because each one sees the result of those
+before it. `src/patterns.ts` applies the list to a summary of the project for
+display. Save sends the same list, and `native/writer/patterns.rs` applies it to
+the project's records after any slot edits.
+
+- **Move** trades two patterns. Song rows and the project's open pattern follow.
+- **Copy** replaces the destination. Song rows stay where they are.
+- **Clear** removes a whole pattern or track, only its trigs and locks, or only
+  its sound. If the open pattern is cleared, the project opens on the first
+  remaining one.
+- **Move track** trades two audio tracks in one pattern. In another pattern it
+  replaces the track there and leaves the old place empty. The other pattern
+  can't be empty.
+- **Rename** and **Set BPM** change those two fields and nothing else. Songs keep
+  their own tempo.
+
+Kit nodes, parameter locks, modulation destinations, bus sidechain sources and
+song mutes all store a track number, so a track move rewrites them. Tonverk
+ignores a modulation destination on another track. A move clears one that would
+otherwise start working. The [README](../README.md#caveats) lists what is still
+unconfirmed.
+
+After staging, the writer replays the edits on the samples and wavetables each
+track played before, and compares that with a new trace of the saved result.
+Clearing only a sequence or a sound is checked record by record but not in this
+trace.
+
+Usage in the sample view comes from the last save, so it doesn't show pattern
+edits until then.
+
 ## Choosing Files
 
 The browser for adding and replacing files lists every WAV in the open card
@@ -78,7 +114,7 @@ Files are decoded at their own sample rate, since resampling would change the
 wave count. The packaged UI isn't a secure context, so audio worklets are
 unavailable. `src/preview/oscillator.ts` uses looping buffers instead.
 
-Player settings are kept in `preferences.json` in the app's Application Support
+Player settings and the editing mode are kept in `preferences.json` in the app's Application Support
 folder, never on the card.
 
 ## Native Writer
@@ -110,7 +146,8 @@ Every save also adds one line to `project-manager-changes.jsonl` in the project
 folder. Each JSON line records the time in UTC, the backup folder, and each
 changed slot with its old file, new file, and the patterns and tracks that
 played it. An empty slot is `null`, and `kind` says which pool a slot is in.
-`moves` lists slots that traded places. The file is written in the stage after
+`moves` lists slots that traded places and `patterns` lists pattern edits in
+order. The file is written in the stage after
 verification, so it reaches the project only if the save succeeds. It is for
 people and tests to read. The app never reads entries back. The tracks come from
 the project as it was before the save, and `limitations` lists anything that
@@ -120,7 +157,8 @@ To repeat the read-only source experiment, point `TONVERK_CARD` at the 2026.12b
 backup containing 26L and 26Lb. The test rewrites each project, then separately
 points E38 at E39's existing file in a temporary database. It also swaps, moves,
 clears and adds slots, and checks that undoing those edits restores every
-record.
+record. The pattern tests do the same for patterns and tracks, and also need the
+TEST project.
 
 ```sh
 TONVERK_CARD="/path/to/2026.12b" cargo test writer::tests::verify_backup -- --ignored --nocapture

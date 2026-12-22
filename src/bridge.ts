@@ -1,4 +1,5 @@
 import type { AudioKind, Pool } from './banks'
+import type { PatternEdit, Patterns } from './patterns'
 import type { Preferences } from './preferences'
 
 export type Project = {
@@ -28,6 +29,7 @@ export type ReferenceIndex = {
 export type ProjectEdits = {
   samples: SlotEdits
   wavetables: SlotEdits
+  patterns: PatternEdit[]
 }
 
 export type SlotEdits = {
@@ -44,7 +46,13 @@ type HostMessage =
   | { type: 'preferences'; preferences: Preferences }
   | { type: 'references'; index: ReferenceIndex }
   | { type: 'ready' }
-  | { type: 'samples'; pool: Pool; editable: boolean }
+  | {
+      type: 'samples'
+      pool: Pool
+      // Null when the project's patterns can't be read.
+      patterns: Patterns | null
+      editable: boolean
+    }
   | { type: 'cancelled' }
   | { type: 'failed'; message: string }
   | { type: 'loaded'; card: Card; project: number | null; missing: boolean }

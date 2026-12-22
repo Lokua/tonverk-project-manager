@@ -8,11 +8,13 @@ import {
   useState,
 } from 'react'
 
+import BankButton from './BankButton'
 import Button from './Button'
 import Details from './Details'
 import Player from './Player'
 import MovePanel from './MovePanel'
 import ReplacePanel from './ReplacePanel'
+import Work from './Work'
 import {
   type AudioKind,
   type Pool,
@@ -70,14 +72,6 @@ type Browser = {
   hear: 'current' | 'new'
 }
 
-const Work = styled.div`
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  grid-template-columns: minmax(0, 1fr) clamp(236px, 38%, 420px);
-  grid-template-rows: minmax(0, 1fr);
-`
-
 const Slots = styled.section`
   display: flex;
   flex-direction: column;
@@ -113,29 +107,6 @@ const Slots = styled.section`
     nav[aria-label='Usage filters'] span {
       display: none;
     }
-  }
-`
-
-const BankButton = styled(Button)`
-  display: grid;
-  flex: 1;
-  align-content: center;
-  gap: 3px;
-  height: 36px;
-  padding: 0;
-  font-size: 13px;
-
-  span {
-    font-size: 10px;
-  }
-
-  &[aria-pressed='true'] b {
-    color: var(--accent);
-  }
-
-  &[data-vacant='true'] b {
-    font-weight: normal;
-    color: var(--quiet-text);
   }
 `
 
