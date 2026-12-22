@@ -65,7 +65,7 @@ const Note = styled.label`
 const Display = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  gap: 6px;
+  gap: 12px;
   min-height: 0;
 `
 

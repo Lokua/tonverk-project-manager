@@ -939,7 +939,7 @@
 
   &:has(> .is-cycle) {
     grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-    gap: 6px;
+    gap: 12px;
   }
 }
 
