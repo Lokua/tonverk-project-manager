@@ -1,10 +1,8 @@
 import type { AudioKind, Hit, Pool } from './banks'
 
-export function groupUsage(
-  pool: Pool,
-  selected: number,
-  kind: AudioKind = 'sample',
-) {
+// Resolve the selected project's pool by full card path. A Subtracks hit
+// can name an internal ID even when the visible bank slot has no direct hits.
+export function fileAssignments(pool: Pool, kind: AudioKind) {
   const wave = kind === 'wavetable'
   const usage = wave ? pool.usage.wavetables : pool.usage.bySlot
   const files = wave
@@ -13,18 +11,44 @@ export function groupUsage(
         ...pool.slots,
         ...pool.internal,
       }
-  const path = files[selected]
+  const byPath = new Map<string, number[]>()
+
+  for (const [key, name] of Object.entries(files)) {
+    const path = cardPath(name)
+    const ids = byPath.get(path) ?? []
+    ids.push(Number(key))
+    byPath.set(path, ids)
+  }
+
+  return (id: number) => {
+    const path = files[id]
+    const ids = path ? (byPath.get(cardPath(path)) ?? [id]) : [id]
+    const hits = ids.filter((other) => usage[other]?.length)
+
+    return {
+      path,
+      ids,
+      hits,
+      direct: hits.includes(id),
+    }
+  }
+}
+
+export function groupUsage(
+  pool: Pool,
+  selected: number,
+  kind: AudioKind = 'sample',
+) {
+  const { hits } = fileAssignments(pool, kind)(selected)
+  const usage = kind === 'wavetable' ? pool.usage.wavetables : pool.usage.bySlot
+
+  return groupHits(usage, hits)
+}
+
+export function groupHits(usage: Record<number, Hit[]>, assignments: number[]) {
   const patterns = new Map<string, Map<string, Set<number>>>()
 
-  const entries = path ? Object.entries(files) : [[String(selected), '']]
-
-  for (const [key, candidate] of entries) {
-    if (path && cardPath(candidate) !== cardPath(path)) {
-      continue
-    }
-
-    const id = Number(key)
-
+  for (const id of assignments) {
     for (const hit of usage[id] ?? []) {
       const tracks = patterns.get(hit.pattern) ?? new Map<string, Set<number>>()
       const track = trackLabel(hit)
@@ -42,8 +66,14 @@ export function groupUsage(
   )
 }
 
-function cardPath(path: string) {
+export function cardPath(path: string) {
   return path.replace(/^\/mnt\/sdcard\//, '')
+}
+
+export function displayCardPath(path: string) {
+  const relative = cardPath(path)
+
+  return relative.startsWith('/') ? relative : `/${relative}`
 }
 
 function trackLabel({ track, machine, subtrack, oscillator }: Hit) {

@@ -1,0 +1,107 @@
+use std::fs;
+use std::os::unix::fs::DirBuilderExt;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use super::Result;
+
+pub(super) struct Scratch(pub(super) PathBuf);
+
+impl Scratch {
+    pub(super) fn new_in(parent: &Path) -> Result<Self> {
+        let stamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let name = format!("tonverk-stage-{}-{stamp}", std::process::id());
+        let path = parent.join(format!(".{name}"));
+        fs::DirBuilder::new().mode(0o700).create(&path)?;
+        Ok(Self(path))
+    }
+
+    pub(super) fn snapshot(
+        root: &Path,
+        project: &str,
+        parent: &Path,
+    ) -> Result<Self> {
+        let source = project_path(root, project)?;
+        Self::copy_database(&source, parent)
+    }
+
+    pub(super) fn copy_database(source: &Path, parent: &Path) -> Result<Self> {
+        let scratch = Self::new_in(parent)?;
+        for entry in fs::read_dir(source)? {
+            let entry = entry?;
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else { continue };
+
+            if !database_file(name) {
+                continue;
+            }
+
+            if !entry.file_type()?.is_file() {
+                return Err("Expected a regular database file.".into());
+            }
+
+            fs::copy(entry.path(), scratch.0.join(name))?;
+        }
+        check_version(&scratch.0)?;
+        Ok(scratch)
+    }
+}
+
+pub(super) fn project_path(root: &Path, project: &str) -> Result<PathBuf> {
+    if Path::new(project).file_name() != Some(project.as_ref())
+        || project.starts_with('.')
+    {
+        return Err("Expected a saved project name.".into());
+    }
+
+    let source = root.join("User/Projects").join(project);
+    if source.canonicalize()? != source {
+        return Err("Cannot edit a linked project.".into());
+    }
+
+    Ok(source)
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        if !self.0.as_os_str().is_empty()
+            && let Err(error) = fs::remove_dir_all(&self.0)
+        {
+            eprintln!("Could not discard stage {}: {error}", self.0.display());
+        }
+    }
+}
+
+pub(super) fn check_version(path: &Path) -> Result<()> {
+    let mut latest = None;
+    for entry in fs::read_dir(path)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        if let Some(number) = name.to_string_lossy().strip_prefix("OPTIONS-") {
+            let number = number.parse::<u64>()?;
+            latest = latest.max(Some((number, entry.path())));
+        }
+    }
+    let (_, options) = latest.ok_or("Missing project options.")?;
+    let contents = fs::read_to_string(options)?;
+    let mut versions = contents
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("rocksdb_version="));
+
+    if versions.next() != Some("10.4.2") || versions.next().is_some() {
+        return Err("Expected RocksDB 10.4.2.".into());
+    }
+    Ok(())
+}
+
+fn database_file(name: &str) -> bool {
+    let number = name
+        .strip_prefix("MANIFEST-")
+        .or_else(|| name.strip_prefix("OPTIONS-"))
+        .or_else(|| name.strip_suffix(".log"))
+        .or_else(|| name.strip_suffix(".sst"));
+    matches!(name, "CURRENT" | "IDENTITY")
+        || number.is_some_and(|digits| {
+            !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+        })
+}

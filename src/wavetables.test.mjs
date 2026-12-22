@@ -31,10 +31,12 @@ test('slot filters retain empty rows in All and distinguish duplicate files', ()
   const rows = wavetableRows(pool)
 
   expect(rows.All).toHaveLength(128)
-  expect(rows.Used).toEqual([2])
-  expect(rows.Unused).toEqual([1, 85])
+  expect(rows.Used).toEqual([1, 2])
+  expect(rows.Unused).toEqual([85])
   expect(rows.Missing).toEqual([85])
-  expect(rows.status[1]).toContain('File used elsewhere')
+  expect(rows.status[1]).toBe('Used indirectly')
+  expect(rows.indicator[1]).toBe('indirect')
+  expect(rows.indicator[2]).toBe('used')
 })
 
 test('wavetable details include only assignments in the wavetable pool', () => {

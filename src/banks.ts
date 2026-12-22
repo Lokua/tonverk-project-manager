@@ -14,6 +14,7 @@ export type Pool = {
   slots: Samples
   internal: Samples
   wavetables: Samples
+  missingSamples: number[]
   missingWavetables: number[]
   usage: {
     bySlot: Record<number, Hit[]>

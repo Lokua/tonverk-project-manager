@@ -1,6 +1,11 @@
 import styled from '@emotion/styled'
 
 const Button = styled.button`
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   height: 22px;
   margin: 1px;
   padding: 0 10px;
@@ -8,6 +13,8 @@ const Button = styled.button`
   background: var(--button-bg);
   color: var(--text-color);
   font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
 
   &:focus {
     outline: none;

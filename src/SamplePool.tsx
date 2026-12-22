@@ -7,13 +7,22 @@ import {
   useState,
 } from 'react'
 
+import Button from './Button'
+import type { ReferenceIndex, Replacement } from './bridge'
 import Details from './Details'
 import Preview from './Preview'
-import { type WaveFilter, waveFilters, wavetableRows } from './wavetables'
+import { displayCardPath } from './usage'
+import { wavetableRows } from './wavetables'
+import { type Filter, filters, poolRows } from './poolRows'
 import { type Pool, getBanks, slotNumber } from './banks'
 
 type Props = {
+  project: string
+  references?: ReferenceIndex
   pool: Pool
+  changes: Replacement[]
+  editingBusy: boolean
+  onReplace?: (id: number) => void
 }
 
 const Panel = styled.section`
@@ -75,7 +84,6 @@ const Scroll = styled.div`
   min-height: 0;
   overflow: auto;
   scroll-padding-top: 26px;
-  container-type: inline-size;
   background: var(--bg-canvas);
   border: 1px solid var(--border-canvas);
 
@@ -84,38 +92,45 @@ const Scroll = styled.div`
     font-size: 11px;
     text-align: left;
     border-spacing: 0;
-    table-layout: fixed;
   }
 
   th,
   td {
     padding: 5px 8px;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
     border-bottom: 1px solid var(--border-color);
 
     &:first-child {
-      width: 64px;
+      min-width: 64px;
     }
 
-    &:nth-child(2) {
-      width: 42%;
-    }
-  }
-
-  @container (max-width: 385px) {
-    table:not([data-wave='true']) tr > :last-child {
-      display: none;
-    }
-
-    table:not([data-wave='true']) tr > :nth-child(2) {
-      width: auto;
+    /* Keep earlier columns at their content width and fill the row on the right. */
+    &:last-child {
+      width: 100%;
     }
   }
 
-  td[data-missing='true'] {
-    color: var(--warning);
+  td[data-usage]::before {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    vertical-align: 1px;
+    content: '';
+    background: var(--usage-unused);
+    border-radius: 50%;
+  }
+
+  td[data-usage='used']::before {
+    background: var(--usage-used);
+  }
+
+  td[data-usage='indirect']::before {
+    background: var(--usage-indirect);
+  }
+
+  td[data-usage='missing']::before {
+    background: var(--usage-missing);
   }
 
   thead th {
@@ -154,9 +169,16 @@ const Scroll = styled.div`
   }
 `
 
-export default function SamplePool({ pool }: Props) {
+export default function SamplePool({
+  pool,
+  references,
+  project,
+  changes,
+  onReplace,
+  editingBusy,
+}: Props) {
   const [view, setView] = useState<'banks' | 'internal' | 'waves'>('banks')
-  const [filter, setFilter] = useState<WaveFilter>('All')
+  const [filter, setFilter] = useState<Filter>('All')
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<number>()
   const activeRow = useRef<HTMLTableRowElement>(null)
@@ -167,8 +189,10 @@ export default function SamplePool({ pool }: Props) {
   const kind = wave ? 'wavetable' : 'sample'
   const samples = wave ? pool.wavetables : internal ? pool.internal : pool.slots
   const internalIds = Object.keys(pool.internal).map(Number)
-  const rows = wavetableRows(pool)
-  const ids = wave ? rows[filter] : internal ? internalIds : bank.ids
+  const rows = wave
+    ? wavetableRows(pool)
+    : poolRows(pool, kind, internal ? internalIds : bank.ids)
+  const ids = rows[filter]
   const label = wave
     ? 'Wavetables'
     : internal
@@ -176,6 +200,8 @@ export default function SamplePool({ pool }: Props) {
       : `Bank ${bank.name}`
 
   const path = selected === undefined ? undefined : samples[selected]
+
+  const replacement = changes.find((change) => change.id === selected)
 
   const onArrow = useEffectEvent((event: KeyboardEvent) => {
     const down = event.key === 'ArrowDown'
@@ -187,6 +213,7 @@ export default function SamplePool({ pool }: Props) {
     if (
       (!down && event.key !== 'ArrowUp') ||
       !ids.length ||
+      document.querySelector('dialog[open]') ||
       editable ||
       event.defaultPrevented ||
       event.isComposing ||
@@ -229,8 +256,13 @@ export default function SamplePool({ pool }: Props) {
     [selected],
   )
 
-  function onClickRow(id: number) {
-    if (window.getSelection()?.isCollapsed !== false) {
+  function onClickRow(id: number, row: HTMLTableRowElement) {
+    const selection = window.getSelection()
+    const selectingRowText =
+      selection?.isCollapsed === false &&
+      Boolean(selection.anchorNode && row.contains(selection.anchorNode))
+
+    if (!selectingRowText) {
       setSelected(id)
     }
   }
@@ -245,13 +277,36 @@ export default function SamplePool({ pool }: Props) {
   function onClickView(next: typeof view) {
     if (next !== view) {
       setSelected(undefined)
+      setFilter('All')
       setView(next)
     }
   }
 
   return (
     <Panel>
-      <Preview kind={kind} slot={path ? selected : undefined} path={path} />
+      <Preview
+        kind={kind}
+        slot={path ? selected : undefined}
+        path={path}
+        pending={Boolean(replacement) && !wave && !internal}
+        action={
+          onReplace &&
+          !wave &&
+          !internal && (
+            <Button
+              aria-label="Replace sample"
+              disabled={editingBusy || selected === undefined || !path}
+              onClick={() => {
+                if (selected !== undefined && path) {
+                  onReplace(selected)
+                }
+              }}
+            >
+              Replace…
+            </Button>
+          )
+        }
+      />
       <nav aria-label="Sample views">
         <button
           aria-pressed={view === 'banks'}
@@ -266,62 +321,63 @@ export default function SamplePool({ pool }: Props) {
           Wavetables ({Object.keys(pool.wavetables).length})
         </button>
       </nav>
-      {wave ? (
-        <nav aria-label="Wavetable filters">
-          {waveFilters.map((name) => (
-            <button
-              key={name}
-              aria-pressed={filter === name}
-              onClick={() => {
-                if (filter !== name) {
-                  setSelected(undefined)
-                  setFilter(name)
-                }
-              }}
-            >
-              {name === 'Unused' && pool.usage.limitations.length
-                ? 'Unconfirmed'
-                : name}{' '}
-              ({rows[name].length})
-            </button>
-          ))}
-        </nav>
-      ) : internal ? (
-        <p>
-          Internal sample IDs are separate from bank slots. Paths can repeat.
-        </p>
-      ) : (
-        <nav aria-label="Banks">
-          {banks.map(({ name, used, capacity }, position) => (
-            <button
-              key={name}
-              aria-label={`Bank ${name}, ${used} of ${capacity} occupied`}
-              aria-pressed={position === index}
-              onClick={() => onClickBank(position)}
-            >
-              <b>{name}</b>
-              <span>
-                {used}/{capacity}
-              </span>
-            </button>
-          ))}
-        </nav>
-      )}
+      {!wave &&
+        (internal ? (
+          <p>
+            Internal sample IDs are separate from bank slots. Paths can repeat.
+          </p>
+        ) : (
+          <nav aria-label="Banks">
+            {banks.map(({ name, used, capacity }, position) => (
+              <button
+                key={name}
+                aria-label={`Bank ${name}, ${used} of ${capacity} occupied`}
+                aria-pressed={position === index}
+                onClick={() => onClickBank(position)}
+              >
+                <b>{name}</b>
+                <span>
+                  {used}/{capacity}
+                </span>
+              </button>
+            ))}
+          </nav>
+        ))}
+      <nav aria-label={wave ? 'Wavetable filters' : 'Sample filters'}>
+        {filters.map((name) => (
+          <button
+            key={name}
+            aria-pressed={filter === name}
+            onClick={() => {
+              if (filter !== name) {
+                setSelected(undefined)
+                setFilter(name)
+              }
+            }}
+          >
+            {name === 'Unused' && pool.usage.limitations.length
+              ? 'Unconfirmed'
+              : name}{' '}
+            ({rows[name].length})
+          </button>
+        ))}
+      </nav>
       <Content>
         {ids.length ? (
-          <Scroll key={wave ? filter : label} role="region" aria-label={label}>
-            <table aria-label={label} data-wave={wave}>
+          <Scroll key={label + filter} role="region" aria-label={label}>
+            <table aria-label={label}>
               <thead>
                 <tr>
                   <th>{internal ? 'ID' : 'Slot'}</th>
                   <th>{wave ? 'Wavetable' : 'Sample'}</th>
-                  <th>{wave ? 'Slot usage' : 'Folder'}</th>
+                  <th title="Pattern usage in this project">Usage</th>
+                  {!wave && <th>Folder</th>}
                 </tr>
               </thead>
               <tbody>
                 {ids.map((id) => {
-                  const path = samples[id]
-                  const missing = wave && rows.Missing.includes(id)
+                  const path = samples[id] && displayCardPath(samples[id])
+                  const indicator = rows.indicator[id]
                   const split = path?.lastIndexOf('/') ?? -1
 
                   return (
@@ -331,7 +387,7 @@ export default function SamplePool({ pool }: Props) {
                       ref={selected === id ? activeRow : undefined}
                       aria-selected={selected === id}
                       title={path}
-                      onClick={() => onClickRow(id)}
+                      onClick={(event) => onClickRow(id, event.currentTarget)}
                     >
                       <th scope="row">{internal ? id : slotNumber(id)}</th>
                       <td>
@@ -341,13 +397,12 @@ export default function SamplePool({ pool }: Props) {
                             ? 'Off'
                             : 'Empty'}
                       </td>
-                      <td data-missing={missing}>
-                        {wave
-                          ? rows.status[id]
-                          : split < 0
-                            ? ''
-                            : path.slice(0, split)}
+                      <td data-usage={indicator} title={rows.status[id]}>
+                        {rows.status[id]}
                       </td>
+                      {!wave && (
+                        <td>{split < 0 ? '' : path.slice(0, split)}</td>
+                      )}
                     </tr>
                   )
                 })}
@@ -355,16 +410,18 @@ export default function SamplePool({ pool }: Props) {
             </table>
           </Scroll>
         ) : (
-          <p>
-            {wave
-              ? 'No matching wavetables.'
-              : 'No internal samples in this project.'}
-          </p>
+          <p>{wave ? 'No matching wavetables.' : 'No matching samples.'}</p>
         )}
-        {selected !== undefined &&
-          (path || (wave && pool.usage.wavetables[selected])) && (
-            <Details kind={kind} key={selected} pool={pool} id={selected} />
-          )}
+        {selected !== undefined && (path || rows.status[selected]) && (
+          <Details
+            project={project}
+            references={references}
+            kind={kind}
+            key={selected}
+            pool={pool}
+            id={selected}
+          />
+        )}
       </Content>
     </Panel>
   )

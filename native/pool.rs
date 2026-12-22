@@ -11,6 +11,7 @@ use crate::table;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Pool {
     pub(crate) wavetables: BTreeMap<u32, String>,
+    missing_samples: Vec<u32>,
     missing_wavetables: Vec<u32>,
     slots: BTreeMap<u32, String>,
     internal: BTreeMap<u32, String>,
@@ -67,7 +68,35 @@ impl Pool {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn read(directory: &Path, root: &Path) -> Result<Pool, String> {
+    Ok(read_with_table(directory, root)?.0)
+}
+
+pub(crate) fn read_with_table(
+    directory: &Path,
+    root: &Path,
+) -> Result<(Pool, Vec<u8>), String> {
+    let (mut pool, bytes) = read_assignments(directory)?;
+    let root = root.canonicalize().map_err(|error| error.to_string())?;
+    pool.missing_samples = pool
+        .samples()
+        .filter(|(_, name)| crate::audio::resolve(&root, name).is_err())
+        .map(|(id, _)| id)
+        .collect();
+    for (&id, name) in &pool.wavetables {
+        if crate::audio::resolve(&root, name).is_err() {
+            pool.missing_wavetables.push(id);
+        }
+    }
+    pool.usage = crate::usage::trace(&bytes);
+    Ok((pool, bytes))
+}
+
+/// Read file assignments without tracing patterns or opening audio files.
+pub(crate) fn read_assignments(
+    directory: &Path,
+) -> Result<(Pool, Vec<u8>), String> {
     let mut table_path = None;
     for entry in fs::read_dir(directory).map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;
@@ -119,14 +148,7 @@ pub(crate) fn read(directory: &Path, root: &Path) -> Result<Pool, String> {
         }
         Ok(())
     })?;
-    let root = root.canonicalize().map_err(|error| error.to_string())?;
-    for (&id, name) in &pool.wavetables {
-        if crate::audio::resolve(&root, name).is_err() {
-            pool.missing_wavetables.push(id);
-        }
-    }
-    pool.usage = crate::usage::trace(&bytes);
-    Ok(pool)
+    Ok((pool, bytes))
 }
 
 #[cfg(test)]

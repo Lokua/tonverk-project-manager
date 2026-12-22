@@ -1,15 +1,21 @@
 import styled from '@emotion/styled'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import SamplePool from './SamplePool'
-import type { Pool } from './banks'
+import { type Pool, slotLabel } from './banks'
+import { displayCardPath, groupHits } from './usage'
 import Button from './Button'
 import {
   type Card,
   type Project,
+  type ReferenceIndex,
+  type Replacement,
   chooseCard,
   connect,
   openProject,
+  pickReplacement,
+  quit,
+  saveReplacements,
 } from './bridge'
 
 const Shell = styled.main`
@@ -22,7 +28,8 @@ const Shell = styled.main`
   > footer {
     display: flex;
     align-items: center;
-    gap: 14px;
+    flex: none;
+    gap: 8px;
     padding: 10px 16px;
     background: var(--bg-controls);
   }
@@ -39,6 +46,7 @@ const Shell = styled.main`
   }
 
   > footer {
+    min-height: 45px;
     justify-content: space-between;
     font-size: 11px;
     border-top: 1px solid var(--border-color);
@@ -78,6 +86,7 @@ const Shell = styled.main`
 
 const Path = styled.span`
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -163,45 +172,238 @@ const Browser = styled.section`
   }
 `
 
+const ToolbarGroup = styled.div`
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+`
+
+const Status = styled.span`
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`
+
+const Dialog = styled.dialog`
+  width: min(580px, calc(100% - 32px));
+  max-height: 75%;
+  padding: 14px;
+  color: var(--text-color);
+  background: var(--bg-controls);
+  border: 1px solid var(--border-color);
+
+  &::backdrop {
+    background: rgb(0 0 0 / 35%);
+  }
+
+  > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  > ul {
+    padding-left: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  li + li {
+    margin-top: 6px;
+  }
+`
+
 export default function App() {
   const [status, setStatus] = useState('Checking saved selection…')
   const [pool, setPool] = useState<Pool>()
   const [error, setError] = useState('')
   const [card, setCard] = useState<Card>()
   const [selected, setSelected] = useState<Project>()
+  const [references, setReferences] = useState<ReferenceIndex>()
   const [collapsed, setCollapsed] = useState(false)
 
-  useEffect(function connectToHost() {
-    return connect((message) => {
-      setStatus('')
+  const [editable, setEditable] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [history, setHistory] = useState<Replacement[][]>([[]])
+  const [step, setStep] = useState(0)
+  const [backup, setBackup] = useState('')
+  const reviewRef = useRef<HTMLDialogElement>(null)
+  const backupRef = useRef<HTMLDialogElement>(null)
+  const confirmRef = useRef<HTMLDialogElement>(null)
+  const discardAction = useRef<(() => void) | null>(null)
+  const changes = history[step]
 
-      switch (message.type) {
-        case 'samples':
-          setPool(message.pool)
-          break
-        case 'loaded':
-          setPool(undefined)
-          setCollapsed(false)
-          setCard(message.card)
-          setSelected(undefined)
+  const receive = useEffectEvent<Parameters<typeof connect>[0]>((message) => {
+    if (message.type === 'references') {
+      setReferences(message.index)
+      return
+    }
 
-          if (message.project != null) {
-            onClickProject(
-              message.card.projects[message.project],
-              message.project,
-            )
-          } else if (message.missing) {
-            setError('The saved project is missing. Choose another project.')
-          }
-          break
-        case 'failed':
-          setError(message.message)
-          break
+    if (message.type === 'close') {
+      if (!saving) {
+        confirmDiscard(quit)
       }
-    })
+      return
+    }
+
+    setStatus('')
+
+    switch (message.type) {
+      case 'samples':
+        setPool(message.pool)
+        setEditable(message.editable)
+        break
+      case 'samplePicked': {
+        const before = pool?.slots[message.id]
+
+        if (!before) {
+          break
+        }
+
+        const previous = changes.find((change) => change.id === message.id)
+        const after = message.path
+
+        if (after === previous?.after) {
+          break
+        }
+
+        const next = changes.filter((change) => change.id !== message.id)
+
+        if (after !== before) {
+          next.push({
+            id: message.id,
+            before,
+            after,
+          })
+        } else if (!previous) {
+          break
+        }
+
+        setHistory([...history.slice(0, step + 1), next])
+        setStep(step + 1)
+        break
+      }
+      case 'saved':
+        setSaving(false)
+        resetHistory()
+        setBackup(message.backup)
+        setReferences(undefined)
+        setStatus('Reloading project…')
+        openProject(message.index)
+        break
+      case 'saveFailed':
+        setSaving(false)
+        setError(message.message)
+        break
+      case 'loaded':
+        setPool(undefined)
+        setCollapsed(false)
+        setReferences(undefined)
+        setCard(message.card)
+        setSelected(undefined)
+
+        if (message.project != null) {
+          onClickProject(
+            message.card.projects[message.project],
+            message.project,
+          )
+        } else if (message.missing) {
+          setError('The saved project is missing. Choose another project.')
+        }
+        break
+      case 'failed':
+        setError(message.message)
+        break
+    }
+  })
+
+  const onShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      !event.metaKey ||
+      event.altKey ||
+      event.ctrlKey ||
+      confirmRef.current?.open ||
+      reviewRef.current?.open ||
+      backupRef.current?.open
+    ) {
+      return
+    }
+
+    if (event.key.toLowerCase() === 's' && !event.shiftKey) {
+      event.preventDefault()
+      onClickSave()
+    }
+
+    if (
+      event.key.toLowerCase() === 'z' &&
+      !(
+        event.target instanceof HTMLElement &&
+        event.target.matches('input, textarea, [contenteditable]')
+      )
+    ) {
+      event.preventDefault()
+      changeStep(event.shiftKey ? 1 : -1)
+    }
+  })
+
+  useEffect(function connectToHost() {
+    const disconnect = connect((message) => receive(message))
+    const handleKeyDown = (event: KeyboardEvent) => {
+      onShortcut(event)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      disconnect()
+    }
   }, [])
 
   const busy = Boolean(status)
+
+  function resetHistory() {
+    setHistory([[]])
+    setStep(0)
+  }
+
+  function confirmDiscard(action: () => void) {
+    if (changes.length === 0) {
+      action()
+      return
+    }
+
+    if (!confirmRef.current?.open) {
+      discardAction.current = action
+      confirmRef.current?.showModal()
+    }
+  }
+
+  function changeStep(offset: number) {
+    if (!busy) {
+      setStep(Math.min(history.length - 1, Math.max(0, step + offset)))
+    }
+  }
+
+  function onClickSave() {
+    if (busy || !editable || changes.length === 0) {
+      return
+    }
+
+    setError('')
+    setBackup('')
+    setSaving(true)
+    setStatus('Verifying and saving project…')
+    saveReplacements(changes)
+  }
+
+  function onReplace(id: number) {
+    setError('')
+    setStatus('Choosing a replacement…')
+    pickReplacement(id)
+  }
 
   function onClickToggleProjects() {
     setCollapsed((previous) => !previous)
@@ -215,6 +417,8 @@ export default function App() {
 
   function onClickProject(project: Project, index: number) {
     setPool(undefined)
+    resetHistory()
+    setBackup('')
     setSelected(project)
     setError('')
     setStatus('Reading samples…')
@@ -222,7 +426,7 @@ export default function App() {
   }
 
   const choose = (
-    <Button disabled={busy} onClick={onClickChoose}>
+    <Button disabled={busy} onClick={() => confirmDiscard(onClickChoose)}>
       {card ? 'Change folder' : 'Open SD card folder'}
     </Button>
   )
@@ -244,9 +448,98 @@ export default function App() {
         )}
         <small>SD card</small>
         <Path title={card?.root}>{card?.root ?? 'No folder selected'}</Path>
-        {card && choose}
+        {card && (
+          <ToolbarGroup>
+            {choose}
+            {editable && (
+              <ToolbarGroup role="group" aria-label="Project Edits">
+                <Button
+                  disabled={busy || step === 0}
+                  onClick={() => changeStep(-1)}
+                >
+                  Undo
+                </Button>
+                <Button
+                  disabled={busy || step + 1 >= history.length}
+                  onClick={() => changeStep(1)}
+                >
+                  Redo
+                </Button>
+                <Button
+                  disabled={busy || changes.length === 0}
+                  onClick={onClickSave}
+                >
+                  Save Project
+                </Button>
+              </ToolbarGroup>
+            )}
+          </ToolbarGroup>
+        )}
       </header>
-      {error && <p role="alert">{error}</p>}
+      <Dialog
+        ref={confirmRef}
+        onClose={() => {
+          discardAction.current = null
+        }}
+      >
+        <header>
+          <h2>Discard unsaved slot changes?</h2>
+        </header>
+        <Button autoFocus onClick={() => confirmRef.current?.close()}>
+          Keep editing
+        </Button>
+        <Button
+          onClick={() => {
+            const action = discardAction.current
+            confirmRef.current?.close()
+            action?.()
+          }}
+        >
+          Discard changes
+        </Button>
+      </Dialog>
+      <Dialog ref={reviewRef} aria-labelledby="pending-heading">
+        <header>
+          <h2 id="pending-heading">Pending Replacements</h2>
+          <Button onClick={() => reviewRef.current?.close()}>Done</Button>
+        </header>
+        {pool && changes.length > 0 && (
+          <>
+            <ul>
+              {changes.map(({ id, before, after }) => {
+                const patterns = groupHits(pool.usage.bySlot, [id])
+                return (
+                  <li key={id}>
+                    <strong>{slotLabel(id)}</strong> {displayCardPath(before)} →{' '}
+                    {displayCardPath(after)}
+                    {patterns.length > 0 ? (
+                      <ul>
+                        {patterns.map(([pattern, tracks]) => (
+                          <li key={pattern}>
+                            {pattern} · {[...tracks.keys()].join(', ')}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>No direct pattern references found.</p>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+            {pool.usage.limitations.length > 0 && (
+              <p>Pattern usage is incomplete.</p>
+            )}
+          </>
+        )}
+      </Dialog>
+      <Dialog ref={backupRef} aria-labelledby="backup-heading">
+        <header>
+          <h2 id="backup-heading">Project Backup</h2>
+          <Button onClick={() => backupRef.current?.close()}>Done</Button>
+        </header>
+        <p>{backup}</p>
+      </Dialog>
       {card ? (
         <Browser data-collapsed={collapsed}>
           <aside hidden={collapsed} id="projects">
@@ -257,7 +550,9 @@ export default function App() {
                 title={project.path}
                 disabled={busy}
                 aria-pressed={selected === project}
-                onClick={() => onClickProject(project, index)}
+                onClick={() =>
+                  confirmDiscard(() => onClickProject(project, index))
+                }
               >
                 {project.name}
                 {project.factory && <small>Factory</small>}
@@ -266,7 +561,16 @@ export default function App() {
           </aside>
           <article>
             {selected ? (
-              pool && <SamplePool pool={pool} />
+              pool && (
+                <SamplePool
+                  project={selected.path}
+                  changes={changes}
+                  editingBusy={busy}
+                  onReplace={editable ? onReplace : undefined}
+                  pool={pool}
+                  references={references}
+                />
+              )
             ) : (
               <p>
                 {card.projects.length
@@ -293,8 +597,27 @@ export default function App() {
         </Start>
       )}
       <footer>
-        <span role="status">{status || 'Ready'}</span>
-        <small>Read-only build</small>
+        <Status role={error ? 'alert' : 'status'} title={error || undefined}>
+          {error ||
+            status ||
+            (backup ? 'Project saved. Reload it on Tonverk.' : 'Ready')}
+        </Status>
+        <ToolbarGroup>
+          {changes.length > 0 && (
+            <Button
+              disabled={busy}
+              onClick={() => reviewRef.current?.showModal()}
+            >
+              Review Changes ({changes.length})
+            </Button>
+          )}
+          {backup && (
+            <Button onClick={() => backupRef.current?.showModal()}>
+              Backup
+            </Button>
+          )}
+          {!editable && <small>Read-only</small>}
+        </ToolbarGroup>
       </footer>
     </Shell>
   )

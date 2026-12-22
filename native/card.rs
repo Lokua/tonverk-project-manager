@@ -4,13 +4,13 @@ use std::path::Path;
 
 use serde::Serialize;
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub(crate) struct Card {
     root: String,
     projects: Vec<Project>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 struct Project {
     name: String,
     path: String,
@@ -18,6 +18,10 @@ struct Project {
 }
 
 impl Card {
+    pub(crate) fn project_paths(&self) -> impl Iterator<Item = &str> {
+        self.projects.iter().map(|project| project.path.as_str())
+    }
+
     pub(crate) fn root(&self) -> &Path {
         Path::new(&self.root)
     }

@@ -11,9 +11,29 @@ export type Card = {
   projects: Project[]
 }
 
+export type ReferenceIndex = {
+  files: Record<
+    string,
+    {
+      project: string
+      samples: number[]
+      wavetables: number[]
+    }[]
+  >
+  usage: Record<string, Pool['usage']>
+  skipped: Record<string, string>
+}
+
+export type Replacement = { id: number; before: string; after: string }
+
 type HostMessage =
+  | { type: 'samplePicked'; id: number; path: string }
+  | { type: 'saved'; index: number; backup: string }
+  | { type: 'saveFailed'; message: string }
+  | { type: 'close' }
+  | { type: 'references'; index: ReferenceIndex }
   | { type: 'ready' }
-  | { type: 'samples'; pool: Pool }
+  | { type: 'samples'; pool: Pool; editable: boolean }
   | { type: 'cancelled' }
   | { type: 'failed'; message: string }
   | { type: 'loaded'; card: Card; project: number | null; missing: boolean }
@@ -21,7 +41,7 @@ type HostMessage =
 declare global {
   interface Window {
     ipc: {
-      postMessage: (command: 'hello' | 'choose' | `open:${number}`) => void
+      postMessage: (command: string) => void
     }
     onHostMessage?: (message: HostMessage) => void
   }
@@ -42,6 +62,18 @@ export function chooseCard() {
 
 export function openProject(index: number) {
   window.ipc.postMessage(`open:${index}`)
+}
+
+export function pickReplacement(id: number) {
+  window.ipc.postMessage(`pick:${id}`)
+}
+
+export function saveReplacements(changes: Replacement[]) {
+  window.ipc.postMessage(`save:${JSON.stringify(changes)}`)
+}
+
+export function quit() {
+  window.ipc.postMessage('quit')
 }
 
 export async function loadAudio(

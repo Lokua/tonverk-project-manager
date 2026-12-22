@@ -88,5 +88,9 @@ button {
 
 :root {
   color-scheme: light dark;
+  --usage-used: light-dark(#188044, #58cf89);
+  --usage-indirect: light-dark(#bd7000, #ffb340);
+  --usage-unused: light-dark(#808080, #999);
+  --usage-missing: light-dark(#c23434, #ff7171);
   --warning: light-dark(#904600, #ffc276);
 }

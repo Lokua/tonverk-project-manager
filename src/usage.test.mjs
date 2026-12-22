@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { groupUsage } from './usage'
+import { displayCardPath, groupUsage } from './usage'
 
 test('same-file assignments keep their own IDs and exclude unrelated files', () => {
   const hit = {
@@ -31,4 +31,13 @@ test('same-file assignments keep their own IDs and exclude unrelated files', () 
 
   expect(groups).toHaveLength(1)
   expect([...groups[0][1].get('T3 · Subtracks 1')]).toEqual([7739, 7905])
+})
+
+test('recordings display from the card root in either stored path format', () => {
+  const recording = 'User/Recordings/SDRONE.wav'
+
+  expect(displayCardPath(`/mnt/sdcard/${recording}`)).toBe(
+    '/User/Recordings/SDRONE.wav',
+  )
+  expect(displayCardPath(recording)).toBe('/User/Recordings/SDRONE.wav')
 })

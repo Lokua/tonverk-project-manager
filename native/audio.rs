@@ -88,16 +88,22 @@ fn read_wave(root: &Path, name: &str) -> Result<Vec<u8>, &'static str> {
     let file = resolve(&root, name)?;
     let mut bytes = Vec::new();
     let mut file = File::open(file).map_err(|_| "Cannot open sample.")?;
+    let header = wave_header(&mut file)?;
+    bytes.extend_from_slice(&header);
+    file.read_to_end(&mut bytes)
+        .map_err(|_| "Cannot read sample.")?;
+    Ok(bytes)
+}
+
+/// Validate the container header without loading the whole audio file.
+pub(crate) fn wave_header(file: &mut File) -> Result<[u8; 12], &'static str> {
     let mut header = [0; 12];
     file.read_exact(&mut header)
         .map_err(|_| "Incomplete WAV file.")?;
     if &header[8..] != b"WAVE" {
         return Err("Unsupported sample format.");
     }
-    bytes.extend_from_slice(&header);
-    file.read_to_end(&mut bytes)
-        .map_err(|_| "Cannot read sample.")?;
-    Ok(bytes)
+    Ok(header)
 }
 
 #[cfg(test)]
