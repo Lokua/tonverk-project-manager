@@ -27,6 +27,8 @@ Project settings for the global `canvas` skill.
 - Main artboards are 900 × 580, the application's default window size. The
   minimum window is 560 × 420.
 - Projects, samples, patterns and waveforms are sample data, not copy.
+- PatternTransfer and the "Choose another project…" button are approved but not
+  built. Everything else on the Current page matches the app.
 
 ## Port brief
 

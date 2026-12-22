@@ -209,7 +209,7 @@ body{margin:0}
     <button type="button" class="Button is-icon" aria-label="Ping-pong" title="Ping-pong loop" aria-pressed="{{ isPing }}" onClick="{{ togglePing }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.2 2.5v9M12.8 2.5v9M3.5 7h7M5.5 5l-2 2 2 2M8.5 5l2 2-2 2"></path></svg></button>
     </sc-if>
     <sc-if value="{{ isSampleSound }}" hint-placeholder-val="{{ false }}"><span>{{ duration }}</span></sc-if>
-    <sc-if value="{{ isWaveSound }}" hint-placeholder-val="{{ true }}"><label class="Pitch" title="Preview pitch"><input type="range" aria-label="Preview pitch" min="24" max="72" step="1" value="{{ note }}" onChange="{{ onNote }}"><span>{{ noteName }}</span></label><span></span></sc-if>
+    <sc-if value="{{ isWaveSound }}" hint-placeholder-val="{{ true }}"><label class="Pitch" title="Preview note"><input type="range" aria-label="Preview note" min="24" max="72" step="1" value="{{ note }}" onChange="{{ onNote }}"><span>{{ noteName }}</span></label><span></span></sc-if>
     <sc-if value="{{ canCompare }}" hint-placeholder-val="{{ false }}">
       <button type="button" class="Button" aria-pressed="{{ hearCurrent }}" title="{{ currentPath }}" onClick="{{ playCurrent }}">Current</button>
       <button type="button" class="Button" aria-pressed="{{ hearNew }}" title="{{ candidate }}" onClick="{{ playNew }}">New</button>
@@ -418,7 +418,12 @@ class Component extends DCLogic {
     const names = { ...(pool ?? this.poolNow(s, wave)), ...(wave ? {} : d.internal) };
     const hitsOf = (other) => this.hitsAt(s, other);
     const path = names[id];
-    if (!path) return { path: '', ids: [], hitIds: [], direct: false, status: '', kind: undefined, missing: false };
+    if (!path) {
+      // Patterns can point to a slot that has no file.
+      const ids = hitsOf(id) ? [id] : [];
+      const lost = ids.length > 0;
+      return { path: '', ids, hitIds: ids, direct: lost, status: lost ? 'Used · Empty' : '', kind: lost ? 'missing' : undefined, missing: lost };
+    }
     const ids = Object.keys(names).map(Number).filter((other) => names[other] === path);
     const hitIds = ids.filter(hitsOf);
     const direct = hitIds.includes(id);
@@ -463,7 +468,7 @@ class Component extends DCLogic {
       const cleared = !files[from];
       list.push({
         id: cleared ? from : slot, slot: label(cleared ? from : slot),
-        before: cleared ? 'Cleared.' : before ? before + ' →' : 'Added to an empty slot.', after: files[from] || this.base(before),
+        before: cleared ? 'Cleared.' : before ? before + ' →' : 'Added to an empty slot.', after: files[from] || before,
         impact: this.impactOf(s, slot), revert: () => this.commit(slot, before),
       });
     });
@@ -477,7 +482,7 @@ class Component extends DCLogic {
     if (!before) {
       return hits
         ? this.tracks(hits) + (hits.length === 1 ? ' already points' : ' already point') + ' here and will start playing it.'
-        : 'No patterns use this slot yet.';
+        : 'No patterns use this slot.';
     }
     if (hits) return 'Changes ' + this.tracks(hits) + '.';
     if (id >= this.WAVES) return this.usageOf(s, id, 'waves').hitIds.length ? 'Patterns use the original through other wavetable slots, so they won’t change.' : 'No patterns use this slot.';
@@ -898,7 +903,7 @@ class Component extends DCLogic {
       }));
       return [...byName].sort((a, b) => a[0].localeCompare(b[0])).map(([name, tracks]) => ({ name, tracks }));
     };
-    const usageGroups = path ? [{
+    const usageGroups = chosen && chosen.ids.length ? [{
       name: s.project, tag: 'Current', open: true, idsLabel: 'Assigned to',
       ids: chosen.ids.map((id) => this.slotLabel(id, s.view)).join(', '), patterns: patternsOf(chosen.ids),
     }] : [];
@@ -998,7 +1003,7 @@ class Component extends DCLogic {
       openFolder: () => this.set({ stage: 'project' }),
       backToFolder: () => this.set({ stage: 'folder' }),
       projects: [['26L', 'User/Projects/26L'], ['26Lb', 'User/Projects/26Lb'], ['Factory', 'Elektron/Tonverk Factory Library/5-Projects/Factory']].map(([name, full]) => ({
-        name, path: full, tag: name === 'Factory' ? 'Read-only' : '', on: s.project === name,
+        name, path: full, tag: name === 'Factory' ? 'Factory' : '', on: s.project === name,
         open: () => this.leave({ project: name }),
       })),
       projectName: s.project, menuOpen: s.menu,
@@ -1048,7 +1053,7 @@ class Component extends DCLogic {
       clearTitle: chosen && chosen.direct ? this.tracks(hitsOf(s.selected)) + (hitsOf(s.selected).length === 1 ? ' plays' : ' play') + ' this slot, so it can’t be cleared' : 'Empty this slot. The file stays on the card.',
       clear: () => { this.stop(); this.commit(s.selected, ''); },
       slotName, notes,
-      emptyText: s.selected == null || path ? '' : this.isOff(s.selected) ? off + ' always means Off, so it can’t hold a ' + noun + '.' : this.hitsAt(s, s.selected) ? this.tracks(this.hitsAt(s, s.selected)) + (this.hitsAt(s, s.selected).length === 1 ? ' already points' : ' already point') + ' here, but there’s nothing to play.' : 'Nothing is assigned here.',
+      emptyText: s.selected == null || path || chosen.ids.length ? '' : this.isOff(s.selected) ? off + ' always means Off, so it can’t hold a ' + noun + '.' : 'Nothing is assigned here.',
       scrollRef: (element) => { if (element && element !== this.box) { this.box = element; this.reveal(this.now().selected); } },
       startMove: () => { this.stop(); this.set({ pane: 'move', target: null }); if (this.box) this.box.focus(); },
       stopMove, moveKey, leaveRows: () => { if (isMove && s.target != null) this.set({ target: null }); }, hasRoute: Boolean(target), effects,
@@ -1057,7 +1062,7 @@ class Component extends DCLogic {
       route: target ? [{ name: this.base(path), from: slotName, to: label(target) }].concat(targetPath ? [{ name: this.base(targetPath), from: label(target), to: slotName }] : []) : [],
       currentName: s.selected == null ? (isBrowse ? 'a ' + noun : 'Nothing selected') : path ? this.base(path) : 'Empty',
       noSelection: s.selected == null, hasPath: Boolean(path), currentPath: path,
-      isMissing: Boolean(chosen && chosen.missing),
+      isMissing: Boolean(path && chosen.missing),
       isIndirect: Boolean(chosen && !chosen.direct && chosen.hitIds.length),
       isUnused: Boolean(path && !chosen.hitIds.length), usageGroups,
 
@@ -1113,7 +1118,7 @@ class Component extends DCLogic {
       playCurrent: () => { this.set({ hear: 'current', seek: 0 }); this.play(path, 0); },
       playNew: () => { this.set({ hear: 'new', seek: 0 }); this.play(s.candidate, 0); },
       hasWave: Boolean(sound) && !isWaves, noWave: !sound, wave: table ? table.path : sound ? sound.path : '',
-      noWaveText: lost ? 'File not found on the card' : s.selected == null ? 'Select a ' + noun + ' to preview' : 'Nothing to play',
+      noWaveText: lost ? 'File not found on the card' : 'Select a ' + noun + ' to preview',
       seekValue: s.seek,
       onSeek: (event) => {
         const seek = Number(event.target.value);
