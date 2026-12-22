@@ -44,3 +44,7 @@ scope.
   pool layouts and preserve sounds, settings, and locks.
 - Duplicate, rename, compare, and merge projects.
 - Edit multisamples and velocity zones, and repair broken project references.
+- Repair stale modulation. An LFO or envelope destination is stored as
+  `parameter × 4096 + node`, and the node includes a track number. In 26L, 167
+  of 1,504 destinations name a different track than their own. First check on
+  hardware whether Tonverk ignores these or modulates the other track.

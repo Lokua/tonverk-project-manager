@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patterns</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="{{ rootClass }}">
+<main class="Editor">
+<header class="TopBar">
+  <button type="button" class="Button ProjectButton" title="Switch project or folder">26L<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5"></path></svg></button>
+  <nav aria-label="Editing mode">
+    <button type="button" class="Button" aria-pressed="true" onClick="{{ stop }}">Patterns</button>
+    <a class="Button" href="Main.dc.html">Samples</a>
+  </nav>
+  <div class="Gap"></div>
+  <sc-if value="{{ dirty }}" hint-placeholder-val="{{ false }}"><button type="button" class="Button" title="Review unsaved changes" onClick="{{ openReview }}">{{ dirtyLabel }}</button></sc-if>
+  <button type="button" class="Button is-icon" aria-label="Undo" title="Undo (⌘Z)" disabled="{{ cantUndo }}" onClick="{{ undo }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 2.5L2 5.5l3 3M2.5 5.5H9a3 3 0 0 1 0 6H6"></path></svg></button>
+  <button type="button" class="Button is-icon" aria-label="Redo" title="Redo (⇧⌘Z)" disabled="{{ cantRedo }}" onClick="{{ redo }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9 2.5l3 3-3 3M11.5 5.5H5a3 3 0 0 0 0 6h3"></path></svg></button>
+  <button type="button" class="Button is-primary" title="Save project (⌘S)" disabled="{{ clean }}">Save</button>
+</header>
+
+<div class="Work">
+  <section class="Slots" aria-label="Patterns">
+    <sc-if value="{{ isTransfer }}" hint-placeholder-val="{{ false }}"><p class="Where"><span>Choosing a slot in <b>TEST</b></span><button type="button" class="Button" onClick="{{ startCopy }}">Back to 26L</button></p></sc-if>
+    <nav aria-label="Banks">
+      <sc-for list="{{ banks }}" as="bank" hint-placeholder-count="8">
+        <button type="button" class="Button Bank" aria-label="{{ bank.label }}" aria-pressed="{{ bank.on }}" data-vacant="{{ bank.vacant }}" onClick="{{ bank.pick }}"><b>{{ bank.name }}</b><span>{{ bank.used }}</span></button>
+      </sc-for>
+    </nav>
+    <div class="Scroll" role="region" tabindex="0" aria-label="Patterns in this bank" onMouseLeave="{{ leave }}">
+      <table class="PatternTable" aria-label="Patterns in this bank">
+        <thead><tr><th scope="col">Slot</th><th scope="col">Name</th><th scope="col">BPM</th>
+          <sc-for list="{{ heads }}" as="head" hint-placeholder-count="16"><th scope="col" class="TrackCell" data-first="{{ head.first }}" title="{{ head.title }}">{{ head.name }}</th></sc-for>
+        </tr></thead>
+        <tbody>
+          <sc-for list="{{ rows }}" as="row" hint-placeholder-count="16">
+            <tr data-empty="{{ row.empty }}" data-target="{{ row.target }}" aria-selected="{{ row.on }}" onMouseEnter="{{ row.hover }}" onClick="{{ row.pick }}"><th scope="row">{{ row.slot }}</th><td>{{ row.name }}</td><td>{{ row.bpm }}</td>
+              <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="16"><td class="TrackCell" data-first="{{ cell.first }}"><button type="button" class="Track" aria-label="{{ cell.label }}" title="{{ cell.label }}" data-state="{{ cell.state }}" data-target="{{ cell.target }}" data-moving="{{ cell.moving }}" aria-pressed="{{ cell.on }}" disabled="{{ cell.off }}" onMouseEnter="{{ cell.hover }}" onClick="{{ cell.pick }}"></button></td></sc-for>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+    <p class="Legend"><span><i class="Track" data-state="trigs" aria-hidden="true"></i>Track has trigs</span><span><i class="Track" data-state="sound" aria-hidden="true"></i>Sound loaded, no trigs</span><span><i class="Track" data-state="none" aria-hidden="true"></i>Empty</span></p>
+  </section>
+
+  <sc-if value="{{ isDetails }}" hint-placeholder-val="{{ true }}">
+  <aside class="Pane" aria-label="Details">
+    <header>
+      <h2><b>{{ title }}</b> {{ subtitle }}</h2>
+      <sc-if value="{{ hasData }}" hint-placeholder-val="{{ true }}">
+      <div class="PaneActions">
+        <button type="button" class="Button" title="{{ moveTitle }}" disabled="{{ cantMove }}" onClick="{{ startMove }}">Move</button>
+        <sc-if value="{{ isPattern }}" hint-placeholder-val="{{ true }}"><button type="button" class="Button" onClick="{{ startCopy }}">Copy</button></sc-if>
+        <button type="button" class="Button" onClick="{{ startClear }}">Clear</button>
+      </div>
+      </sc-if>
+    </header>
+    <div class="PaneBody">
+      <p>{{ summary }}</p>
+      <sc-if value="{{ showTracks }}" hint-placeholder-val="{{ true }}">
+      <div class="Tracks">
+        <sc-for list="{{ tracks }}" as="track" hint-placeholder-count="16"><button type="button" class="Button" onClick="{{ track.pick }}"><b>{{ track.name }}</b><span>{{ track.kind }}</span><small>{{ track.trigs }}</small></button></sc-for>
+      </div>
+      </sc-if>
+      <sc-if value="{{ isTrack }}" hint-placeholder-val="{{ false }}"><button type="button" class="Button" onClick="{{ showPattern }}">Show all of {{ patternName }}</button></sc-if>
+    </div>
+  </aside>
+  </sc-if>
+
+  <sc-if value="{{ isPlacing }}" hint-placeholder-val="{{ false }}">
+  <aside class="Pane" aria-label="{{ verb }}">
+    <header><h2>{{ verb }} <b>{{ title }}</b> {{ subtitle }}</h2><button type="button" class="Button" title="Cancel (Esc)" onClick="{{ stop }}">Cancel</button></header>
+    <div class="PaneBody">
+      <p>{{ hint }}</p>
+      <sc-if value="{{ canTransfer }}" hint-placeholder-val="{{ false }}"><p><button type="button" class="Button" onClick="{{ startTransfer }}">Choose another project…</button></p></sc-if>
+      <sc-if value="{{ hasRoute }}" hint-placeholder-val="{{ false }}">
+        <ul class="Route"><sc-for list="{{ route }}" as="leg" hint-placeholder-count="2"><li><span>{{ leg.name }}</span><b>{{ leg.path }}</b></li></sc-for></ul>
+        <sc-for list="{{ effects }}" as="effect" hint-placeholder-count="2"><p>{{ effect.text }}</p></sc-for>
+      </sc-if>
+    </div>
+  </aside>
+  </sc-if>
+
+  <sc-if value="{{ isClear }}" hint-placeholder-val="{{ false }}">
+  <aside class="Pane" aria-label="Clear">
+    <header><h2>Clear <b>{{ title }}</b> {{ subtitle }}</h2><button type="button" class="Button" title="Cancel (Esc)" onClick="{{ stop }}">Cancel</button></header>
+    <div class="PaneBody">
+      <div class="Choices"><sc-for list="{{ choices }}" as="choice" hint-placeholder-count="3"><button type="button" class="Button" aria-pressed="{{ choice.on }}" onClick="{{ choice.pick }}"><b>{{ choice.name }}</b><span>{{ choice.text }}</span></button></sc-for></div>
+      <p>Samples stay in the pool, even if nothing else uses them.</p>
+    </div>
+    <footer><button type="button" class="Button is-primary" onClick="{{ applyClear }}">{{ clearLabel }}</button></footer>
+  </aside>
+  </sc-if>
+</div>
+</main>
+
+<sc-if value="{{ isReview }}" hint-placeholder-val="{{ false }}">
+<div class="DialogBackdrop">
+  <div class="Dialog Editor" style="height: auto" role="dialog" aria-modal="true" aria-label="Unsaved changes">
+    <header><h2>Unsaved changes to 26L</h2></header>
+    <ul class="Changes"><sc-for list="{{ changes }}" as="change" hint-placeholder-count="2"><li><b>{{ change.slot }}</b><div><p>{{ change.text }}</p></div></li></sc-for></ul>
+    <div class="DialogActions"><button type="button" class="Button is-primary" onClick="{{ closeReview }}">Close</button></div>
+  </div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"enum","default":"patterns","options":["patterns","selected","move","track","copy","clear","transfer"]},"theme":{"editor":"enum","default":"system","options":["system","light","dark"]},"$preview":{"width":900,"height":580}}'>
+class Component extends DCLogic {
+  // Sample data: name, BPM, steps, trigs on 16 tracks, machine on audio tracks.
+  SAVED = [
+    ["EYELID",135.0,16,[5,5,3,28,13,2,1,9,0,1,0,9,0,0,0,0],[0,0,0,2,5,0,5,2]],
+    ["LOST",134.0,16,[10,2,50,0,1,1,1,8,0,0,0,0,0,0,0,0],[2,0,2,-1,4,4,4,0]],
+    ["WTF",134.0,16,[9,6,40,4,7,3,2,4,0,2,0,0,0,0,0,0],[2,0,2,0,4,4,4,0]],
+    ["CG",134.0,16,[2,2,3,0,1,1,1,0,0,0,0,0,0,0,0,0],[0,5,5,-1,0,0,0,-1]],
+    ["LIGHTALLEY",134.0,16,[8,7,4,37,18,9,0,6,0,0,0,16,0,0,0,0],[0,0,0,2,0,4,0,0]],
+    ["NICE2",135.0,16,[4,4,6,53,7,7,5,3,0,0,0,0,0,0,0,0],[0,0,0,2,0,0,0,0]],
+    ["TD",134.0,16,[15,2,16,3,53,1,3,3,0,0,0,0,0,0,0,0],[0,0,4,0,0,4,0,0]],
+    ["MEDITATION",134.0,16,[1,2,19,3,5,4,1,2,16,0,0,0,0,0,0,0],[0,0,2,4,5,5,0,0]],
+    ["EVEN",134.0,16,[1,4,37,2,10,7,2,6,0,0,0,0,0,0,0,0],[0,0,2,0,2,4,0,1]],
+    ["APE",136.0,16,[5,8,8,14,8,8,1,5,0,0,0,0,0,0,0,0],[0,0,0,2,5,5,0,5]],
+    ["TRAUMA",134.0,16,[1,12,20,2,3,3,11,4,0,0,0,16,9,0,0,0],[0,0,2,0,0,0,0,4]],
+    ["SWERVIN",134.0,16,[3,1,1,4,10,8,8,3,0,8,0,16,0,0,0,0],[0,0,0,0,2,0,0,0]],
+    ["ASHERAH",134.0,16,[6,2,18,5,2,7,16,16,10,0,0,16,0,0,0,0],[0,0,2,4,0,0,0,2]],
+    ["ZZ",134.0,16,[4,8,36,2,3,3,7,0,0,0,0,0,0,0,0,0],[0,0,2,0,0,0,0,5]],
+    ["FOLDE",134.0,16,[2,16,18,6,28,6,4,1,0,0,0,0,0,0,0,0],[0,0,2,0,5,5,5,5]],
+    ["SCI",134.0,16,[1,2,23,7,7,2,1,5,0,0,0,0,0,0,0,0],[0,0,2,4,5,5,4,2]],
+    ["Dawn",134.0,16,[1,1,3,16,3,12,3,16,0,0,0,16,0,0,6,0],[0,0,0,0,0,0,0,0]],
+    ["E-Harm",134.0,16,[5,3,4,18,44,8,2,10,0,0,0,16,0,0,0,0],[0,0,0,0,0,0,0,0]],
+    ["SPACEAGE",134.0,16,[8,14,16,0,3,5,0,6,0,0,0,0,0,0,0,0],[2,2,2,-1,4,0,-1,4]],
+    ["HARDDUB",134.0,16,[1,1,6,31,3,7,0,0,0,7,0,0,0,0,0,0],[0,0,0,2,0,5,5,-1]],
+    ["GOAL",134.0,16,[8,42,8,2,2,1,2,2,0,0,0,6,0,0,0,0],[0,2,0,0,0,0,0,0]],
+    ["BONURS",134.0,16,[4,5,8,16,8,3,0,0,0,0,0,16,0,0,0,0],[0,0,0,4,0,4,0,-1]],
+    ["ZOE~D",134.0,16,[4,4,8,16,10,7,1,0,0,0,0,16,0,0,0,0],[0,0,0,4,4,0,0,-1]],
+    ["THEMUCK",134.0,16,[8,1,4,112,3,0,0,6,1,0,0,0,0,0,0,0],[0,0,0,2,0,0,0,0]],
+    ["SIGABORT",134.0,16,[17,8,10,16,4,6,4,0,15,0,0,16,0,0,0,0],[0,1,0,4,0,1,0,-1]],
+    ["JACK",134.0,16,[5,12,3,28,10,0,0,0,0,0,0,0,0,0,0,0],[0,2,2,2,4,-1,-1,-1]],
+    ["DOORS",134.0,16,[8,4,6,46,15,8,4,4,0,0,0,16,0,0,0,0],[0,0,0,2,4,4,0,4]],
+    ["JOY",134.0,16,[1,0,0,0,4,12,0,0,0,0,0,0,0,0,0,0],[0,-1,-1,-1,5,5,-1,-1]],
+    ["DRIVEN",134.0,16,[1,7,4,0,9,6,0,0,0,0,0,0,0,0,0,0],[0,5,5,-1,0,0,5,-1]],
+    0,
+    0,
+    ["DBUG",134.0,16,[9,16,4,53,10,0,0,2,0,0,0,8,16,0,0,0],[0,0,0,2,0,4,-1,0]],
+    ["SWERVIN",134.0,16,[3,1,1,4,10,8,8,3,0,8,0,16,0,0,0,0],[0,0,0,0,2,0,0,0]],
+    ["ASHERAH",134.0,16,[6,2,18,5,2,7,16,16,10,0,0,16,0,0,0,0],[0,0,2,4,0,0,0,2]],
+    ["CELL",134.0,16,[8,5,7,1,2,2,3,17,0,0,0,0,0,0,0,0],[2,2,0,4,5,5,0,2]],
+    ["Oddly",134.0,16,[4,9,4,34,16,9,7,8,0,0,0,16,0,0,0,0],[0,0,0,2,0,0,0,0]],
+    ["LOST",134.0,16,[10,2,50,0,1,1,1,8,0,0,0,0,0,0,0,0],[2,0,2,-1,4,4,4,0]],
+    ["WTF",134.0,16,[9,6,40,4,7,3,2,4,0,2,0,0,0,0,0,0],[2,0,2,0,4,4,4,0]],
+    ["BE THAT WAY",134.0,16,[1,4,2,16,13,4,4,5,0,0,0,16,0,0,0,0],[0,0,0,0,0,0,4,0]],
+    ["SCI",134.0,16,[1,2,23,7,7,2,1,5,0,0,0,0,0,0,0,0],[0,0,2,4,5,5,4,2]],
+    ["LIGHTALLEY",134.0,16,[8,7,4,37,18,9,0,6,0,0,0,16,0,0,0,0],[0,0,0,2,0,4,0,0]],
+    ["GOCRAZY",134.0,16,[1,40,1,89,2,4,19,1,0,0,0,0,0,0,0,0],[0,0,0,2,4,0,0,0]],
+    ["MUSH",134.0,16,[4,32,10,5,1,8,3,1,0,0,0,0,0,0,0,0],[0,2,2,0,0,0,0,0]],
+    ["FINDER",134.0,16,[1,16,47,40,16,5,2,6,4,0,0,0,0,0,0,0],[0,0,2,5,5,5,4,0]],
+    ["EYELID",135.0,16,[5,5,3,28,13,2,1,9,0,1,0,9,0,0,0,0],[0,0,0,2,5,0,5,2]],
+    ["EVEN",134.0,16,[1,4,37,2,10,7,2,6,0,0,0,0,0,0,0,0],[0,0,2,0,2,4,0,1]],
+    ["KERBEROS",134.0,16,[4,39,9,0,19,6,2,29,0,0,0,4,0,0,0,0],[0,1,0,0,4,1,0,2]],
+    ["SIN2",134.0,16,[1,3,6,0,9,4,7,8,0,16,0,0,0,0,0,0],[0,0,2,-1,0,0,0,0]],
+    ["VITAL",134.0,16,[7,1,30,1,8,19,8,0,0,0,0,0,0,0,0,0],[0,0,2,0,5,5,0,0]],
+    ["APE",136.0,16,[5,8,8,14,8,8,0,5,0,0,0,0,0,0,0,0],[0,0,0,2,5,5,0,5]],
+    ["MENS",134.0,16,[15,3,16,2,32,0,6,0,0,0,0,0,0,0,0,0],[0,0,4,0,0,4,0,0]],
+    ["EYE",134.0,16,[5,6,7,25,5,3,0,0,0,0,0,0,0,0,0,0],[0,0,0,2,5,5,0,-1]],
+    ["ROLLW",134.0,16,[3,1,0,0,3,0,0,0,0,0,0,0,0,0,0,0],[5,4,-1,-1,5,-1,-1,-1]],
+    ["GUT",134.0,16,[6,1,27,11,6,2,3,5,0,0,0,0,0,0,0,0],[0,4,2,0,5,5,4,5]],
+    ["CHEST",124.0,16,[2,4,20,3,2,4,4,36,0,0,0,0,0,0,0,0],[0,0,2,0,4,0,5,0]],
+    ["TOE",134.0,16,[1,3,16,12,2,5,0,0,0,4,0,4,0,0,0,0],[0,2,4,2,5,5,-1,-1]],
+    ["FONK",132.0,16,[1,0,0,0,8,1,8,8,0,5,0,0,0,0,0,0],[0,-1,-1,-1,5,5,0,5]],
+    ["SIN",134.0,16,[2,4,2,0,8,0,0,0,0,0,0,0,0,0,0,0],[5,5,5,-1,5,-1,-1,-1]],
+    ["SND",134.0,16,[3,6,3,6,11,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,5,-1,-1,0]],
+    ["CG",134.0,16,[2,2,3,0,1,1,1,0,0,0,0,0,0,0,0,0],[0,5,5,-1,0,0,0,-1]],
+    ["FOLDE",134.0,16,[2,16,18,6,28,6,4,1,0,0,0,0,0,0,0,0],[0,0,2,0,5,5,5,5]],
+    ["TD",134.0,16,[15,3,16,2,53,4,3,3,0,0,0,0,0,0,0,0],[0,0,4,0,0,4,0,0]],
+    0,
+    0,
+    ["",134.0,16,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,2,0,0,0]],
+    ["",136.0,16,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,-1,0,-1,-1,-1]],
+    ["",120.0,16,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[-1,-1,-1,-1,-1,-1,-1,-1]],
+    ["G14",120.0,16,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,-1,-1,-1,-1,-1,0]],
+    ["26-05",120.0,16,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[-1,-1,-1,-1,-1,-1,-1,-1]],
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    ["ZZ",134.0,16,[4,5,36,2,3,3,7,0,0,0,0,0,0,0,0,0],[0,0,2,0,0,0,0,-1]],
+    ["WALE",134.0,16,[9,8,16,30,2,1,7,4,0,0,0,0,0,0,0,0],[2,0,0,2,0,0,0,0]],
+    ["LEFTIST",134.0,16,[2,1,6,3,6,1,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,-1,-1]],
+    ["WTAB",135.0,16,[1,6,2,21,3,5,3,0,0,0,0,0,0,0,0,0],[0,0,0,2,5,5,5,5]],
+    ["NICE2",135.0,16,[4,4,6,41,7,7,5,3,0,0,0,0,0,0,0,0],[0,0,0,2,0,0,0,0]],
+    ["EXP",134.0,16,[2,1,33,0,3,3,0,0,0,0,0,0,0,0,0,0],[2,0,2,-1,5,5,4,-1]],
+    ["MEDITATION",134.0,16,[1,2,18,0,5,0,0,0,16,0,0,0,0,0,0,0],[0,0,2,4,5,4,4,-1]],
+    ["Stab",134.0,16,[1,3,16,0,3,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,2,4,0,0,0]],
+    ["MINNIE",134.0,16,[1,2,11,3,2,0,4,0,0,6,0,0,0,0,0,0],[0,0,2,0,2,4,0,0]],
+    ["",134.0,16,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,2,2,-1,0,0,0,0]],
+    ["TRAYRM",134.0,16,[4,5,18,3,1,6,2,0,0,0,4,0,0,0,0,0],[0,0,2,2,0,0,0,-1]],
+    ["",134.0,16,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,2,2,-1,4,-1,-1,-1]],
+    ["",134.0,16,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,2,5,5,5,0,0]],
+    ["",134.0,16,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,2,-1,0,0,0,0]],
+    ["FZERO",134.0,16,[2,1,0,12,2,24,0,33,0,0,0,1,0,0,0,0],[5,5,5,5,5,5,-1,2]],
+    ["FZERO2",134.0,16,[1,1,1,9,4,176,0,23,0,0,0,0,0,0,0,0],[5,5,5,5,5,5,-1,2]],
+    ["TRAUMA",134.0,16,[1,12,20,2,3,3,11,4,0,0,0,16,9,0,0,0],[0,0,2,0,0,0,0,4]],
+    ["RAWBIZ",134.0,16,[4,4,6,4,8,8,1,5,0,14,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]],
+    ["SPARC",134.0,16,[4,6,9,14,9,0,0,0,2,2,0,0,0,0,0,0],[0,0,0,2,5,-1,-1,-1]],
+    ["50",134.0,16,[4,22,4,4,21,1,0,0,0,0,0,0,0,0,0,0],[0,2,0,0,6,6,-1,-1]],
+    ["MINE",134.0,16,[2,1,0,0,6,0,0,0,0,0,0,0,0,0,0,0],[0,6,-1,-1,6,-1,-1,-1]],
+    ["RECT",134.0,16,[7,12,27,8,12,2,2,0,2,6,0,0,0,0,0,0],[2,2,2,0,2,6,0,-1]],
+    ["LUSH",134.0,16,[5,127,0,0,12,72,8,0,0,0,0,0,0,0,0,0],[0,2,-1,-1,6,5,7,-1]],
+    ["LUSH222",134.0,16,[6,496,0,0,16,71,18,0,0,0,0,0,0,0,0,0],[0,2,-1,-1,6,5,4,-1]],
+    ["HARD",134.0,16,[8,6,8,3,20,0,1,0,0,0,0,0,0,0,0,0],[2,0,0,7,2,6,7,-1]],
+    ["UNYUN",134.0,16,[1,32,32,12,4,3,1,0,0,0,0,0,0,0,0,0],[0,2,2,2,5,6,4,-1]],
+    ["EMBER",134.0,16,[4,5,24,3,0,0,16,0,0,0,0,0,0,0,0,0],[0,2,2,0,-1,-1,4,-1]],
+    ["LOIK",134.0,16,[7,0,24,0,5,3,0,0,0,0,0,0,0,0,0,0],[0,-1,2,-1,6,6,-1,-1]],
+    ["QU",134.0,16,[6,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0],[0,-1,-1,-1,5,-1,-1,-1]],
+    ["RHY2",134.0,16,[6,36,20,0,0,6,9,0,0,0,0,0,0,0,0,0],[0,2,2,-1,5,6,5,-1]],
+    ["RHYTHM",134.0,16,[6,18,20,0,12,6,4,0,0,0,0,0,0,0,0,0],[0,2,2,-1,5,6,5,-1]],
+    ["Template",134.0,16,[4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[-1,-1,-1,-1,-1,-1,-1,-1]]
+  ];
+  TEST = [['', 120, 16, [4, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, -1, -1, 0, -1, -1, -1]]];
+  MACHINES = ['Single Player', 'Multi Player', 'Subtracks', 'MIDI', 'Grainer', 'Wavefinder', 'Waveswarmer', 'Stretcher'];
+  state = {};
+
+  start() {
+    const base = { bank: 1, pattern: 16, track: -1, pane: 'details', target: null, what: 'all', step: 0, history: [{ data: this.SAVED }], review: false };
+    const screen = this.props.screen ?? 'patterns';
+    if (screen === 'selected') return { ...base, track: 3 };
+    if (screen === 'move') return { ...base, pane: 'move', target: { p: 19, t: -1 } };
+    if (screen === 'copy') return { ...base, pane: 'copy', target: { p: 29, t: -1 } };
+    if (screen === 'track') return { ...base, track: 3, pane: 'move', target: { p: 19, t: 5 } };
+    if (screen === 'clear') return { ...base, pane: 'clear', what: 'trigs' };
+    if (screen === 'transfer') return { ...base, bank: 0, pane: 'transfer', target: { p: 1, t: -1 } };
+    return base;
+  }
+
+  now() { return { ...this.start(), ...this.state }; }
+  slot(p) { return 'ABCDEFGH'[Math.floor(p / 16)] + String((p % 16) + 1).padStart(2, '0'); }
+  group(t) { return t < 8 ? 0 : t < 12 ? 1 : t < 15 ? 2 : 3; }
+  head(t) { return [String(t + 1), 'B' + (t - 7), 'S' + (t - 11), 'M'][this.group(t)]; }
+  kind(t, one) {
+    const g = this.group(t);
+    if (g) return ['', 'Bus ' + (t - 7), 'Send FX ' + (t - 11), 'Mix'][g];
+    return one && one[4][t] >= 0 ? this.MACHINES[one[4][t]] : 'Empty';
+  }
+  cell(one, t) { return !one ? 'none' : one[3][t] ? 'trigs' : t < 8 && one[4][t] >= 0 ? 'sound' : 'none'; }
+  trigs(n) { return n === 1 ? '1 trig' : n + ' trigs'; }
+
+  commit(data, slot, text, next) {
+    const s = this.now();
+    this.setState({ history: [...s.history.slice(0, s.step + 1), { data, slot, text }], step: s.step + 1, pane: 'details', target: null, ...next });
+  }
+
+  // The two tracks trade contents inside one pattern. Elsewhere the moved
+  // track replaces the one there and its old place becomes empty.
+  moveTrack(data, from, t, to, u) {
+    const copy = (one) => one ? [one[0], one[1], one[2], [...one[3]], [...one[4]]] : ['', 120, 16, Array(16).fill(0), Array(8).fill(-1)];
+    const next = [...data];
+    next[from] = copy(data[from]);
+    if (to !== from) next[to] = copy(data[to]);
+    const a = next[from];
+    const b = next[to];
+    const same = to === from;
+    const held = [b[3][u], b[4][u]];
+    b[3][u] = data[from][3][t];
+    b[4][u] = data[from][4][t];
+    a[3][t] = same ? held[0] : 0;
+    a[4][t] = same ? held[1] : -1;
+    return next;
+  }
+
+  renderVals() {
+    const s = this.now();
+    const theme = this.props.theme ?? 'system';
+    const data = s.history[s.step].data;
+    const transfer = s.pane === 'transfer';
+    const shown = transfer ? this.TEST : data;
+    const one = data[s.pattern];
+    const slot = this.slot(s.pattern);
+    const isTrack = s.track >= 0;
+    const name = one ? one[0] || 'Untitled' : '';
+    const placing = ['move', 'copy', 'transfer'].includes(s.pane);
+    const byTrack = s.pane === 'move' && isTrack;
+    const target = placing ? s.target : null;
+    const self = (p, t) => !transfer && p === s.pattern && (!byTrack || t === s.track);
+
+    const place = (p, t) => {
+      if (self(p, t)) return;
+      if (transfer) return this.commit(data, slot, 'Copied to TEST ' + this.slot(p) + '.', { bank: Math.floor(s.pattern / 16) });
+      const to = this.slot(p);
+      const there = data[p];
+      if (byTrack) {
+        const swap = p === s.pattern;
+        return this.commit(this.moveTrack(data, s.pattern, s.track, p, t), slot, 'T' + (s.track + 1) + (swap ? ' swapped with T' + (t + 1) + '.' : ' moved to ' + to + ' T' + (t + 1) + '.'), { pattern: p, track: t });
+      }
+      const next = [...data];
+      next[p] = one;
+      if (s.pane === 'move') next[s.pattern] = there || 0;
+      return this.commit(next, slot, (s.pane === 'copy' ? 'Copied to ' : there ? 'Swapped with ' : 'Moved to ') + to + '.', { pattern: p, track: -1 });
+    };
+    const select = (p, t) => this.setState({ pattern: p, track: t, pane: 'details', target: null });
+    const act = (p, t) => placing ? place(p, t) : s.pane === 'clear' ? undefined : select(p, t);
+    const hover = (p, t) => { if (placing) this.setState({ target: self(p, t) ? null : { p, t } }); };
+
+    const rows = Array.from({ length: 16 }, (_, i) => {
+      const p = s.bank * 16 + i;
+      const row = shown[p];
+      const own = !transfer && p === s.pattern;
+      return {
+        slot: this.slot(p), name: row ? row[0] || 'Untitled' : '—', bpm: row ? row[1] : '', empty: !row,
+        on: own && !isTrack, target: !!target && target.p === p && !byTrack,
+        hover: () => { if (!byTrack) hover(p, -1); },
+        pick: () => { if (!byTrack) act(p, -1); },
+        cells: Array.from({ length: 16 }, (_, t) => ({
+          first: t === 8 || t === 12 || t === 15,
+          label: this.slot(p) + ' T' + (t + 1) + ' · ' + this.kind(t, row) + (row && row[3][t] ? ' · ' + this.trigs(row[3][t]) : ''),
+          state: this.cell(row, t), on: own && isTrack && t === s.track, moving: own && byTrack && t === s.track,
+          off: byTrack && this.group(t) !== 0,
+          target: byTrack && !!target && target.p === p && target.t === t,
+          hover: () => { if (byTrack) hover(p, t); },
+          pick: (event) => { event.stopPropagation(); act(p, placing && !byTrack ? -1 : t); },
+        })),
+      };
+    });
+
+    let route = [];
+    let effects = [];
+    if (target) {
+      const there = shown[target.p];
+      const to = this.slot(target.p);
+      const from = byTrack ? 'T' + (s.track + 1) : slot;
+      if (byTrack) {
+        const swap = target.p === s.pattern;
+        const end = 'T' + (target.t + 1);
+        const old = this.cell(there, target.t) !== 'none';
+        route = [{ name: this.kind(s.track, one), path: slot + ' ' + from + ' → ' + to + ' ' + end }];
+        if (swap && old) route.push({ name: this.kind(target.t, there), path: slot + ' ' + end + ' → ' + slot + ' ' + from });
+        effects = ['The sound, trigs, parameter locks and modulation move together.'];
+        if (!swap && old) effects.push(to + ' ' + end + ' (' + this.kind(target.t, there) + ', ' + this.trigs(there[3][target.t]) + ') is replaced.');
+        if (!swap) effects.push(slot + ' ' + from + ' becomes empty.');
+        effects.push('Bus and send FX settings stay with each pattern, so the track may sound different.');
+        if (swap) effects.pop();
+      } else {
+        route = [{ name, path: slot + ' → ' + (transfer ? 'TEST ' : '') + to }];
+        if (there && s.pane === 'move') route.push({ name: there[0] || 'Untitled', path: to + ' → ' + slot });
+        if (s.pane === 'move') effects = ['Song rows follow the patterns, so songs play the same.'];
+        else effects = [there ? to + ' ' + (there[0] || 'Untitled') + ' is replaced.' : to + ' is empty.'];
+        if (transfer) effects.push('[N] samples are already in TEST and keep its slots.', '[N] samples go to empty slots: [slots].', 'Both projects use the same files on the card. No audio is copied.');
+      }
+    }
+
+    const choices = [
+      ['all', isTrack ? 'Whole track' : 'Whole pattern', isTrack ? 'Trigs, locks and sound.' : 'Trigs, locks, sounds, name and settings. The slot becomes empty.'],
+      ['trigs', 'Sequence only', 'Trigs and locks go. Sounds and effects stay.'],
+      ['sound', isTrack ? 'Sound only' : 'Kit only', 'Sounds and effects reset. Trigs and locks stay.'],
+    ];
+    const applyClear = () => {
+      const next = [...data];
+      const hit = (t) => !isTrack || t === s.track;
+      next[s.pattern] = s.what === 'all' && !isTrack ? 0 : [one[0], one[1], one[2],
+        one[3].map((n, t) => hit(t) && s.what !== 'sound' ? 0 : n), one[4].map((m, t) => hit(t) && s.what !== 'trigs' ? -1 : m)];
+      this.commit(next, slot, (isTrack ? 'T' + (s.track + 1) + ': ' : '') + choices.find(([id]) => id === s.what)[1] + ' cleared.');
+    };
+    const go = (pane) => () => this.setState({ pane, target: null, bank: pane === 'transfer' ? 0 : Math.floor(s.pattern / 16) });
+    const isAudio = s.track < 8;
+
+    return {
+      rootClass: theme === 'system' ? 'tv-root' : 'tv-root ' + theme,
+      dirty: s.step > 0, clean: s.step === 0, dirtyLabel: s.step + ' unsaved',
+      cantUndo: s.step === 0, cantRedo: s.step === s.history.length - 1,
+      undo: () => this.setState({ step: s.step - 1, pane: 'details', target: null }),
+      redo: () => this.setState({ step: s.step + 1, pane: 'details', target: null }),
+      isReview: s.review, openReview: () => this.setState({ review: true }), closeReview: () => this.setState({ review: false }),
+      changes: s.history.slice(1, s.step + 1).map(({ slot: at, text }) => ({ slot: at, text })),
+      banks: [...'ABCDEFGH'].map((bank, i) => {
+        const used = shown.slice(i * 16, i * 16 + 16).filter(Boolean).length;
+        return { name: bank, used, vacant: !used, on: s.bank === i, label: 'Bank ' + bank + ', ' + used + ' of 16 patterns', pick: () => this.setState({ bank: i, target: null }) };
+      }),
+      heads: Array.from({ length: 16 }, (_, t) => ({ name: this.head(t), title: 'T' + (t + 1) + ([' · Audio', '', '', ''][this.group(t)] || ' · ' + this.kind(t)), first: t === 8 || t === 12 || t === 15 })),
+      rows, leave: () => { if (placing && s.target) this.setState({ target: null }); },
+      isDetails: s.pane === 'details', isPlacing: placing, isClear: s.pane === 'clear', isTransfer: transfer,
+      isTrack, isPattern: !isTrack, hasData: !!one, showTracks: !!one && !isTrack,
+      title: slot + (isTrack ? ' T' + (s.track + 1) : ''), subtitle: isTrack ? this.kind(s.track, one) : name, patternName: slot + ' ' + name,
+      summary: !one ? 'This pattern is empty.' : isTrack ? this.trigs(one[3][s.track]) + ' in ' + slot + ' ' + name + '.' : one[1] + ' BPM · ' + one[2] + ' steps',
+      tracks: !one ? [] : Array.from({ length: 16 }, (_, t) => ({ name: 'T' + (t + 1), kind: this.kind(t, one), trigs: one[3][t] ? this.trigs(one[3][t]) : '', pick: () => select(s.pattern, t) })),
+      cantMove: isTrack && !isAudio, moveTitle: isTrack && !isAudio ? 'Only audio tracks can move' : 'Move or swap',
+      showPattern: () => select(s.pattern, -1),
+      startMove: go('move'), startCopy: go('copy'), startClear: go('clear'), startTransfer: go('transfer'),
+      stop: () => this.setState({ pane: 'details', target: null, bank: Math.floor(s.pattern / 16) }),
+      verb: s.pane === 'move' ? 'Move' : 'Copy', canTransfer: s.pane === 'copy',
+      hint: byTrack ? 'Click an audio track in any pattern. In ' + slot + ', the two tracks swap. In another pattern, this track replaces the one there.'
+        : s.pane === 'move' ? 'Click a destination in any bank. If it’s occupied, the two patterns swap.' : 'Click a destination in any bank. A pattern already there is replaced.',
+      hasRoute: route.length > 0, route, effects: effects.map((text) => ({ text })),
+      choices: choices.map(([id, label, text]) => ({ name: label, text, on: s.what === id, pick: () => this.setState({ what: id }) })),
+      clearLabel: 'Clear ' + (s.what === 'all' ? (isTrack ? 'track' : 'pattern') : s.what === 'trigs' ? 'sequence' : isTrack ? 'sound' : 'kit'), applyClear,
+    };
+  }
+}
+</script>
+</body>
+</html>

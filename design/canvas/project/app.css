@@ -913,15 +913,6 @@
     gap: 4px;
     min-width: 0;
 
-    strong {
-      min-width: 0;
-      margin: 0 8px 0 6px;
-      overflow: hidden;
-      color: var(--strong-text);
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
     > label {
       margin-left: 8px;
     }
@@ -930,10 +921,84 @@
       flex: 1;
       color: var(--quiet-text);
     }
+
+    > button + span {
+      margin-left: 6px;
+    }
   }
 
   @media (max-height: 500px) {
     height: 80px;
+  }
+}
+
+/* The whole table on the left, the wave being heard on the right. */
+.Waveforms {
+  display: grid;
+  min-height: 0;
+
+  &:has(> .is-cycle) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
+.Player .Pitch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--quiet-text);
+
+  input {
+    width: 200px;
+    height: 4px;
+    margin: 0;
+    background: var(--border-color);
+    appearance: none;
+
+    &::-webkit-slider-thumb {
+      width: 12px;
+      height: 12px;
+      background: var(--text-color);
+      border-radius: 50%;
+      appearance: none;
+    }
+  }
+
+  span {
+    width: 22px;
+  }
+}
+
+.Waveform > .WaveHighlight {
+  position: absolute;
+  inset-block: 0;
+  background: var(--accent-selected);
+  pointer-events: none;
+}
+
+.WaveCells {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  font-size: 9px;
+  color: var(--quiet-text);
+  pointer-events: none;
+
+  > span {
+    display: flex;
+    flex: 1 1 0;
+    align-items: end;
+    justify-content: center;
+    min-width: 0;
+    padding-bottom: 2px;
+    white-space: nowrap;
+    text-shadow: 0 0 3px var(--bg-canvas);
+
+    & + span {
+      border-left: 1px solid var(--border-color);
+    }
   }
 }
 
@@ -978,11 +1043,210 @@
   margin-top: 14px;
 }
 
+.TopBar > nav a.Button {
+  text-decoration: none;
+}
+
+.Slots > .Where {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 0 12px;
+  color: var(--strong-text);
+}
+
+.Slots > .Legend {
+  display: flex;
+  flex: none;
+  gap: 16px;
+  padding: 7px 12px;
+  font-size: 10px;
+  color: var(--quiet-text);
+  border-top: 1px solid var(--border-color);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .Track {
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+  }
+}
+
+.Scroll .PatternTable {
+  th,
+  td {
+    height: 25px;
+    padding: 0 8px;
+  }
+
+  th:first-child {
+    min-width: 0;
+    padding-left: 12px;
+  }
+
+  /* Name takes the spare width. The tracks keep theirs. */
+  td:nth-child(2) {
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .TrackCell {
+    width: 19px;
+    min-width: 19px;
+    padding: 0 1px;
+    font-size: 9px;
+    text-align: center;
+  }
+
+  /* Audio, bus, send FX and mix tracks can't trade places. */
+  .TrackCell[data-first='true'] {
+    width: 26px;
+    min-width: 26px;
+    padding-left: 8px;
+  }
+
+  td:last-child {
+    width: 27px;
+    padding-right: 8px;
+  }
+}
+
+/*
+  The fill shows what a track holds: a small square for empty, a dot for a sound
+  without trigs, and a tint for trigs. A border means selected, or the
+  destination of a move. The track being moved is solid.
+*/
+.tv-root .Track {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+
+  &[data-state='none']::before {
+    width: 3px;
+    height: 3px;
+    content: '';
+    background: var(--border-canvas);
+  }
+
+  &[data-state='sound']::before {
+    width: 5px;
+    height: 5px;
+    content: '';
+    background: color-mix(in srgb, var(--accent) 65%, var(--bg-canvas));
+    border-radius: 50%;
+  }
+
+  &[data-state='trigs'] {
+    background: color-mix(in srgb, var(--accent) 45%, var(--bg-canvas));
+  }
+
+  &:hover:not(:disabled),
+  &[aria-pressed='true'],
+  &[data-target='true'] {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  &[data-moving='true'] {
+    background: var(--accent);
+
+    &::before {
+      display: none;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.3;
+  }
+}
+
+.PatternTable tr[data-target='true'] {
+  background: var(--accent-expanded);
+  box-shadow: inset 2px 0 var(--accent);
+}
+
+.PaneBody .Tracks {
+  display: grid;
+  border-top: 1px solid var(--border-color);
+
+  .Button {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    height: 23px;
+    padding: 0 4px;
+    background: transparent;
+    text-align: left;
+    justify-content: stretch;
+
+    &:hover {
+      background: var(--accent-modified-hover);
+    }
+
+    b {
+      font-weight: normal;
+      color: var(--accent);
+    }
+
+    small {
+      color: var(--quiet-text);
+    }
+  }
+}
+
+.PaneBody .Choices {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+
+  .Button {
+    display: grid;
+    gap: 4px;
+    height: auto;
+    padding: 8px 10px;
+    justify-content: stretch;
+    text-align: left;
+    line-height: 1.4;
+    white-space: normal;
+  }
+}
+
 /* Small windows keep every control and drop the counts. */
 @media (max-width: 760px) {
+  .TopBar {
+    flex-wrap: wrap;
+  }
+
   .TopBar > nav {
     margin-left: 2px;
     padding-left: 6px;
+  }
+
+  /* The views of a mode get their own row. */
+  .TopBar > nav[aria-label='Sample views'] {
+    order: 1;
+    width: 100%;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
   }
 
   .TopBar > nav .Button {
@@ -999,5 +1263,9 @@
 
   .Slots > nav[aria-label='Usage filters'] .Button > span {
     display: none;
+  }
+
+  .Player .Pitch input {
+    width: 100px;
   }
 }

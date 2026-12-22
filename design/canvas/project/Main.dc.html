@@ -46,6 +46,10 @@ body{margin:0}
 <main class="Editor">
 <header class="TopBar">
   <button type="button" class="Button ProjectButton" aria-haspopup="true" aria-expanded="{{ menuOpen }}" title="Switch project or folder" onClick="{{ toggleMenu }}">{{ projectName }}<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5"></path></svg></button>
+  <nav aria-label="Editing mode">
+    <a class="Button" href="Patterns.dc.html">Patterns</a>
+    <button type="button" class="Button" aria-pressed="true">Samples</button>
+  </nav>
   <nav aria-label="Sample views">
     <sc-for list="{{ views }}" as="view" hint-placeholder-count="3">
       <button type="button" class="Button" aria-pressed="{{ view.on }}" onClick="{{ view.pick }}">{{ view.label }} <span>{{ view.count }}</span></button>
@@ -197,25 +201,42 @@ body{margin:0}
   <header>
     <button type="button" class="Button is-icon" aria-label="{{ playLabel }}" title="{{ playLabel }} (Space)" disabled="{{ cantPlay }}" onClick="{{ togglePlay }}">
       <sc-if value="{{ stopped }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"></path></svg></sc-if>
-      <sc-if value="{{ playing }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M2.5 2.5h9v9h-9z"></path></svg></sc-if>
+      <sc-if value="{{ showStop }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M2.5 2.5h9v9h-9z"></path></svg></sc-if>
+      <sc-if value="{{ showPause }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M3 2h3v10H3zM8 2h3v10H8z"></path></svg></sc-if>
     </button>
+    <sc-if value="{{ isSampleSound }}" hint-placeholder-val="{{ false }}">
     <button type="button" class="Button is-icon" aria-label="Loop" title="Loop" aria-pressed="{{ isLoop }}" onClick="{{ toggleLoop }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9.5 1.5l2 2-2 2M11.5 3.5H4a2.5 2.5 0 0 0-2.5 2.5v.5M4.5 12.5l-2-2 2-2M2.5 10.5H10A2.5 2.5 0 0 0 12.5 8v-.5"></path></svg></button>
     <button type="button" class="Button is-icon" aria-label="Ping-pong" title="Ping-pong loop" aria-pressed="{{ isPing }}" onClick="{{ togglePing }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.2 2.5v9M12.8 2.5v9M3.5 7h7M5.5 5l-2 2 2 2M8.5 5l2 2-2 2"></path></svg></button>
-    <strong title="{{ heardPath }}">{{ heardName }}</strong>
-    <span>{{ duration }}</span>
+    </sc-if>
+    <sc-if value="{{ isSampleSound }}" hint-placeholder-val="{{ false }}"><span>{{ duration }}</span></sc-if>
+    <sc-if value="{{ isWaveSound }}" hint-placeholder-val="{{ true }}"><label class="Pitch" title="Preview pitch"><input type="range" aria-label="Preview pitch" min="24" max="72" step="1" value="{{ note }}" onChange="{{ onNote }}"><span>{{ noteName }}</span></label><span></span></sc-if>
     <sc-if value="{{ canCompare }}" hint-placeholder-val="{{ false }}">
       <button type="button" class="Button" aria-pressed="{{ hearCurrent }}" title="{{ currentPath }}" onClick="{{ playCurrent }}">Current</button>
       <button type="button" class="Button" aria-pressed="{{ hearNew }}" title="{{ candidate }}" onClick="{{ playNew }}">New</button>
     </sc-if>
     <label class="Check"><span><input type="checkbox" checked="{{ autoPlay }}" onChange="{{ toggleAuto }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"></path></svg></span>Play on select</label>
   </header>
+  <div class="Waveforms">
   <div class="Waveform">
-    <sc-if value="{{ hasWave }}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{ hasTable }}" hint-placeholder-val="{{ true }}">
+      <b class="WaveHighlight" ref="{{ highlightRef }}" aria-hidden="true"></b>
+      <svg role="img" aria-label="Wavetable" viewBox="0 0 600 60" preserveAspectRatio="none"><path d="M0 29.5H600V30.5H0Z" style="fill: var(--separator-color)"></path><path d="{{ wave }}" style="fill: var(--text-color)"></path></svg>
+      <div class="WaveCells" aria-hidden="true"><sc-for list="{{ cells }}" as="cell" hint-placeholder-count="12"><span>{{ cell.label }}</span></sc-for></div>
+      <input type="range" aria-label="Wave" min="-0.5" max="{{ waveEnd }}" step="any" value="{{ wavePosition }}" onPointerDown="{{ pressWave }}" onChange="{{ onWave }}" onKeyDown="{{ waveKey }}">
+      <i ref="{{ cursorRef }}" aria-hidden="true"></i>
+    </sc-if>
+    <sc-if value="{{ hasWave }}" hint-placeholder-val="{{ false }}">
       <svg role="img" aria-label="Waveform" viewBox="0 0 600 60" preserveAspectRatio="none"><path d="M0 29.5H600V30.5H0Z" style="fill: var(--separator-color)"></path><path d="{{ wave }}" style="fill: var(--text-color)"></path></svg>
       <input type="range" aria-label="Playhead" min="0" max="1000" value="{{ seekValue }}" onChange="{{ onSeek }}">
       <i ref="{{ cursorRef }}" aria-hidden="true"></i>
     </sc-if>
     <sc-if value="{{ noWave }}" hint-placeholder-val="{{ false }}"><span>{{ noWaveText }}</span></sc-if>
+  </div>
+  <sc-if value="{{ hasTable }}" hint-placeholder-val="{{ true }}">
+  <div class="Waveform is-cycle">
+    <svg role="img" aria-label="Wave playing now" viewBox="0 0 256 60" preserveAspectRatio="none"><path d="M0 29.5H256V30.5H0Z" style="fill: var(--separator-color)"></path><path ref="{{ cycleRef }}" fill="none" vector-effect="non-scaling-stroke" style="stroke: var(--text-color); stroke-width: 1.4"></path></svg>
+  </div>
+  </sc-if>
   </div>
 </section>
 <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}"><div class="MenuShade" style="top: 41px" onClick="{{ toggleMenu }}"></div></sc-if>
@@ -330,6 +351,7 @@ class Component extends DCLogic {
       stage: 'editor', project: '26L', saved: null, history: [{ at: {}, files: {} }], step: 0, target: null, view: 'banks', bank: 0, filter: 'All',
       selected: 4, pane: 'details', folder: D, query: '', candidate: '', hear: 'current', autoPlay: true,
       mode: 'once', playing: false, seek: 0, menu: false, dialog: '', next: null, justSaved: false,
+      spot: 0, note: 36,
     };
     const layout = { at: { 1: 25, 25: 1, 4: 8, 8: 4 }, files: { 3: D + 'events/bd-a1.wav', 7: '', 19: D + 'bd-06.wav' } };
     const edited = { ...base, history: [{ at: {}, files: {} }, layout], step: 1 };
@@ -632,16 +654,131 @@ class Component extends DCLogic {
     return this.cache[path];
   }
 
+  /*
+    Tonverk reads 2048 samples per wave unless the file name ends in _wt and
+    another size. It plays at most 64 waves, picked evenly from longer files.
+    The prototype only needs the count, so each stand-in wave is 256 samples.
+  */
+  table(path) {
+    this.tables = this.tables ?? {};
+    if (this.tables[path]) return this.tables[path];
+    const number = Number((this.base(path).match(/^wt-(\d+)/) ?? [])[1]);
+    const count = { 1: 4, 2: 64, 3: 12, 4: 2, 5: 8, 7: 64, 8: 2, 12: 9 }[number] ?? 64;
+    const size = 256;
+    const data = new Float32Array(count * size);
+    const turn = Math.PI * 2;
+    for (let wave = 0; wave < count; wave++) {
+      const p = count === 1 ? 0 : wave / (count - 1);
+      for (let i = 0; i < size; i++) {
+        const x = i / size;
+        const sine = Math.sin(x * turn);
+        const saw = 1 - 2 * x;
+        const fm = Math.sin(x * turn + Math.sin(x * turn * 3) * p * 4);
+        data[wave * size + i] = (number % 2 ? sine * (1 - p) + fm * p : sine * (1 - p) + saw * p) * 0.8;
+      }
+    }
+    const columns = 600;
+    let top = '';
+    let bottom = '';
+    for (let x = 0; x < columns; x++) {
+      const first = Math.floor(x * data.length / columns);
+      const last = Math.max(first + 1, Math.floor((x + 1) * data.length / columns));
+      const part = data.subarray(first, last);
+      top += (x ? 'L' : 'M') + x + ' ' + (29.6 - Math.max(...part) * 28).toFixed(1);
+      bottom = 'L' + x + ' ' + (30.4 - Math.min(...part) * 28).toFixed(1) + bottom;
+    }
+    this.tables[path] = { data, size, count, path: top + bottom + 'Z' };
+    return this.tables[path];
+  }
+
+  heardTable(s) {
+    const path = this.heard(s);
+    return s.view === 'waves' && path && !this.buildData().missing.has(path) ? this.table(path) : null;
+  }
+
+  // A wave sits in the middle of its column, so the highlight reaches half a wave each way.
+  // The spot runs from 0 to 1, so every table opens at the same relative place.
+  // Rounding keeps whole waves whole for the arrow keys.
+  waveAt(count) {
+    return Math.round(this.now().spot * (count - 1) * 1e6) / 1e6;
+  }
+
+  showWave() {
+    const table = this.heardTable(this.now());
+    if (!table) return;
+    const width = 100 / table.count;
+    const at = this.waveAt(table.count);
+    if (this.highlight) { this.highlight.style.left = at * width + '%'; this.highlight.style.width = width + '%'; }
+    if (this.cursor) this.cursor.style.left = (at + 0.5) * width + '%';
+    if (this.cycle) this.cycle.setAttribute('d', this.cyclePath(table, at));
+  }
+
+  // The single wave being heard, blended between its neighbors.
+  cyclePath({ data, size, count }, position) {
+    const left = Math.floor(position);
+    const right = Math.min(count - 1, left + 1);
+    const blend = position - left;
+    let path = '';
+    for (let i = 0; i < size; i += 2) {
+      const value = data[left * size + i] * (1 - blend) + data[right * size + i] * blend;
+      path += (i ? 'L' : 'M') + i + ' ' + (30 - value * 30).toFixed(1);
+    }
+    return path;
+  }
+
+  moveWave(position) {
+    const table = this.heardTable(this.now());
+    if (!table || table.count < 2) return;
+    this.set({ spot: Math.max(0, Math.min(1, position / (table.count - 1))) });
+    this.showWave();
+  }
+
+  // Loops the one wave under the playhead, and glides when the playhead moves.
+  playTable() {
+    this.silence();
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    this.audio = this.audio ?? new Audio();
+    this.audio.resume();
+    const node = this.audio.createScriptProcessor(1024, 0, 1);
+    let phase = 0;
+    let smooth = null;
+    node.onaudioprocess = (event) => {
+      const out = event.outputBuffer.getChannelData(0);
+      const s = this.now();
+      const table = this.heardTable(s);
+      if (!table) { out.fill(0); return; }
+      const { data, size, count } = table;
+      const target = this.waveAt(count);
+      smooth = smooth ?? target;
+      const step = 440 * 2 ** ((s.note - 69) / 12) / this.audio.sampleRate;
+      for (let i = 0; i < out.length; i++) {
+        smooth += (target - smooth) * 0.002;
+        const wave = Math.max(0, Math.min(count - 1, smooth));
+        const left = Math.floor(wave);
+        const right = Math.min(count - 1, left + 1);
+        const at = Math.floor(phase * size);
+        out[i] = (data[left * size + at] * (1 - wave + left) + data[right * size + at] * (wave - left)) * 0.5;
+        phase = (phase + step) % 1;
+      }
+    };
+    node.connect(this.audio.destination);
+    this.node = node;
+    this.set({ playing: true });
+  }
+
   place(fraction) { if (this.cursor) this.cursor.style.left = 'min(' + fraction * 100 + '%, 100% - 1px)'; }
 
   silence() {
     cancelAnimationFrame(this.frame);
+    if (this.node) { this.node.onaudioprocess = null; this.node.disconnect(); this.node = null; }
     if (this.source) { this.source.onended = null; try { this.source.stop(); } catch (error) { /* already ended */ } this.source = null; }
   }
 
-  stop() { this.silence(); this.place(0); if (this.now().playing) this.set({ playing: false, seek: 0 }); }
+  stop() { this.silence(); if (this.now().view !== 'waves') this.place(0); if (this.now().playing) this.set({ playing: false, seek: 0 }); }
 
   play(path, from, mode = this.now().mode) {
+    if (this.now().view === 'waves') { this.playTable(); return; }
     this.silence();
     const sound = this.render(path);
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -804,6 +941,7 @@ class Component extends DCLogic {
     const heardPath = this.heard(isBrowse || isMove ? s : { ...s, pane: 'details' });
     const lost = d.missing.has(heardPath);
     const sound = heardPath && !lost ? this.render(heardPath) : null;
+    const table = this.heardTable(isBrowse || isMove ? s : { ...s, pane: 'details' });
     const cantAssign = !isBrowse || !s.candidate || s.selected == null || this.isOff(s.selected) || s.candidate === path;
     const assign = () => { if (!cantAssign) this.commit(s.selected, s.candidate); };
 
@@ -945,18 +1083,37 @@ class Component extends DCLogic {
       autoPlay: s.autoPlay, toggleAuto: () => this.set({ autoPlay: !s.autoPlay }),
       cantAssign, assign, assignTitle: s.candidate ? 'Use ' + this.base(s.candidate) + ' in ' + slotName + ' (Return)' : 'Choose a file first', candidate: s.candidate,
 
-      playing: s.playing, stopped: !s.playing, playLabel: s.playing ? 'Stop' : 'Play', cantPlay: !sound,
+      isWaveSound: isWaves, isSampleSound: !isWaves,
+      stopped: !s.playing, showStop: s.playing && !isWaves, showPause: s.playing && isWaves,
+      playLabel: s.playing ? (isWaves ? 'Pause' : 'Stop') : 'Play', cantPlay: !sound,
+      hasTable: Boolean(table), waveCount: table ? table.count : 1, waveEnd: table ? table.count - 0.5 : 0.5, wavePosition: table ? this.waveAt(table.count) : 0,
+      cells: table ? Array.from({ length: table.count }, (_, i) => ({
+        label: table.count <= 16 || i === 0 || (i + 1) % 8 === 0 ? String(i + 1) : '',
+      })) : [],
+      note: s.note, noteName: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][s.note % 12] + (Math.floor(s.note / 12) - 1),
+      onNote: (event) => this.set({ note: Number(event.target.value) }),
+      // A click lands on a whole wave. Dragging on blends between waves.
+      pressWave: () => { this.pressed = true; },
+      cycleRef: (element) => { this.cycle = element; if (element) this.showWave(); },
+      onWave: (event) => { const value = Number(event.target.value); this.moveWave(this.pressed ? Math.round(value) : value); this.pressed = false; },
+      waveKey: (event) => {
+        const at = this.waveAt(table.count);
+        const next = { ArrowLeft: Math.ceil(at) - 1, ArrowRight: Math.floor(at) + 1, Home: 0, End: table.count - 1 }[event.key];
+        if (event.key === ' ') { event.preventDefault(); this.toggle(); }
+        if (next !== undefined) { event.preventDefault(); this.moveWave(next); }
+      },
+      highlightRef: (element) => { this.highlight = element; if (element) this.showWave(); },
       togglePlay: () => this.toggle(),
       isLoop: s.mode !== 'once', isPing: s.mode === 'ping',
       toggleLoop: () => this.changeMode(s.mode === 'once' ? 'loop' : 'once'),
       togglePing: () => this.changeMode(s.mode === 'ping' ? 'loop' : 'ping'),
-      heardPath, heardName: heardPath ? this.base(heardPath) : '', duration: sound ? sound.seconds.toFixed(2) + ' s' : '',
+      duration: sound ? sound.seconds.toFixed(2) + ' s' : '',
       canCompare: isBrowse && Boolean(s.candidate) && Boolean(path) && !chosen.missing && s.candidate !== path,
       hearCurrent: s.hear === 'current', hearNew: s.hear === 'new',
       playCurrent: () => { this.set({ hear: 'current', seek: 0 }); this.play(path, 0); },
       playNew: () => { this.set({ hear: 'new', seek: 0 }); this.play(s.candidate, 0); },
-      hasWave: Boolean(sound), noWave: !sound, wave: sound ? sound.path : '',
-      noWaveText: lost ? 'File not found on the card' : s.selected == null ? 'Select a sample to preview' : 'Nothing to play',
+      hasWave: Boolean(sound) && !isWaves, noWave: !sound, wave: table ? table.path : sound ? sound.path : '',
+      noWaveText: lost ? 'File not found on the card' : s.selected == null ? 'Select a ' + noun + ' to preview' : 'Nothing to play',
       seekValue: s.seek,
       onSeek: (event) => {
         const seek = Number(event.target.value);
@@ -964,7 +1121,7 @@ class Component extends DCLogic {
         this.place(seek / 1000);
         if (s.playing) this.play(heardPath, seek / 1000);
       },
-      cursorRef: (element) => { this.cursor = element; },
+      cursorRef: (element) => { this.cursor = element; if (element) this.showWave(); },
     };
   }
 }

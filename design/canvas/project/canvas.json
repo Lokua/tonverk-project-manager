@@ -62,9 +62,9 @@
     },
     "System.dc.html": {
       "x": 0,
-      "y": 960,
+      "y": 1920,
       "w": 900,
-      "h": 1890,
+      "h": 2010,
       "title": "System · dark",
       "expand": "fill",
       "page": "current"
@@ -81,12 +81,82 @@
     },
     "SystemLight.dc.html": {
       "x": 980,
-      "y": 960,
+      "y": 1920,
       "w": 900,
-      "h": 1890,
+      "h": 2010,
       "title": "System · light",
       "expand": "fill",
       "page": "current"
+    },
+    "Patterns.dc.html": {
+      "x": 0,
+      "y": 960,
+      "w": 900,
+      "h": 580,
+      "title": "Patterns",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
+    },
+    "PatternTrack.dc.html": {
+      "x": 2940,
+      "y": 960,
+      "w": 900,
+      "h": 580,
+      "title": "Moving a track to another pattern",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
+    },
+    "PatternClear.dc.html": {
+      "x": 4900,
+      "y": 960,
+      "w": 900,
+      "h": 580,
+      "title": "Clearing a pattern",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
+    },
+    "PatternTransfer.dc.html": {
+      "x": 5880,
+      "y": 960,
+      "w": 900,
+      "h": 580,
+      "title": "Copying to another project",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
+    },
+    "PatternSelected.dc.html": {
+      "x": 980,
+      "y": 960,
+      "w": 900,
+      "h": 580,
+      "title": "A track selected",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
+    },
+    "PatternMove.dc.html": {
+      "x": 1960,
+      "y": 960,
+      "w": 900,
+      "h": 580,
+      "title": "Moving a pattern",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
+    },
+    "PatternCopy.dc.html": {
+      "x": 3920,
+      "y": 960,
+      "w": 900,
+      "h": 580,
+      "title": "Copying a pattern",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
     }
   },
   "order": [
@@ -95,6 +165,13 @@
     "ReviewChanges.dc.html",
     "DiscardChanges.dc.html",
     "Start.dc.html",
+    "Patterns.dc.html",
+    "PatternSelected.dc.html",
+    "PatternMove.dc.html",
+    "PatternTrack.dc.html",
+    "PatternCopy.dc.html",
+    "PatternClear.dc.html",
+    "PatternTransfer.dc.html",
     "System.dc.html",
     "SystemLight.dc.html"
   ],
@@ -102,15 +179,23 @@
     "row0": {
       "x": 0,
       "y": -260,
-      "text": "Application",
+      "text": "Samples",
       "kind": "title1",
       "maxW": 1840,
       "page": "current"
     },
     "row4": {
       "x": 0,
-      "y": 700,
+      "y": 1660,
       "text": "System",
+      "kind": "title1",
+      "maxW": 1840,
+      "page": "current"
+    },
+    "patterns": {
+      "x": 0,
+      "y": 700,
+      "text": "Patterns",
       "kind": "title1",
       "maxW": 1840,
       "page": "current"

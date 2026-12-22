@@ -11,13 +11,16 @@ Project settings for the global `canvas` skill.
   are listed at its top.
 - Theme: every artboard puts `tv-root` on its root element. Its Theme tweak
   (`system`, `light`, `dark`) sets the color scheme.
-- The **Current** page holds the approved design, in two sections: Application
-  and System. New explorations go on the **Staging** page.
+- The **Current** page holds the approved design, in three sections:
+  Samples, Patterns and System. New explorations go on the **Staging** page.
 - Keep artboards few. `Main.dc.html` is one clickable component with every
   view and usage state. Replace, ReviewChanges, DiscardChanges and Start only
-  import it with a different `screen`, and SystemLight imports System. Make
-  every change in `Main.dc.html`, `System.dc.html` or `app.css`. Do not add
-  artboards for window sizes or for states that can be clicked to.
+  import it with a different `screen`. `Patterns.dc.html` works the same way for
+  pattern mode, and the other Pattern artboards import it. SystemLight imports
+  System. Make every change in `Main.dc.html`, `Patterns.dc.html`,
+  `System.dc.html` or `app.css`. Give each main step of pattern mode its own
+  artboard, so reviewing it doesn't depend on clicking. Do not add artboards for
+  window sizes.
 - Every button has a background, and "on" buttons add a border. Fill a button
   with the accent only for the main action, and use the accent sparingly in the
   side panel.
