@@ -1,5 +1,8 @@
 // Full-file adaptation of Wave Pimp's WaveEditor/render.ts.
-export function drawWaveform(canvas: HTMLCanvasElement, buffer: AudioBuffer) {
+export function drawWaveform(
+  canvas: HTMLCanvasElement,
+  channels: Float32Array[],
+) {
   const width = canvas.clientWidth
   const height = canvas.clientHeight
   const context = canvas.getContext('2d')
@@ -17,9 +20,9 @@ export function drawWaveform(canvas: HTMLCanvasElement, buffer: AudioBuffer) {
   // Custom properties keep light-dark() unresolved, which a canvas rejects.
   const separator = colors.borderTopColor
   const waveform = colors.color
-  const channelHeight = height / buffer.numberOfChannels
+  const channelHeight = height / channels.length
 
-  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+  for (let channel = 0; channel < channels.length; channel++) {
     const top = channelHeight * channel
     const center = top + channelHeight / 2
     context.fillStyle = separator
@@ -35,13 +38,7 @@ export function drawWaveform(canvas: HTMLCanvasElement, buffer: AudioBuffer) {
     context.clip()
     context.fillStyle = waveform
     context.strokeStyle = waveform
-    drawChannel(
-      context,
-      buffer.getChannelData(channel),
-      width,
-      center,
-      channelHeight / 2,
-    )
+    drawChannel(context, channels[channel], width, center, channelHeight / 2)
     context.restore()
   }
 }

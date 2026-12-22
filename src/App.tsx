@@ -25,8 +25,10 @@ import {
   quit,
   restoreSelection,
   saveEdits,
+  savePreferences,
 } from './bridge'
 import { type Edits, listChanges, noEdits, toProjectEdits } from './edits'
+import { type Preferences, defaultPreferences } from './preferences'
 
 const Shell = styled.div`
   display: flex;
@@ -80,7 +82,7 @@ export default function App() {
   const [saving, setSaving] = useState(false)
   const [history, setHistory] = useState<Edits[]>([noEdits])
   const [step, setStep] = useState(0)
-  const [playOnSelect, setPlayOnSelect] = useState(true)
+  const [preferences, setPreferences] = useState(defaultPreferences)
   const [backup, setBackup] = useState('')
   const [dialog, setDialog] = useState<'review' | 'saved'>()
   const [leaving, setLeaving] = useState<Leaving>()
@@ -94,6 +96,9 @@ export default function App() {
     switch (message.type) {
       case 'references':
         setReferences(message.index)
+        break
+      case 'preferences':
+        setPreferences(message.preferences)
         break
       case 'close':
         if (!saving) {
@@ -196,6 +201,15 @@ export default function App() {
       disconnect()
     }
   }, [])
+
+  function onChangePreferences(changes: Partial<Preferences>) {
+    const next = {
+      ...preferences,
+      ...changes,
+    }
+    setPreferences(next)
+    savePreferences(next)
+  }
 
   function resetHistory() {
     setHistory([noEdits])
@@ -335,8 +349,8 @@ export default function App() {
               edits={edits}
               editable={editable}
               busy={busy}
-              playOnSelect={playOnSelect}
-              onChangePlayOnSelect={setPlayOnSelect}
+              preferences={preferences}
+              onChangePreferences={onChangePreferences}
               onEdit={onEdit}
               renderTopBar={renderTopBar}
             />

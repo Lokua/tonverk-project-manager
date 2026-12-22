@@ -1,0 +1,33 @@
+//! Small JSON files in the app's own support folder. Never on the card.
+
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+pub(crate) fn location(name: &str) -> io::Result<PathBuf> {
+    let home = std::env::home_dir()
+        .ok_or_else(|| io::Error::other("Home folder unavailable."))?;
+    Ok(home
+        .join("Library/Application Support/Tonverk Project Manager")
+        .join(name))
+}
+
+/// Returns `None` when the file does not exist yet.
+pub(crate) fn read<T: DeserializeOwned>(path: &Path) -> io::Result<Option<T>> {
+    match fs::read(path) {
+        Ok(data) => Ok(Some(serde_json::from_slice(&data)?)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+/// Replace the whole file at once, so a crash can't leave half of it.
+pub(crate) fn write(path: &Path, value: &impl Serialize) -> io::Result<()> {
+    fs::create_dir_all(path.parent().unwrap())?;
+    let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
+    fs::write(&temporary, serde_json::to_vec(value)?)?;
+    fs::rename(temporary, path)
+}

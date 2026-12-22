@@ -1,12 +1,12 @@
 //! Remember only the working folder and the last successfully opened project.
 
-use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
 use crate::card::Card;
+use crate::storage;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub(crate) struct Selection {
@@ -14,31 +14,21 @@ pub(crate) struct Selection {
     pub(crate) project: Option<PathBuf>,
 }
 
-fn location() -> io::Result<PathBuf> {
-    let home = std::env::home_dir()
-        .ok_or_else(|| io::Error::other("Home folder unavailable."))?;
-    Ok(home.join(
-        "Library/Application Support/Tonverk Project Manager/selection.json",
-    ))
-}
+const FILE: &str = "selection.json";
 
 pub(crate) fn load() -> io::Result<Option<Selection>> {
-    read(&location()?)
+    read(&storage::location(FILE)?)
 }
 
 fn read(path: &Path) -> io::Result<Option<Selection>> {
-    let data = match fs::read(path) {
-        Ok(data) => data,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            return Ok(None);
-        }
-        Err(error) => return Err(error),
-    };
-    let selection: Selection = serde_json::from_slice(&data)?;
-    if !selection.root.is_absolute() {
+    let selection: Option<Selection> = storage::read(path)?;
+    if selection
+        .as_ref()
+        .is_some_and(|saved| !saved.root.is_absolute())
+    {
         return Err(io::Error::other("Invalid saved card folder."));
     }
-    Ok(Some(selection))
+    Ok(selection)
 }
 
 pub(crate) fn save(card: &Card, index: Option<usize>) -> io::Result<()> {
@@ -48,18 +38,13 @@ pub(crate) fn save(card: &Card, index: Option<usize>) -> io::Result<()> {
             .and_then(|id| card.relative_project(id))
             .map(Path::to_owned),
     };
-    write(&location()?, &selection)
-}
-
-fn write(path: &Path, selection: &Selection) -> io::Result<()> {
-    fs::create_dir_all(path.parent().unwrap())?;
-    let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
-    fs::write(&temporary, serde_json::to_vec(selection)?)?;
-    fs::rename(temporary, path)
+    storage::write(&storage::location(FILE)?, &selection)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
 
     #[test]
@@ -73,7 +58,7 @@ mod tests {
             project: Some(project.clone()),
         };
         assert!(read(&path).unwrap().is_none());
-        write(&path, &selected).unwrap();
+        storage::write(&path, &selected).unwrap();
         let loaded = read(&path).unwrap().unwrap();
         assert_eq!(loaded.root, root);
         assert_eq!(loaded.project, Some(project.clone()));

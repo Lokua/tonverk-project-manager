@@ -10,7 +10,7 @@ import {
 
 import Button from './Button'
 import Details from './Details'
-import Player, { type AudioSource } from './Player'
+import Player from './Player'
 import MovePanel from './MovePanel'
 import ReplacePanel from './ReplacePanel'
 import {
@@ -38,6 +38,8 @@ import {
 import { type Filter, filters, poolRows } from './poolRows'
 import { cardPath, displayCardPath } from './usage'
 import { wavetableIds, wavetableRows } from './wavetables'
+import type { Preferences } from './preferences'
+import type { AudioSource } from './preview/useAudioBuffer'
 
 type Props = {
   project: string
@@ -47,8 +49,8 @@ type Props = {
   edits: Edits
   editable: boolean
   busy: boolean
-  playOnSelect: boolean
-  onChangePlayOnSelect: (enabled: boolean) => void
+  preferences: Preferences
+  onChangePreferences: (changes: Partial<Preferences>) => void
   onEdit: (update: (edits: Edits) => Edits) => void
   renderTopBar: (views: ReactNode) => ReactNode
 }
@@ -246,8 +248,8 @@ export default function SamplePool({
   edits,
   editable,
   busy,
-  playOnSelect,
-  onChangePlayOnSelect,
+  preferences,
+  onChangePreferences,
   onEdit,
   renderTopBar,
 }: Props) {
@@ -264,6 +266,7 @@ export default function SamplePool({
     Partial<Record<AudioKind, string>>
   >({})
   const [playRequest, setPlayRequest] = useState(0)
+  const { playOnSelect } = preferences
   const pointer = useRef('')
   const activeRow = useRef<HTMLTableRowElement>(null)
   const targetRow = useRef<HTMLTableRowElement>(null)
@@ -306,7 +309,9 @@ export default function SamplePool({
     const editable =
       event.target instanceof HTMLElement &&
       (event.target.isContentEditable ||
-        event.target.matches('input:not([type=checkbox]), select, textarea'))
+        event.target.matches(
+          'input:not([type=checkbox], [type=range]), select, textarea',
+        ))
 
     if (
       (!down && event.key !== 'ArrowUp') ||
@@ -868,11 +873,12 @@ export default function SamplePool({
         )}
       </Work>
       <Player
+        kind={kind}
         source={getSource()}
         missing={!hearNew && missing}
         playRequest={playRequest}
-        playOnSelect={playOnSelect}
-        onChangePlayOnSelect={onChangePlayOnSelect}
+        preferences={preferences}
+        onChangePreferences={onChangePreferences}
         compare={
           canCompare
             ? {

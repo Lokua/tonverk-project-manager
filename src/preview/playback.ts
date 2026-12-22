@@ -46,3 +46,12 @@ export function playbackFrame(mode: Mode, elapsed: number, length: number) {
 
   return last - Math.abs(phase - last)
 }
+
+export function listChannels(buffer: AudioBuffer) {
+  return Array.from(
+    {
+      length: buffer.numberOfChannels,
+    },
+    (_, channel) => buffer.getChannelData(channel),
+  )
+}

@@ -12,6 +12,7 @@ const outlines = {
 const solids = {
   play: 'M3 1.5v11l9-5.5z',
   stop: 'M2.5 2.5h9v9h-9z',
+  pause: 'M3 2h3v10H3zM8 2h3v10H8z',
 }
 
 type Props = {
@@ -19,7 +20,7 @@ type Props = {
 }
 
 export default function Icon({ name }: Props) {
-  if (name === 'play' || name === 'stop') {
+  if (name === 'play' || name === 'stop' || name === 'pause') {
     return (
       <svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
         <path d={solids[name]} />

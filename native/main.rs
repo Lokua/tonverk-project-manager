@@ -1,8 +1,10 @@
 mod audio;
 mod card;
 mod pool;
+mod preferences;
 mod references;
 mod selection;
+mod storage;
 mod table;
 mod usage;
 pub mod writer;
@@ -27,6 +29,7 @@ use wry::WebViewBuilder;
 
 use card::{Card, discover};
 use pool::Kind;
+use preferences::Preferences;
 
 #[derive(Deserialize, Serialize)]
 struct Edits {
@@ -53,6 +56,12 @@ struct Assignment {
 enum Message {
     Restore,
     Ready,
+    Preferences {
+        preferences: Preferences,
+    },
+    SavePreferences {
+        preferences: Preferences,
+    },
     Open {
         index: usize,
     },
@@ -138,6 +147,13 @@ fn main() -> Result<(), Box<dyn Error>> {
                 "hello" => Message::Restore,
                 "choose" => Message::Choose,
                 "quit" => Message::Quit,
+                command if command.starts_with("preferences:") => {
+                    let Ok(preferences) = serde_json::from_str(&command[12..])
+                    else {
+                        return;
+                    };
+                    Message::SavePreferences { preferences }
+                }
                 command if command.starts_with("save:") => {
                     let Ok(edits) = serde_json::from_str(&command[5..]) else {
                         return;
@@ -204,9 +220,25 @@ fn main() -> Result<(), Box<dyn Error>> {
             Event::UserEvent(Message::Choose | Message::Open { .. })
                 if saving || picking => {}
 
+            Event::UserEvent(Message::SavePreferences { preferences }) => {
+                if let Err(error) = preferences::save(&preferences) {
+                    eprintln!("Could not remember player settings: {error}");
+                }
+            }
             Event::UserEvent(Message::Restore) => {
                 let sender = sender.clone();
                 std::thread::spawn(move || {
+                    match preferences::load() {
+                        Ok(Some(preferences)) => {
+                            let _ = sender.send_event(Message::Preferences {
+                                preferences,
+                            });
+                        }
+                        Ok(None) => {}
+                        Err(error) => {
+                            eprintln!("Could not read player settings: {error}")
+                        }
+                    }
                     let message =
                         restore().unwrap_or_else(|error| Message::Failed {
                             message: format!(

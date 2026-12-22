@@ -1,4 +1,5 @@
 import type { AudioKind, Pool } from './banks'
+import type { Preferences } from './preferences'
 
 export type Project = {
   name: string
@@ -40,6 +41,7 @@ type HostMessage =
   | { type: 'saved'; index: number; backup: string }
   | { type: 'saveFailed'; message: string }
   | { type: 'close' }
+  | { type: 'preferences'; preferences: Preferences }
   | { type: 'references'; index: ReferenceIndex }
   | { type: 'ready' }
   | { type: 'samples'; pool: Pool; editable: boolean }
@@ -78,6 +80,10 @@ export function openProject(index: number) {
 
 export function saveEdits(edits: ProjectEdits) {
   window.ipc.postMessage(`save:${JSON.stringify(edits)}`)
+}
+
+export function savePreferences(preferences: Preferences) {
+  window.ipc.postMessage(`preferences:${JSON.stringify(preferences)}`)
 }
 
 export function quit() {

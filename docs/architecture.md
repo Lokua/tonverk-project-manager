@@ -62,6 +62,25 @@ Edits appear in the pool immediately but stay in memory until Save. The UI
 derives that view from the saved pool plus the pending changes, and Save sends
 those changes to the native writer.
 
+## Previewing Wavetables
+
+The player loops one wave at the playhead and crossfades when it moves. It
+follows section 5.2.5 of the Tonverk manual:
+
+- A wave is 2048 samples unless the file name ends in `_wt` and another allowed
+  size, such as `_wt512`. The wave count is the file's length divided by that.
+- Tonverk plays at most 64 waves and picks evenly spaced ones from longer files.
+  The manual doesn't give the exact picks, so the preview's may differ.
+- The `r` suffix, as in `_wt128r`, turns interpolation off on Tonverk. The
+  preview reads the size but still interpolates.
+
+Files are decoded at their own sample rate, since resampling would change the
+wave count. The packaged UI isn't a secure context, so audio worklets are
+unavailable. `src/preview/oscillator.ts` uses looping buffers instead.
+
+Player settings are kept in `preferences.json` in the app's Application Support
+folder, never on the card.
+
 ## Native Writer
 
 `writer::stage` works on a temporary copy of a saved ProjectV19 database. It

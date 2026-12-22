@@ -24,10 +24,6 @@ test('includes an impulse at the last sample in the last waveform column', () =>
     clientHeight: 40,
     getContext: () => context,
   }
-  const buffer = {
-    numberOfChannels: 1,
-    getChannelData: () => samples,
-  }
 
   const browser = Object.getOwnPropertyDescriptor(globalThis, 'window')
   const style = Object.getOwnPropertyDescriptor(globalThis, 'getComputedStyle')
@@ -40,7 +36,7 @@ test('includes an impulse at the last sample in the last waveform column', () =>
   })
 
   try {
-    drawWaveform(canvas, buffer)
+    drawWaveform(canvas, [samples])
   } finally {
     restoreGlobal('window', browser)
     restoreGlobal('getComputedStyle', style)
