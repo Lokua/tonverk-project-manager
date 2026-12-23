@@ -49,7 +49,7 @@ const Legend = styled.p`
   flex-wrap: wrap;
   gap: 4px 16px;
   margin: 0;
-  padding: 7px 12px;
+  padding: 4px 12px;
   font-size: 10px;
   color: var(--quiet-text);
   border-top: 1px solid var(--border-color);
@@ -61,9 +61,14 @@ const Legend = styled.p`
   }
 `
 
+// Same size and background as in the grid, so the colors look the same.
 const LegendMark = styled(TrackMark.withComponent('i'))`
-  width: 10px;
-  height: 10px;
+  width: 21px;
+  height: 21px;
+  background: var(--bg-canvas);
+  border: 2px solid var(--bg-canvas);
+  border-radius: 4px;
+  pointer-events: none;
 `
 
 type Action = 'move' | 'copy' | 'clear'

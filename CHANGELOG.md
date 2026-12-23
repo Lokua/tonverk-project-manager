@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format is based on
 
 ## Unreleased
 
+### Changed
+
+- Track cells in the pattern grid are brighter in the dark theme, and tracks with
+  a sound are easier to tell from empty ones.
+
 ## 0.1.0 - 2026-12-22
 
 First version, for Tonverk OS 1.5.2. Edits still need testing on hardware. See
