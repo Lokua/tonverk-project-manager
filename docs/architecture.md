@@ -70,8 +70,8 @@ the project's records after any slot edits.
 - **Move track** trades two audio tracks in one pattern. In another pattern it
   replaces the track there and leaves the old place empty. The other pattern
   can't be empty.
-- **Rename** and **Set BPM** change those two fields and nothing else. Songs keep
-  their own tempo.
+- **Rename** and **Set BPM** change those two fields and nothing else. Songs
+  keep their own tempo.
 
 Kit nodes, parameter locks, modulation destinations, bus sidechain sources and
 song mutes all store a track number, so a track move rewrites them. Tonverk
@@ -163,8 +163,8 @@ crash can't do that, but the project is still a complete database, either the
 old one or the new one. The app won't open a project with both sets of files, so
 restore the backup in that case. The next save clears `Staging`.
 
-Backups are in `Backups/<card folder>/<project>/<UTC time>` inside the app's data
-folder:
+Backups are in `Backups/<card folder>/<project>/<UTC time>` inside the app's
+data folder:
 
 | OS      | App data folder                                          |
 | ------- | -------------------------------------------------------- |
@@ -172,20 +172,21 @@ folder:
 | Linux   | `~/.local/share/Tonverk Project Manager/`                |
 | Windows | `%LOCALAPPDATA%\Tonverk Project Manager\`                |
 
-The app reports the backup's path after Save and never deletes backups. To recover, close the app, move the current project aside,
-and copy the backup to `User/Projects` under the original project name. Reload
-the saved project on Tonverk after transferring it to the card.
+The app reports the backup's path after Save and never deletes backups. To
+recover, close the app, move the current project aside, and copy the backup to
+`User/Projects` under the original project name. Reload the saved project on
+Tonverk after transferring it to the card.
 
 Every save also adds one line to `project-manager-changes.jsonl` in the project
 folder. Each JSON line records the time in UTC, the backup folder relative to
-`Backups`, and each changed slot with its old file, new file, and the patterns and tracks that
-played it. An empty slot is `null`, and `kind` says which pool a slot is in.
-`moves` lists slots that traded places and `patterns` lists pattern edits in
-order. The file is written in the stage after
-verification and copied last, so it reaches the project only if the save succeeds. It is for
-people and tests to read. The app never reads entries back. The tracks come from
-the project as it was before the save, and `limitations` lists anything that
-could not be traced.
+`Backups`, and each changed slot with its old file, new file, and the patterns
+and tracks that played it. An empty slot is `null`, and `kind` says which pool a
+slot is in. `moves` lists slots that traded places and `patterns` lists pattern
+edits in order. The file is written in the stage after verification and copied
+last, so it reaches the project only if the save succeeds. It is for people and
+tests to read. The app never reads entries back. The tracks come from the
+project as it was before the save, and `limitations` lists anything that could
+not be traced.
 
 To repeat the read-only source experiment, point `TONVERK_CARD` at the 2026.12b
 backup containing 26L and 26Lb. The test rewrites each project, then separately

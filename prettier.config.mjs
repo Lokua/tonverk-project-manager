@@ -1,4 +1,1 @@
-export default {
-  singleQuote: true,
-  semi: false,
-}
+export { default } from '@lokua/eslint-config/prettier'

@@ -10,9 +10,9 @@ every change before saving it back to the project.
 
 ![Sample mode, with the sample pool and the patterns and tracks that use the selected sample](docs/screenshots/samples.png)
 
-This project targets **Tonverk OS 1.5.2**. Other firmware versions may work,
-but compatibility is not guaranteed. Project database writes require
-**RocksDB 10.4.2**, the version used by Tonverk OS 1.5.2.
+This project targets **Tonverk OS 1.5.2**. Other firmware versions may work, but
+compatibility is not guaranteed. Project database writes require **RocksDB
+10.4.2**, the version used by Tonverk OS 1.5.2.
 
 ## Features
 
@@ -44,18 +44,18 @@ See the [changelog](CHANGELOG.md) for what changed in each version.
 
 ## Disclaimer
 
-This is a personal project with no affiliation with Elektron. **Use at your
-own risk.** Work on a copy of your SD card and keep an untouched backup.
+This is a personal project with no affiliation with Elektron. **Use at your own
+risk.** Work on a copy of your SD card and keep an untouched backup.
 
 ## Reloading the Active Project
 
 Tonverk keeps a separate copy of the active project in `.system/active_project`
-on the SD card. If you edit the saved project in `User/Projects`, **reload it
-on Tonverk for the changes to take effect**.
+on the SD card. If you edit the saved project in `User/Projects`, **reload it on
+Tonverk for the changes to take effect**.
 
 Load a different project, then load the edited project again. If prompted,
-decline to save the active copy over the edited project. Save any unsaved
-work under a different name first.
+decline to save the active copy over the edited project. Save any unsaved work
+under a different name first.
 
 ## Caveats
 
@@ -88,9 +88,10 @@ You need:
 
 Build tools:
 
-- **macOS:** Xcode Command Line Tools. Install them with `xcode-select --install`.
-- **Linux:** a C++ compiler, Clang, `pkg-config`, and the development packages for
-  GTK 3 and WebKitGTK 4.1. On Debian or Ubuntu:
+- **macOS:** Xcode Command Line Tools. Install them with
+  `xcode-select --install`.
+- **Linux:** a C++ compiler, Clang, `pkg-config`, and the development packages
+  for GTK 3 and WebKitGTK 4.1. On Debian or Ubuntu:
   `sudo apt install build-essential clang libclang-dev pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev`
 - **Windows:** Visual Studio Build Tools with the C++ workload, and
   [LLVM](https://releases.llvm.org). Windows 10 may also need the
@@ -109,8 +110,8 @@ Run `bun run clear-cache` to forget the last SD card folder and project.
 
 ## Development
 
-Run `bun run dev` to work on the app. Edits in `src/` appear in the open
-window. Edits in `native/` need a restart.
+Run `bun run dev` to work on the app. Edits in `src/` appear in the open window.
+Edits in `native/` need a restart.
 
 - `bun run test` runs the UI and Rust tests.
 - `bun run lint` runs the lint checks.
@@ -118,5 +119,6 @@ window. Edits in `native/` need a restart.
 
 ## Prior Art
 
-Shout-out to @romainguerif for [tonverk-merger](https://github.com/romainguerif/tonverk-merger)
-and for reverse-engineering and documenting the Tonverk project format.
+Shout-out to @romainguerif for
+[tonverk-merger](https://github.com/romainguerif/tonverk-merger) and for
+reverse-engineering and documenting the Tonverk project format.

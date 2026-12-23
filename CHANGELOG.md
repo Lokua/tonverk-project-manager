@@ -13,8 +13,8 @@ All notable changes to this project are listed here. The format is based on
 - Saving no longer creates temporary folders beside the project.
 - Backups are kept in the app's data folder, sorted by card, project and time,
   instead of in hidden folders beside each project.
-- Track cells in the pattern grid are brighter in the dark theme, and tracks with
-  a sound are easier to tell from empty ones.
+- Track cells in the pattern grid are brighter in the dark theme, and tracks
+  with a sound are easier to tell from empty ones.
 
 ### Fixed
 

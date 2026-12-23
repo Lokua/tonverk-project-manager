@@ -2,8 +2,8 @@
 
 ## Project instructions
 
-- Read [docs/architecture.md](docs/architecture.md) before implementing edits
-  to Tonverk data. Route every mutation through the shared change-set and
+- Read [docs/architecture.md](docs/architecture.md) before implementing edits to
+  Tonverk data. Route every mutation through the shared change-set and
   verification mechanism.
 - Preserve compatibility with Tonverk OS 1.5.2. Project database writes require
   RocksDB 10.4.2. See [README.md](README.md) for SD card safety and the active
@@ -11,8 +11,8 @@
 - Run commands from the repository root. Use `bun start` to launch the app,
   `bun run dev` to launch it with live UI updates, `bun run test` for the UI and
   Rust tests, and `bun run lint` for lint checks.
-- `version` in `package.json` is the only version number. Add user-facing changes
-  to [CHANGELOG.md](CHANGELOG.md) under Unreleased.
+- `version` in `package.json` is the only version number. Add user-facing
+  changes to [CHANGELOG.md](CHANGELOG.md) under Unreleased.
 
 ## Shared development standards
 

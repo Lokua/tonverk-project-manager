@@ -30,7 +30,8 @@ Checked items are done. Hardware checks still to do are listed separately.
 ## Complete V1
 
 - [ ] **Bulk actions** — Shift ranges, Cmd selection, bulk Clear, and bulk moves
-      to a starting slot in a destination bank. Resolve conflicts before applying.
+      to a starting slot in a destination bank. Resolve conflicts before
+      applying.
 - [x] **Wavetables** — Add, replace, move, swap, and clear in the independent
       wavetable pool.
   - [x] Check playback after each edit on hardware.
@@ -41,8 +42,8 @@ Checked items are done. Hardware checks still to do are listed separately.
       usage reporting. Distinguish direct, indirect, missing, and unconfirmed
       references.
 - [ ] **Release checks** — Test edits, recovery, and reloads on hardware. The
-      earlier rewrite and sample reference experiments passed on Tonverk. The native
-      editor still needs its own validation.
+      earlier rewrite and sample reference experiments passed on Tonverk. The
+      native editor still needs its own validation.
 - [ ] **Linux and Windows** — Test saving, playback, shortcuts and quitting on
       both.
 - [ ] **Downloads** — Provide ready-made apps so no one has to build them.
@@ -65,8 +66,8 @@ Checked items are done. Hardware checks still to do are listed separately.
       life.
 - [ ] Repair leftover internal samples. Tonverk can keep an instrument's
       internal samples after nothing uses them. In 26Lb, 37 of 459 are in no
-      sample mapping, including 27 of the 31 samples in the factory instrument
-      4 Toys. They show as unused, or as used indirectly if a pattern plays the
+      sample mapping, including 27 of the 31 samples in the factory instrument 4
+      Toys. They show as unused, or as used indirectly if a pattern plays the
       same file through another ID. Offer to remove their assignments, never the
       files. First check on hardware that Tonverk accepts the gaps in the
       internal IDs.
