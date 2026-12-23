@@ -1,5 +1,11 @@
 # Tonverk Project Manager
 
+A desktop app for organizing Elektron
+[Tonverk](https://www.elektron.se/explore/tonverk) projects on your computer.
+Open a copy of your SD card to see what's in each project, rearrange its
+patterns and tracks, and manage its sample and wavetable slots. You can review
+every change before saving it back to the project.
+
 ![Pattern mode, with a bank of patterns, their tracks, and the selected pattern's details](docs/screenshots/patterns.png)
 
 ![Sample mode, with the sample pool and the patterns and tracks that use the selected sample](docs/screenshots/samples.png)
