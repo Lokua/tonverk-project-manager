@@ -25,7 +25,7 @@ pub(crate) struct Preferences {
 enum EditingMode {
     Patterns,
     #[default]
-    Samples,
+    Pools,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -57,7 +57,7 @@ mod tests {
 
         let older: Preferences =
             serde_json::from_str(&format!("{{{player}}}")).unwrap();
-        assert_eq!(older.editing_mode, EditingMode::Samples);
+        assert_eq!(older.editing_mode, EditingMode::Pools);
 
         let root = std::env::temp_dir()
             .join(format!("tonverk-preferences-{}", std::process::id()));

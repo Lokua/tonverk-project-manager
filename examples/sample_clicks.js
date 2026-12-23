@@ -10,8 +10,8 @@ async function checkClicks() {
   click(await waitFor(() => document.querySelector('#projects button')))
   await waitFor(() => document.querySelector('#projects [aria-pressed=true]'))
   window.onHostMessage({
-    type: 'samples',
-    pool: {
+    type: 'opened',
+    pools: {
       slots: { 1: 'first.wav', 102: 'last.wav' },
       internal: {},
       wavetables: { 1: 'wave.wav' },

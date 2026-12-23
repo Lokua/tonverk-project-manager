@@ -18,9 +18,9 @@ use rocksdb::{
 };
 
 use crate::patterns::PatternEdit;
-use crate::pool::{Kind, Pool};
+use crate::pools::{Kind, Pools};
 use crate::usage::{self, Usage};
-use crate::{audio, pool, table};
+use crate::{audio, pools, table};
 use staging::Scratch;
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
@@ -162,10 +162,10 @@ impl ChangeSet {
         Ok(())
     }
 
-    fn verify_paths(&self, pool: &Pool) -> Result<()> {
+    fn verify_paths(&self, pools: &Pools) -> Result<()> {
         for (kind, slots) in self.pools() {
             for (&id, Assignment { after, .. }) in &slots.assignments {
-                if pool.path(kind, id) != after.as_deref() {
+                if pools.path(kind, id) != after.as_deref() {
                     return Err(format!(
                         "Failed to verify {}.",
                         label(kind, id)
@@ -341,7 +341,7 @@ fn verify_stage(
     baseline: Option<&[u8]>,
 ) -> Result<VerifiedProject> {
     let path = &scratch.0;
-    let (_, bytes) = pool::read_assignments(path)?;
+    let (_, bytes) = pools::read_assignments(path)?;
     if baseline.is_some_and(|baseline| baseline != bytes) {
         return Err(
             "The saved project changed. Reopen it before editing.".into()
@@ -369,7 +369,7 @@ fn verify_stage(
     staging::check_version(path)?;
     verify(path, &expected)?;
 
-    let (pool, bytes) = pool::read_assignments(path)?;
+    let (pools, bytes) = pools::read_assignments(path)?;
     if records(&bytes)? != expected {
         return Err(
             "The saved table differs from the verified database.".into()
@@ -381,7 +381,7 @@ fn verify_stage(
         &arranged,
         &usage::trace(&bytes),
     )?;
-    changes.verify_paths(&pool)?;
+    changes.verify_paths(&pools)?;
 
     Ok(VerifiedProject {
         scratch,

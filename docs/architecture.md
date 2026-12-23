@@ -104,8 +104,8 @@ track played before, and compares that with a new trace of the saved result.
 Clearing only a sequence or a sound is checked record by record but not in this
 trace.
 
-Usage in the sample view comes from the last save, so it doesn't show pattern
-edits until then.
+Usage in Pools mode comes from the last save, so it doesn't show pattern edits
+until then.
 
 ## Choosing Files
 

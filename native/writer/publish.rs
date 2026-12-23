@@ -4,7 +4,7 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::{card, pool};
+use crate::{card, pools};
 
 use super::{ChangeSet, Result, Scratch, history, staging, verify_stage};
 
@@ -59,7 +59,7 @@ pub fn save(
     )?;
 
     if staging::project_path(&root, project)? != source
-        || pool::read_assignments(&source)?.1 != baseline
+        || pools::read_assignments(&source)?.1 != baseline
     {
         return Err("The saved project changed during verification.".into());
     }
@@ -243,7 +243,7 @@ fn back_up(
 
     let backup = Scratch(path);
     copy_folder(source, &backup.0)?;
-    if pool::read_assignments(&backup.0)?.1 != baseline {
+    if pools::read_assignments(&backup.0)?.1 != baseline {
         return Err("The backup doesn't match the saved project.".into());
     }
     sync_folder(&parent)?;

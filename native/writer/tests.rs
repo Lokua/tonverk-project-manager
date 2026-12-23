@@ -24,23 +24,23 @@ fn verify_backup(name: &str) -> Result<()> {
     let root = std::env::var("TONVERK_CARD")?;
     let root = Path::new(&root);
     let source = root.join("User/Projects").join(name);
-    let (pool, bytes) = pool::read_assignments(&source)?;
+    let (pools, bytes) = pools::read_assignments(&source)?;
     let original = records(&bytes)?;
     let unchanged = stage(root, name, &ChangeSet::default())?;
     assert_eq!(unchanged.records(), original.len());
     assert_eq!(
-        records(&pool::read_assignments(unchanged.path())?.1)?,
+        records(&pools::read_assignments(unchanged.path())?.1)?,
         original
     );
     println!("{name}: {} identical records", unchanged.records());
 
-    let before = pool.samples().find(|(id, _)| *id == 550).unwrap().1;
-    let replacement = pool.samples().find(|(id, _)| *id == 551).unwrap().1;
+    let before = pools.samples().find(|(id, _)| *id == 550).unwrap().1;
+    let replacement = pools.samples().find(|(id, _)| *id == 551).unwrap().1;
     assert_ne!(before, replacement);
     let mut edits = ChangeSet::default();
     edits.assign(Kind::Sample, 550, Some(before), Some(replacement))?;
     let edited = stage(root, name, &edits)?;
-    let updated = records(&pool::read_assignments(edited.path())?.1)?;
+    let updated = records(&pools::read_assignments(edited.path())?.1)?;
     assert_eq!(updated.len(), original.len());
     assert_eq!(updated[SLOT], packed_path(replacement));
     assert_eq!(
@@ -50,7 +50,7 @@ fn verify_backup(name: &str) -> Result<()> {
             .count(),
         1
     );
-    assert_eq!(pool::read_assignments(&source)?.1, bytes);
+    assert_eq!(pools::read_assignments(&source)?.1, bytes);
     println!("{name}: only E38 changed; source intact");
     println!("{}", history::entry(name, "backup", &bytes, &edits)?);
     verify_slot_edits(root, name)?;
@@ -62,13 +62,13 @@ fn verify_backup(name: &str) -> Result<()> {
 /// only used through internal IDs, and fill another. Then move everything back.
 fn verify_slot_edits(root: &Path, name: &str) -> Result<()> {
     let source = root.join("User/Projects").join(name);
-    let (pool, bytes) = pool::read_assignments(&source)?;
+    let (pools, bytes) = pools::read_assignments(&source)?;
     let original = records(&bytes)?;
     let usage = usage::trace(&bytes);
     assert_eq!(usage.limitations, Vec::<String>::new());
 
     let banks: BTreeMap<_, _> =
-        pool.samples().filter(|(id, _)| *id < 1024).collect();
+        pools.samples().filter(|(id, _)| *id < 1024).collect();
     let used: Vec<_> = banks
         .iter()
         .filter(|(id, _)| usage.by_slot.contains_key(id))
@@ -84,7 +84,7 @@ fn verify_slot_edits(root: &Path, name: &str) -> Result<()> {
         .iter()
         .find(|(id, path)| {
             !usage.by_slot.contains_key(id)
-                && pool.samples().any(|(other, name)| {
+                && pools.samples().any(|(other, name)| {
                     other >= 1024
                         && name == **path
                         && usage.by_slot.contains_key(&other)
@@ -103,7 +103,7 @@ fn verify_slot_edits(root: &Path, name: &str) -> Result<()> {
         edits.move_references(Kind::Sample, from, to)?;
     }
     let staged = stage(root, name, &edits)?;
-    let updated = pool::read_assignments(staged.path())?.1;
+    let updated = pools::read_assignments(staged.path())?.1;
     let changed = records(&updated)?;
     assert_eq!(changed.len(), original.len());
     let mut kinds = BTreeMap::<String, usize>::new();
@@ -135,17 +135,17 @@ fn verify_slot_edits(root: &Path, name: &str) -> Result<()> {
     used_clear.assign(Kind::Sample, a, Some(a_path), None)?;
     let error = stage(root, name, &used_clear).err().unwrap();
     assert!(error.to_string().contains("can't be cleared"), "{error}");
-    assert_eq!(pool::read_assignments(&source)?.1, bytes);
+    assert_eq!(pools::read_assignments(&source)?.1, bytes);
     Ok(())
 }
 
 /// Make the same kinds of edits to wavetables, then undo them.
 fn verify_wavetable_edits(root: &Path, name: &str) -> Result<()> {
     let source = root.join("User/Projects").join(name);
-    let (pool, bytes) = pool::read_assignments(&source)?;
+    let (pools, bytes) = pools::read_assignments(&source)?;
     let original = records(&bytes)?;
     let usage = usage::trace(&bytes);
-    let waves = &pool.wavetables;
+    let waves = &pools.wavetables;
     let mut used = waves
         .iter()
         .filter(|(id, _)| usage.wavetables.contains_key(id));
@@ -183,7 +183,7 @@ fn verify_wavetable_edits(root: &Path, name: &str) -> Result<()> {
     }
 
     let staged = stage(root, name, &edits)?;
-    let updated = pool::read_assignments(staged.path())?.1;
+    let updated = pools::read_assignments(staged.path())?.1;
     let mut changed = records(&updated)?;
     let count = changed
         .iter()
@@ -192,7 +192,7 @@ fn verify_wavetable_edits(root: &Path, name: &str) -> Result<()> {
     println!("{name}: wavetable edits changed {count} records");
     undo.apply(root, &mut changed, &usage::trace(&updated))?;
     assert!(changed == original);
-    assert_eq!(pool::read_assignments(&source)?.1, bytes);
+    assert_eq!(pools::read_assignments(&source)?.1, bytes);
     Ok(())
 }
 
@@ -261,7 +261,7 @@ fn rejects_stale_or_missing_replacements() -> Result<()> {
 fn detects_unplanned_change_to_unknown_data() -> Result<()> {
     let root = fixture()?;
     let project = root.0.join("User/Projects/Test");
-    let expected = records(&pool::read_assignments(&project)?.1)?;
+    let expected = records(&pools::read_assignments(&project)?.1)?;
     let db = DB::open_default(&project)?;
     db.put(b"/project/data/unknown", [0, 255, 2, 1])?;
     drop(db);
@@ -284,7 +284,7 @@ fn staged_replacement_round_trips_a_multibyte_path_length() -> Result<()> {
         Some(&replacement),
     )?;
     let verified = stage(&root.0, "Test", &changes)?;
-    let (edited, _) = pool::read_assignments(verified.path())?;
+    let (edited, _) = pools::read_assignments(verified.path())?;
     assert_eq!(edited.samples().next(), Some((550, replacement.as_str())));
     assert_eq!(fs::read(file)?, wav);
     Ok(())
@@ -315,7 +315,7 @@ fn rejects_pending_writes_and_non_project_paths() -> Result<()> {
 fn save_replaces_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
     let root = fixture()?;
     let project = root.0.join("User/Projects/Test");
-    let original = pool::read_assignments(&project)?.1;
+    let original = pools::read_assignments(&project)?.1;
     let wav = b"RIFF0000WAVE";
     let replacement = root.0.join("User/new.wav");
     fs::write(&replacement, wav)?;
@@ -334,9 +334,9 @@ fn save_replaces_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
     let backup = save(&root.0, "Test", &original, &changes, data)?;
     assert!(backup.starts_with(&backups));
     assert_eq!(fs::read(backup.join("notes.txt"))?, b"kept");
-    let (updated, _) = pool::read_assignments(&project)?;
+    let (updated, _) = pools::read_assignments(&project)?;
     assert_eq!(updated.samples().next(), Some((550, "User/new.wav")));
-    assert_eq!(pool::read_assignments(&backup)?.1, original);
+    assert_eq!(pools::read_assignments(&backup)?.1, original);
     assert_eq!(fs::read(replacement)?, wav);
     assert!(save(&root.0, "Test", &original, &changes, data).is_err());
     // Nothing is left beside the project, and the failed save adds no backup.
@@ -359,7 +359,7 @@ fn save_replaces_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
 
     // A second save keeps the first line and adds its own.
     fs::write(root.0.join("User/old.wav"), wav)?;
-    let current = pool::read_assignments(&project)?.1;
+    let current = pools::read_assignments(&project)?.1;
     let mut undo = ChangeSet::default();
     undo.assign(
         Kind::Sample,
@@ -375,7 +375,7 @@ fn save_replaces_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
     assert!(can_edit(
         &root.0,
         Path::new("User/Projects/Test"),
-        &pool::read_assignments(&project)?.1
+        &pools::read_assignments(&project)?.1
     ));
     Ok(())
 }
@@ -385,7 +385,7 @@ fn save_replaces_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
 fn an_interrupted_save_leaves_a_complete_project() -> Result<()> {
     let root = fixture()?;
     let project = root.0.join("User/Projects/Test");
-    let before = records(&pool::read_assignments(&project)?.1)?;
+    let before = records(&pools::read_assignments(&project)?.1)?;
     fs::write(root.0.join("User/new.wav"), b"RIFF0000WAVE")?;
     let mut changes = ChangeSet::default();
     changes.assign(
@@ -395,7 +395,7 @@ fn an_interrupted_save_leaves_a_complete_project() -> Result<()> {
         Some("User/new.wav"),
     )?;
     let staged = stage(&root.0, "Test", &changes)?;
-    let after = records(&pool::read_assignments(staged.path())?.1)?;
+    let after = records(&pools::read_assignments(staged.path())?.1)?;
     assert!(before != after);
 
     let mut added = publish::AddedFiles::default();
@@ -407,7 +407,7 @@ fn an_interrupted_save_leaves_a_complete_project() -> Result<()> {
 
     publish::remove_replaced_files(staged.path(), &project)?;
     verify(&project, &after)?;
-    assert!(records(&pool::read_assignments(&project)?.1)? == after);
+    assert!(records(&pools::read_assignments(&project)?.1)? == after);
     Ok(())
 }
 
@@ -415,7 +415,7 @@ fn an_interrupted_save_leaves_a_complete_project() -> Result<()> {
 fn a_failed_save_removes_the_files_it_added() -> Result<()> {
     let root = fixture()?;
     let project = root.0.join("User/Projects/Test");
-    let table = pool::read_assignments(&project)?.1;
+    let table = pools::read_assignments(&project)?.1;
     let mut before = staging::database_files(&project)?;
     let staged = stage(&root.0, "Test", &ChangeSet::default())?;
     fs::remove_file(staged.path().join("CURRENT"))?;
@@ -425,7 +425,7 @@ fn a_failed_save_removes_the_files_it_added() -> Result<()> {
     before.sort();
     after.sort();
     assert_eq!(after, before);
-    assert!(pool::read_assignments(&project)?.1 == table);
+    assert!(pools::read_assignments(&project)?.1 == table);
     Ok(())
 }
 
@@ -475,7 +475,7 @@ fn used_fixture() -> Result<Scratch> {
 
 fn staged(root: &Scratch, changes: &ChangeSet) -> Result<Records> {
     let project = stage(&root.0, "Test", changes)?;
-    records(&pool::read_assignments(project.path())?.1)
+    records(&pools::read_assignments(project.path())?.1)
 }
 
 #[test]
@@ -548,7 +548,7 @@ fn moving_a_slot_takes_presets_and_locks_along() -> Result<()> {
     lock[value..].copy_from_slice(&550_f32.to_le_bytes());
     assert!(staged(&root, &edits)? == expected);
 
-    let bytes = pool::read_assignments(&root.0.join("User/Projects/Test"))?.1;
+    let bytes = pools::read_assignments(&root.0.join("User/Projects/Test"))?.1;
     let entry: serde_json::Value =
         serde_json::from_str(&history::entry("Test", "b", &bytes, &edits)?)?;
     assert_eq!(entry["changes"][0]["after"], "User/old.wav");
@@ -632,7 +632,7 @@ fn moving_wavetables_takes_oscillators_and_locks_along() -> Result<()> {
     lock[value..].copy_from_slice(&2_f32.to_le_bytes());
     assert!(staged(&root, &edits)? == expected);
 
-    let bytes = pool::read_assignments(&root.0.join("User/Projects/Test"))?.1;
+    let bytes = pools::read_assignments(&root.0.join("User/Projects/Test"))?.1;
     let entry: serde_json::Value =
         serde_json::from_str(&history::entry("Test", "b", &bytes, &edits)?)?;
     assert_eq!(entry["changes"][0]["kind"], "wavetable");

@@ -12,7 +12,7 @@ Project settings for the global `canvas` skill.
 - Theme: every artboard puts `tv-root` on its root element. Its Theme tweak
   (`system`, `light`, `dark`) sets the color scheme.
 - The **Current** page holds the approved design, in three sections:
-  Samples, Patterns and System. New explorations go on the **Staging** page.
+  Pools, Patterns and System. New explorations go on the **Staging** page.
 - Keep artboards few. `Main.dc.html` is one clickable component with every
   view and usage state. Replace, ReviewChanges, DiscardChanges and Start only
   import it with a different `screen`. `Patterns.dc.html` works the same way for

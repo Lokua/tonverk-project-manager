@@ -269,12 +269,12 @@ mod tests {
         assert!(!card.projects.is_empty());
         for index in 0..card.projects.len() {
             let path = card.project(index).unwrap();
-            let pool = crate::pool::read(&path, card.root()).unwrap();
-            let json = serde_json::to_value(&pool).unwrap();
+            let pools = crate::pools::read(&path, card.root()).unwrap();
+            let json = serde_json::to_value(&pools).unwrap();
             println!(
                 "Wavetables: {} loaded, {} referenced, missing {}, \
                  limitations {}",
-                pool.wavetables.len(),
+                pools.wavetables.len(),
                 json["usage"]["wavetables"].as_object().unwrap().len(),
                 json["missingWavetables"],
                 json["usage"]["limitations"]

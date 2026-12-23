@@ -51,8 +51,8 @@ type HostMessage =
   | { type: 'references'; index: ReferenceIndex }
   | { type: 'ready' }
   | {
-      type: 'samples'
-      pool: Pools
+      type: 'opened'
+      pools: Pools
       // Null when the project's patterns can't be read.
       patterns: Patterns | null
       editable: boolean

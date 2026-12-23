@@ -2,7 +2,7 @@ mod audio;
 mod card;
 mod patterns;
 mod platform;
-mod pool;
+mod pools;
 mod preferences;
 mod references;
 mod selection;
@@ -24,7 +24,7 @@ use wry::WebViewBuilder;
 
 use card::{Card, discover};
 use patterns::PatternEdit;
-use pool::Kind;
+use pools::Kind;
 use preferences::Preferences;
 
 #[derive(Deserialize, Serialize)]
@@ -62,8 +62,8 @@ enum Message {
     Open {
         index: usize,
     },
-    Samples {
-        pool: pool::Pool,
+    Opened {
+        pools: pools::Pools,
         /// Missing when the project's patterns can't be read.
         patterns: Option<patterns::Overview>,
         index: usize,
@@ -294,15 +294,15 @@ fn main() -> Result<(), Box<dyn Error>> {
                     let result = path
                         .ok_or_else(|| "Unknown project.".to_string())
                         .and_then(|(path, root, relative)| {
-                            let (pool, baseline) =
-                                pool::read_with_table(&path, &root)?;
+                            let (pools, baseline) =
+                                pools::read_with_table(&path, &root)?;
                             let editable =
                                 writer::can_edit(&root, &relative, &baseline);
-                            Ok((pool, baseline, editable))
+                            Ok((pools, baseline, editable))
                         });
                     let _ = sender.send_event(match result {
-                        Ok((pool, baseline, editable)) => Message::Samples {
-                            pool,
+                        Ok((pools, baseline, editable)) => Message::Opened {
+                            pools,
                             patterns: patterns::read(&baseline),
                             index,
                             baseline,
@@ -322,15 +322,15 @@ fn main() -> Result<(), Box<dyn Error>> {
                     Message::Loaded { .. } | Message::Saved { .. }
                 );
                 match message {
-                    Message::Samples {
-                        pool,
+                    Message::Opened {
+                        pools,
                         index,
                         baseline,
                         editable,
                         ..
                     } => {
                         if let Some(card) = &active {
-                            audio.set_pool(card.root(), &pool);
+                            audio.set_pools(card.root(), &pools);
                             remember(card, Some(index));
                             opened =
                                 Some((index, Arc::new(baseline), editable));

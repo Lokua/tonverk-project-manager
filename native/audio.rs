@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use wry::http::Response;
 
-use crate::pool::Pool;
+use crate::pools::Pools;
 use crate::{card, writer};
 
 #[derive(Clone, Default)]
@@ -19,11 +19,12 @@ struct Files {
 }
 
 impl Library {
-    pub(crate) fn set_pool(&self, root: &Path, pool: &Pool) {
+    pub(crate) fn set_pools(&self, root: &Path, pools: &Pools) {
         let paths =
-            pool.samples()
+            pools
+                .samples()
                 .map(|(id, name)| (format!("/sample/{id}"), name.to_owned()))
-                .chain(pool.wavetables.iter().map(|(id, name)| {
+                .chain(pools.wavetables.iter().map(|(id, name)| {
                     (format!("/wavetable/{id}"), name.clone())
                 }))
                 .collect();
@@ -188,7 +189,7 @@ mod tests {
 
         let library = Library::default();
         let closed = library.response("/files");
-        library.set_pool(&card, &Pool::default());
+        library.set_pools(&card, &Pools::default());
         let files = library.response("/files");
         let inside = library.response("/file/User%2F50%25%20caf%C3%A9.wav");
         let outside = library.response("/file/..%2Felsewhere.wav");

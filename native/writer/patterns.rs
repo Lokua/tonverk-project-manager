@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::patterns::{
     AUDIO_TRACKS, BPM_SCALE, PATTERNS, Part, Place, TRACKS, label,
 };
-use crate::pool::Kind;
+use crate::pools::Kind;
 use crate::usage::{self, Usage};
 
 use super::{PatternEdit, Records, Result};

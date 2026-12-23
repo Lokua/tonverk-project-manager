@@ -102,12 +102,12 @@ export default function App() {
           onRequestQuit()
         })
         break
-      case 'samples': {
+      case 'opened': {
         const action = afterSave.current
         afterSave.current = null
         setStatus('')
         setSaving(false)
-        setPools(message.pool)
+        setPools(message.pools)
         setPatterns(message.patterns)
         setEditable(message.editable)
         resetHistory()

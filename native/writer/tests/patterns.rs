@@ -305,7 +305,7 @@ fn slot_and_pattern_edits_save_together() -> Result<()> {
     assert_eq!(after[node(0, 104, 7).as_bytes()], float(550.0));
     assert_eq!(after[node(2, 104, 7).as_bytes()], float(550.0));
 
-    let bytes = pool::read_assignments(&root.0.join("User/Projects/Test"))?.1;
+    let bytes = pools::read_assignments(&root.0.join("User/Projects/Test"))?.1;
     let entry: serde_json::Value =
         serde_json::from_str(&history::entry("Test", "b", &bytes, &changes)?)?;
     assert_eq!(entry["patterns"][0], "Copied A01 to A03");
@@ -335,7 +335,7 @@ fn verify_backup_patterns(name: &str) -> Result<()> {
     let root = std::env::var("TONVERK_CARD")?;
     let root = Path::new(&root);
     let source = root.join("User/Projects").join(name);
-    let bytes = pool::read_assignments(&source)?.1;
+    let bytes = pools::read_assignments(&source)?.1;
     let original = records(&bytes)?;
     let run = |edits: &[PatternEdit]| -> Result<Records> {
         let mut changes = ChangeSet::default();
@@ -343,7 +343,7 @@ fn verify_backup_patterns(name: &str) -> Result<()> {
             changes.edit_pattern(edit.clone())?;
         }
         let project = stage(root, name, &changes)?;
-        records(&pool::read_assignments(project.path())?.1)
+        records(&pools::read_assignments(project.path())?.1)
     };
     let used: Vec<u16> = (0..128)
         .filter(|id| {
@@ -435,6 +435,6 @@ fn verify_backup_patterns(name: &str) -> Result<()> {
             what,
         }])?;
     }
-    assert_eq!(pool::read_assignments(&source)?.1, bytes);
+    assert_eq!(pools::read_assignments(&source)?.1, bytes);
     Ok(())
 }

@@ -1,5 +1,5 @@
 // Settings that the host remembers between launches.
-export type EditingMode = 'patterns' | 'samples'
+export type EditingMode = 'patterns' | 'pools'
 
 export type LoopMode = 'once' | 'loop' | 'ping-pong'
 
@@ -12,7 +12,7 @@ export type Preferences = {
 }
 
 export const defaultPreferences: Preferences = {
-  editingMode: 'samples',
+  editingMode: 'pools',
   loopMode: 'once',
   note: 36,
   playOnSelect: true,

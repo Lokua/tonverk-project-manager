@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 
 use crate::patterns::{self, Place};
-use crate::pool::Kind;
+use crate::pools::Kind;
 use crate::table;
 
 #[derive(Default, Serialize)]

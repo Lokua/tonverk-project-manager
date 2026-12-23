@@ -10,7 +10,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 
-use crate::pool::Kind;
+use crate::pools::Kind;
 use crate::usage::{self, Hit};
 
 use super::{ChangeSet, Result, label, patterns};

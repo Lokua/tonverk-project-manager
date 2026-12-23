@@ -17,7 +17,7 @@ pub enum Kind {
 
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Pool {
+pub(crate) struct Pools {
     pub(crate) wavetables: BTreeMap<u32, String>,
     missing_samples: Vec<u32>,
     missing_wavetables: Vec<u32>,
@@ -26,7 +26,7 @@ pub(crate) struct Pool {
     usage: crate::usage::Usage,
 }
 
-impl Pool {
+impl Pools {
     /// The saved path in a slot, or `None` while it is empty.
     pub(crate) fn path(&self, kind: Kind, id: u32) -> Option<&str> {
         let slots = match kind {
@@ -86,34 +86,34 @@ impl Pool {
 }
 
 #[cfg(test)]
-pub(crate) fn read(directory: &Path, root: &Path) -> Result<Pool, String> {
+pub(crate) fn read(directory: &Path, root: &Path) -> Result<Pools, String> {
     Ok(read_with_table(directory, root)?.0)
 }
 
 pub(crate) fn read_with_table(
     directory: &Path,
     root: &Path,
-) -> Result<(Pool, Vec<u8>), String> {
-    let (mut pool, bytes) = read_assignments(directory)?;
+) -> Result<(Pools, Vec<u8>), String> {
+    let (mut pools, bytes) = read_assignments(directory)?;
     let root = root.canonicalize().map_err(|error| error.to_string())?;
-    pool.missing_samples = pool
+    pools.missing_samples = pools
         .samples()
         .filter(|(_, name)| crate::audio::resolve(&root, name).is_err())
         .map(|(id, _)| id)
         .collect();
-    for (&id, name) in &pool.wavetables {
+    for (&id, name) in &pools.wavetables {
         if crate::audio::resolve(&root, name).is_err() {
-            pool.missing_wavetables.push(id);
+            pools.missing_wavetables.push(id);
         }
     }
-    pool.usage = crate::usage::trace(&bytes);
-    Ok((pool, bytes))
+    pools.usage = crate::usage::trace(&bytes);
+    Ok((pools, bytes))
 }
 
 /// Read file assignments without tracing patterns or opening audio files.
 pub(crate) fn read_assignments(
     directory: &Path,
-) -> Result<(Pool, Vec<u8>), String> {
+) -> Result<(Pools, Vec<u8>), String> {
     let mut table_path = None;
     for entry in fs::read_dir(directory).map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;
@@ -149,9 +149,9 @@ pub(crate) fn read_assignments(
     if bytes.len() as u64 > LIMIT {
         return Err("Project table exceeds 128 MiB.".into());
     }
-    let mut pool = Pool::default();
+    let mut pools = Pools::default();
     table::visit(&bytes, b"/project/data/samples/", |key, value| {
-        pool.insert(key, value)
+        pools.insert(key, value)
     })?;
     table::visit(&bytes, b"/project/data/wavetables/", |key, value| {
         let id = key.parse::<u32>().map_err(|_| "Invalid wavetable ID.")?;
@@ -159,13 +159,13 @@ pub(crate) fn read_assignments(
             .map_err(|_| "Invalid wavetable path.")?;
         if !(1..=127).contains(&id)
             || name.is_empty()
-            || pool.wavetables.insert(id, name.to_owned()).is_some()
+            || pools.wavetables.insert(id, name.to_owned()).is_some()
         {
             return Err("Invalid wavetable entry.");
         }
         Ok(())
     })?;
-    Ok((pool, bytes))
+    Ok((pools, bytes))
 }
 
 #[cfg(test)]
@@ -174,20 +174,21 @@ mod tests {
 
     #[test]
     fn keeps_internal_duplicates_out_of_the_bank() {
-        let mut pool = Pool::default();
-        pool.insert("0000000141/data/data", b"cy.wav").unwrap();
-        pool.insert("0000007905", b"\x02\x06cy.wav").unwrap();
-        pool.insert("0000001024/data/data/data/name", b"BUFFER")
+        let mut pools = Pools::default();
+        pools.insert("0000000141/data/data", b"cy.wav").unwrap();
+        pools.insert("0000007905", b"\x02\x06cy.wav").unwrap();
+        pools
+            .insert("0000001024/data/data/data/name", b"BUFFER")
             .unwrap();
-        assert_eq!(pool.slots.len(), 1);
-        assert_eq!(pool.internal.len(), 1);
-        assert_eq!(pool.slots[&141], pool.internal[&7905]);
+        assert_eq!(pools.slots.len(), 1);
+        assert_eq!(pools.internal.len(), 1);
+        assert_eq!(pools.slots[&141], pools.internal[&7905]);
     }
 
     #[test]
     fn rejects_truncated_paths() {
         assert!(
-            Pool::default()
+            Pools::default()
                 .insert("0000000001", b"\x02\x08cy.wav")
                 .is_err()
         );

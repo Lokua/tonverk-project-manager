@@ -5,6 +5,7 @@ import Button, { IconButton, PrimaryButton } from '../../shared/Button'
 import Icon from '../../shared/Icon'
 import { formatShortcut } from '../../shared/keyboard'
 import type { Card, Project } from '../bridge'
+import type { EditingMode } from '../preferences'
 import ProjectMenu from './ProjectMenu'
 
 const Bar = styled.header`
@@ -74,7 +75,7 @@ const Bar = styled.header`
 type Props = {
   card: Card
   project: Project
-  mode: 'patterns' | 'samples'
+  mode: EditingMode
   views?: ReactNode
   status: string
   editable?: boolean
@@ -83,7 +84,7 @@ type Props = {
   canUndo: boolean
   canRedo: boolean
   saved: boolean
-  onChangeMode: (mode: Props['mode']) => void
+  onChangeMode: (mode: EditingMode) => void
   onOpenProject: (project: Project, index: number) => void
   onOpenFolder: () => void
   onReview: () => void
@@ -137,9 +138,9 @@ export default function TopBar({
         </Button>
         <Button
           type="button"
-          aria-pressed={mode === 'samples'}
+          aria-pressed={mode === 'pools'}
           onClick={() => {
-            onChangeMode('samples')
+            onChangeMode('pools')
           }}
         >
           Pools

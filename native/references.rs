@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::{card::Card, pool, usage};
+use crate::{card::Card, pools, usage};
 
 #[derive(Default, Serialize)]
 pub(crate) struct Index {
@@ -24,9 +24,9 @@ struct References {
 pub(crate) fn scan(card: &Card) -> Index {
     let mut index = Index::default();
     for path in card.project_paths() {
-        match pool::read_assignments(&card.root().join(path)) {
-            Ok((pool, bytes)) => {
-                index.add(path, &pool);
+        match pools::read_assignments(&card.root().join(path)) {
+            Ok((pools, bytes)) => {
+                index.add(path, &pools);
                 index.usage.insert(path.to_owned(), usage::trace(&bytes));
             }
             Err(error) => {
@@ -38,11 +38,11 @@ pub(crate) fn scan(card: &Card) -> Index {
 }
 
 impl Index {
-    fn add(&mut self, project: &str, pool: &pool::Pool) {
-        for (id, path) in pool.samples() {
+    fn add(&mut self, project: &str, pools: &pools::Pools) {
+        for (id, path) in pools.samples() {
             self.entry(project, path).samples.push(id);
         }
-        for (&id, path) in &pool.wavetables {
+        for (&id, path) in &pools.wavetables {
             self.entry(project, path).wavetables.push(id);
         }
     }
