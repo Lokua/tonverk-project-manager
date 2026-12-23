@@ -31,6 +31,26 @@ references. The underlying audio stays in place.
 Leave Tonverk’s active copy alone and follow the
 [project reload procedure](../README.md#reloading-the-active-project).
 
+## Frontend Layout
+
+`src/` follows how the app works:
+
+- `project/` is the open project and everything around it: opening, reviewing
+  and saving, the native host bridge, and the data and unsaved edits both modes
+  share.
+- `patterns/` and `pools/` are the two editing modes. The pools are the sample
+  pool, internal samples and wavetables.
+- `player/` previews samples and wavetables.
+- `shared/` holds UI parts and helpers that know nothing about projects.
+
+The modes can use `player/`, `project/` and `shared/`, but not each other.
+`player/` can use `project/` and `shared/`, and `project/` only `shared/`.
+
+Each component has its own file, except styled-only variants, such as the ones
+in `shared/Button.tsx`. When a component is split into parts that nothing else
+uses, they share a folder. Its `index.ts` exports what the rest of the app may
+import.
+
 ## Slot Edits
 
 The sample banks and the 127 wavetable slots are separate pools with the same
@@ -44,9 +64,9 @@ edits. Every edit is one of three operations on a saved pool:
 - **Move**, which trades the contents of two slots. Moving to an empty slot is a
   swap with nothing. References follow their files, so patterns sound the same.
 
-`src/edits.ts` keeps unsaved edits as a layout of which saved slot's contents
-sit where, plus new file choices. The table, Review, Revert and Save all derive
-from it. Slot 0 always means Off in both pools and can't be edited.
+`src/project/edits/` keeps unsaved edits as a layout of which saved slot's
+contents sit where, plus new file choices. The table, Review, Revert and Save
+all derive from it. Slot 0 always means Off in both pools and can't be edited.
 
 Clear and Move are unavailable while a project has usage `limitations`, since a
 reference the app can't read could go silent or play the wrong sample.
@@ -58,9 +78,9 @@ shared between patterns, so copies share them too. An empty slot has a bare kit
 and no pattern record.
 
 Pattern edits are an ordered list, because each one sees the result of those
-before it. `src/patterns.ts` applies the list to a summary of the project for
-display. Save sends the same list, and `native/writer/patterns.rs` applies it to
-the project's records after any slot edits.
+before it. `src/project/patterns/` applies the list to a summary of the project
+for display. Save sends the same list, and `native/writer/patterns.rs` applies
+it to the project's records after any slot edits.
 
 - **Move** trades two patterns. Song rows and the project's open pattern follow.
 - **Copy** replaces the destination. Song rows stay where they are.
@@ -112,7 +132,7 @@ follows section 5.2.5 of the Tonverk manual:
 
 Files are decoded at their own sample rate, since resampling would change the
 wave count. The packaged UI isn't a secure context, so audio worklets are
-unavailable. `src/preview/oscillator.ts` uses looping buffers instead.
+unavailable. `src/player/preview/oscillator.ts` uses looping buffers instead.
 
 Player settings and the editing mode are kept in `preferences.json` in the app's
 [data folder](#native-writer), never on the card.
@@ -120,7 +140,7 @@ Player settings and the editing mode are kept in `preferences.json` in the app's
 ## Platforms
 
 The app is meant to behave the same on macOS, Linux and Windows. What has to
-differ lives in `native/platform.rs` and `src/keyboard.ts`:
+differ lives in `native/platform.rs` and `src/shared/keyboard.ts`:
 
 - Shortcuts use Command on macOS and Ctrl elsewhere, including Quit.
 - macOS needs an Edit menu for copy and paste to reach the web view.

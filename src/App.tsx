@@ -7,15 +7,8 @@ import {
   useState,
 } from 'react'
 
-import Button from './Button'
-import PrimaryButton from './PrimaryButton'
-import Dialog from './Dialog'
-import PatternEditor from './PatternEditor'
-import ReviewDialog from './ReviewDialog'
-import SamplePool from './SamplePool'
-import Start from './Start'
-import TopBar from './TopBar'
-import type { Pool } from './banks'
+import PatternEditor from './patterns/PatternEditor'
+import PoolEditor from './pools/PoolEditor'
 import {
   type Card,
   type Project,
@@ -27,11 +20,24 @@ import {
   restoreSelection,
   saveEdits,
   savePreferences,
-} from './bridge'
-import { type Edits, listChanges, noEdits, toProjectEdits } from './edits'
-import { holdsCommand, holdsSystemKey } from './keyboard'
-import { type Patterns, listPatternChanges } from './patterns'
-import { type Preferences, defaultPreferences } from './preferences'
+} from './project/bridge'
+import {
+  type Edits,
+  listChanges,
+  listPatternChanges,
+  noEdits,
+  toProjectEdits,
+} from './project/edits'
+import ErrorBar from './project/ErrorBar'
+import type { Patterns } from './project/patterns'
+import type { Pools } from './project/pools'
+import { type Preferences, defaultPreferences } from './project/preferences'
+import ReviewDialog from './project/ReviewDialog'
+import SavedDialog from './project/SavedDialog'
+import Start from './project/Start'
+import TopBar from './project/TopBar'
+import UnsavedDialog from './project/UnsavedDialog'
+import { holdsCommand, holdsSystemKey } from './shared/keyboard'
 
 const Shell = styled.div`
   display: flex;
@@ -44,24 +50,6 @@ const Editor = styled.main`
   flex: 1;
   flex-direction: column;
   min-height: 0;
-`
-
-const ErrorBar = styled.div`
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  max-height: 30%;
-  padding: 6px 10px 6px 12px;
-  overflow: auto;
-  background: var(--bg-controls);
-  border-bottom: 1px solid var(--border-color);
-  border-left: 2px solid var(--warning);
-  color: var(--warning);
-  font-size: 11px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
 `
 
 const Message = styled.p`
@@ -79,7 +67,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [card, setCard] = useState<Card>()
   const [selected, setSelected] = useState<Project>()
-  const [pool, setPool] = useState<Pool>()
+  const [pools, setPools] = useState<Pools>()
   const [patterns, setPatterns] = useState<Patterns | null>(null)
   const [references, setReferences] = useState<ReferenceIndex>()
   const [editable, setEditable] = useState(false)
@@ -94,7 +82,7 @@ export default function App() {
   const afterSave = useRef<(() => void) | null>(null)
   const restored = useRef(false)
   const edits = history[step]
-  const changes = pool ? listChanges(pool, edits) : []
+  const changes = pools ? listChanges(pools, edits) : []
   const patternChanges = patterns
     ? listPatternChanges(patterns, edits.patterns)
     : []
@@ -119,7 +107,7 @@ export default function App() {
         afterSave.current = null
         setStatus('')
         setSaving(false)
-        setPool(message.pool)
+        setPools(message.pool)
         setPatterns(message.patterns)
         setEditable(message.editable)
         resetHistory()
@@ -143,7 +131,7 @@ export default function App() {
         setStatus('')
         setCard(message.card)
         setSelected(undefined)
-        setPool(undefined)
+        setPools(undefined)
         setReferences(undefined)
         setBackup('')
         resetHistory()
@@ -162,7 +150,7 @@ export default function App() {
         if (saving) {
           afterSave.current = null
           setSaving(false)
-          setPool(undefined)
+          setPools(undefined)
           resetHistory()
         }
         break
@@ -269,7 +257,7 @@ export default function App() {
 
   // The update returns the same edits when there is nothing to do.
   function onEdit(update: (edits: Edits) => Edits) {
-    if (busy || !editable || !pool) {
+    if (busy || !editable || !pools) {
       return
     }
 
@@ -282,7 +270,7 @@ export default function App() {
   }
 
   function onSave() {
-    if (busy || !editable || !pool || !changeCount) {
+    if (busy || !editable || !pools || !changeCount) {
       return
     }
 
@@ -291,7 +279,7 @@ export default function App() {
     setBackup('')
     setSaving(true)
     setStatus('Verifying and saving…')
-    saveEdits(toProjectEdits(pool, edits))
+    saveEdits(toProjectEdits(pools, edits))
   }
 
   function onOpenFolder() {
@@ -301,7 +289,7 @@ export default function App() {
   }
 
   function onOpenProject(project: Project, index: number) {
-    setPool(undefined)
+    setPools(undefined)
     resetHistory()
     setBackup('')
     setSelected(project)
@@ -311,7 +299,7 @@ export default function App() {
   }
 
   function onSwitchProject(project: Project, index: number) {
-    if (project !== selected || !pool) {
+    if (project !== selected || !pools) {
       confirmLeaving(`open ${project.name}`, () => {
         onOpenProject(project, index)
       })
@@ -328,7 +316,7 @@ export default function App() {
           mode={mode}
           views={views}
           status={status}
-          editable={pool && editable}
+          editable={pools && editable}
           busy={busy}
           changeCount={changeCount}
           canUndo={!busy && step > 0}
@@ -364,28 +352,23 @@ export default function App() {
   return (
     <Shell>
       {error && (
-        <ErrorBar role="alert">
-          {error}
-          <Button
-            type="button"
-            onClick={() => {
-              setError('')
-            }}
-          >
-            Dismiss
-          </Button>
-        </ErrorBar>
+        <ErrorBar
+          message={error}
+          onDismiss={() => {
+            setError('')
+          }}
+        />
       )}
       {selected ? (
         <Editor>
-          {pool && mode === 'patterns' ? (
+          {pools && mode === 'patterns' ? (
             <>
               {renderTopBar()}
               {patterns ? (
                 <PatternEditor
                   key={selected.path}
                   patterns={patterns}
-                  pool={pool}
+                  pools={pools}
                   edits={edits}
                   editable={editable}
                   busy={busy}
@@ -397,12 +380,12 @@ export default function App() {
                 </Message>
               )}
             </>
-          ) : pool ? (
-            <SamplePool
+          ) : pools ? (
+            <PoolEditor
               key={selected.path}
               project={selected.path}
               references={references}
-              pool={pool}
+              pools={pools}
               edits={edits}
               editable={editable}
               busy={busy}
@@ -428,7 +411,7 @@ export default function App() {
           onOpenFolder={onOpenFolder}
         />
       )}
-      {selected && pool && dialog === 'review' && (
+      {selected && pools && dialog === 'review' && (
         <ReviewDialog
           project={selected.name}
           changes={changes}
@@ -441,75 +424,32 @@ export default function App() {
         />
       )}
       {selected && dialog === 'saved' && (
-        <Dialog
-          narrow
-          title={`${selected.name} is saved`}
+        <SavedDialog
+          project={selected.name}
+          backup={backup}
           onClose={() => {
             setDialog(undefined)
           }}
-          actions={
-            <PrimaryButton
-              type="button"
-              onClick={() => {
-                setDialog(undefined)
-              }}
-            >
-              Close
-            </PrimaryButton>
-          }
-        >
-          <p>
-            Reload it on Tonverk to hear the changes. The previous version is
-            kept at {backup}.
-          </p>
-        </Dialog>
+        />
       )}
       {selected && leaving && (
-        <Dialog
-          narrow
-          title={`Save changes to ${selected.name} first?`}
-          onClose={() => {
+        <UnsavedDialog
+          project={selected.name}
+          destination={leaving.destination}
+          changeCount={changeCount}
+          onDiscard={() => {
+            setLeaving(undefined)
+            leaving.action()
+          }}
+          onKeep={() => {
             setLeaving(undefined)
           }}
-          actions={
-            <>
-              <Button
-                type="button"
-                onClick={() => {
-                  setLeaving(undefined)
-                  leaving.action()
-                }}
-              >
-                Discard changes
-              </Button>
-              <Button
-                type="button"
-                onClick={() => {
-                  setLeaving(undefined)
-                }}
-              >
-                Keep editing
-              </Button>
-              <PrimaryButton
-                type="button"
-                onClick={() => {
-                  setLeaving(undefined)
-                  afterSave.current = leaving.action
-                  onSave()
-                }}
-              >
-                Save
-              </PrimaryButton>
-            </>
-          }
-        >
-          <p>
-            {changeCount === 1
-              ? '1 change isn’t'
-              : `${changeCount} changes aren’t`}{' '}
-            saved yet. You’re about to {leaving.destination}.
-          </p>
-        </Dialog>
+          onSave={() => {
+            setLeaving(undefined)
+            afterSave.current = leaving.action
+            onSave()
+          }}
+        />
       )}
     </Shell>
   )

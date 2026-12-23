@@ -8,7 +8,7 @@ every change before saving it back to the project.
 
 ![Pattern mode, with a bank of patterns, their tracks, and the selected pattern's details](docs/screenshots/patterns.png)
 
-![Sample mode, with the sample pool and the patterns and tracks that use the selected sample](docs/screenshots/samples.png)
+![Pools mode, with the sample pool and the patterns and tracks that use the selected sample](docs/screenshots/samples.png)
 
 This project targets **Tonverk OS 1.5.2**. Other firmware versions may work, but
 compatibility is not guaranteed. Project database writes require **RocksDB

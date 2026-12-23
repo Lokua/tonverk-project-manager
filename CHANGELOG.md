@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format is based on
 
 ### Changed
 
+- The Samples mode is now called Pools, since it also covers wavetables.
 - Linux and Windows are supported when building from source. They haven't been
   tested yet.
 - Saving no longer creates temporary folders beside the project.
