@@ -12,6 +12,7 @@ import IconButton from './IconButton'
 import PrimaryButton from './PrimaryButton'
 import Icon from './Icon'
 import type { Card, Project } from './bridge'
+import { formatShortcut } from './keyboard'
 
 const Bar = styled.header`
   position: relative;
@@ -237,7 +238,7 @@ export default function TopBar({
           <IconButton
             type="button"
             aria-label="Undo"
-            title="Undo (⌘Z)"
+            title={`Undo (${formatShortcut('Z')})`}
             disabled={!canUndo}
             onClick={onUndo}
           >
@@ -246,7 +247,7 @@ export default function TopBar({
           <IconButton
             type="button"
             aria-label="Redo"
-            title="Redo (⇧⌘Z)"
+            title={`Redo (${formatShortcut('Z', true)})`}
             disabled={!canRedo}
             onClick={onRedo}
           >
@@ -254,7 +255,7 @@ export default function TopBar({
           </IconButton>
           <PrimaryButton
             type="button"
-            title="Save project (⌘S)"
+            title={`Save project (${formatShortcut('S')})`}
             disabled={busy || !dirty}
             onClick={onSave}
           >

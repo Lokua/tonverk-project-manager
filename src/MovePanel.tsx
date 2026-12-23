@@ -7,6 +7,7 @@ import Route from './Route'
 import { type AudioKind, type Pool, formatSlot } from './banks'
 import { fileName } from './cardFiles'
 import { describeExchange } from './edits'
+import { holdsCommand, holdsSystemKey } from './keyboard'
 import { displayCardPath } from './usage'
 
 type Props = {
@@ -43,14 +44,14 @@ export default function MovePanel({
       event.isComposing ||
       event.shiftKey ||
       event.altKey ||
-      event.ctrlKey
+      holdsSystemKey(event)
     ) {
       return
     }
 
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
-      onStep(event.key === 'ArrowDown' ? 1 : -1, event.metaKey)
+      onStep(event.key === 'ArrowDown' ? 1 : -1, holdsCommand(event))
     } else if (event.key === 'Escape') {
       event.preventDefault()
       onCancel()

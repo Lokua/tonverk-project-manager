@@ -59,7 +59,7 @@ pub(crate) fn discover(root: &Path) -> io::Result<Card> {
                     .unwrap()
                     .to_string_lossy()
                     .into_owned(),
-                path: relative.to_string_lossy().into_owned(),
+                path: portable_path(relative),
                 factory: relative
                     .starts_with("Elektron/Tonverk Factory Library"),
             });
@@ -112,17 +112,24 @@ pub(crate) fn list_samples(root: &Path) -> io::Result<Vec<String>> {
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("wav"));
 
             // Projects store UTF-8 paths, so other names can't be assigned.
-            if kind.is_file()
-                && is_wave
-                && let Some(name) = path.strip_prefix(root).unwrap().to_str()
-            {
-                samples.push(name.to_owned());
+            if kind.is_file() && is_wave && path.to_str().is_some() {
+                samples.push(portable_path(path.strip_prefix(root).unwrap()));
             }
         }
     }
 
     samples.sort();
     Ok(samples)
+}
+
+/// Join a relative path with forward slashes, as Tonverk stores it. Windows
+/// would use backslashes.
+pub(crate) fn portable_path(relative: &Path) -> String {
+    relative
+        .iter()
+        .map(|part| part.to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 fn is_project(directory: &Path) -> io::Result<bool> {
@@ -199,6 +206,7 @@ mod tests {
             };
             fs::write(path.join("1.sst"), key).unwrap();
         }
+        #[cfg(unix)]
         std::os::unix::fs::symlink(&root, root.join("loop")).unwrap();
         let card = discover(&root).unwrap();
         fs::remove_dir_all(root).unwrap();
@@ -222,9 +230,14 @@ mod tests {
         ] {
             fs::write(root.join(file), "").unwrap();
         }
+        #[cfg(unix)]
         std::os::unix::fs::symlink(&root, root.join("loop")).unwrap();
-        let link = root.join("link.wav");
-        std::os::unix::fs::symlink(root.join("User/bass.wav"), link).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(
+            root.join("User/bass.wav"),
+            root.join("link.wav"),
+        )
+        .unwrap();
         let samples = list_samples(&root).unwrap();
         fs::remove_dir_all(root).unwrap();
 

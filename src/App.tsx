@@ -29,6 +29,7 @@ import {
   savePreferences,
 } from './bridge'
 import { type Edits, listChanges, noEdits, toProjectEdits } from './edits'
+import { holdsCommand, holdsSystemKey } from './keyboard'
 import { type Patterns, listPatternChanges } from './patterns'
 import { type Preferences, defaultPreferences } from './preferences'
 
@@ -181,13 +182,25 @@ export default function App() {
   const onRequestSave = useEffectEvent(onSave)
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
-    const isPlainCommand = event.metaKey && !event.altKey && !event.ctrlKey
+    const isPlainCommand =
+      holdsCommand(event) && !event.altKey && !holdsSystemKey(event)
+    const key = event.key.toLowerCase()
 
-    if (!isPlainCommand || document.querySelector('dialog[open]')) {
+    if (!isPlainCommand) {
       return
     }
 
-    const key = event.key.toLowerCase()
+    if (key === 'q' && !event.shiftKey) {
+      event.preventDefault()
+      applyDraft(() => {
+        onRequestQuit()
+      })
+    }
+
+    if (document.querySelector('dialog[open]')) {
+      return
+    }
+
     const isTyping =
       event.target instanceof HTMLElement &&
       event.target.matches('input:not([type=range]), textarea')

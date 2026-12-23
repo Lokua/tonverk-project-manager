@@ -1,5 +1,5 @@
+use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -17,8 +17,8 @@ impl Scratch {
         let count = STAGES.fetch_add(1, Ordering::Relaxed);
         let process = std::process::id();
         let name = format!("tonverk-stage-{process}-{stamp}-{count}");
-        let path = parent.join(format!(".{name}"));
-        fs::DirBuilder::new().mode(0o700).create(&path)?;
+        let path = parent.join(name);
+        fs::create_dir(&path)?;
         Ok(Self(path))
     }
 
@@ -33,21 +33,11 @@ impl Scratch {
 
     pub(super) fn copy_database(source: &Path, parent: &Path) -> Result<Self> {
         let scratch = Self::new_in(parent)?;
-        for entry in fs::read_dir(source)? {
-            let entry = entry?;
-            let name = entry.file_name();
-            let Some(name) = name.to_str() else { continue };
 
-            if !database_file(name) {
-                continue;
-            }
-
-            if !entry.file_type()?.is_file() {
-                return Err("Expected a regular database file.".into());
-            }
-
-            fs::copy(entry.path(), scratch.0.join(name))?;
+        for name in database_files(source)? {
+            fs::copy(source.join(&name), scratch.0.join(name))?;
         }
+
         check_version(&scratch.0)?;
         Ok(scratch)
     }
@@ -100,7 +90,30 @@ pub(super) fn check_version(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn database_file(name: &str) -> bool {
+/// Names of the files that make up a saved database, without its logs, locks or
+/// anything else in the folder.
+pub(super) fn database_files(folder: &Path) -> Result<Vec<OsString>> {
+    let mut names = Vec::new();
+
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let name = entry.file_name();
+
+        if !name.to_str().is_some_and(is_database_file) {
+            continue;
+        }
+
+        if !entry.file_type()?.is_file() {
+            return Err("Expected a regular database file.".into());
+        }
+
+        names.push(name);
+    }
+
+    Ok(names)
+}
+
+fn is_database_file(name: &str) -> bool {
     let number = name
         .strip_prefix("MANIFEST-")
         .or_else(|| name.strip_prefix("OPTIONS-"))

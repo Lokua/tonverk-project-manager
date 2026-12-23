@@ -21,6 +21,7 @@ import {
   searchFiles,
   sortPaths,
 } from './cardFiles'
+import { holdsCommand } from './keyboard'
 import { cardPath, displayCardPath } from './usage'
 
 const Impact = styled.p`
@@ -393,7 +394,7 @@ function FileBrowser({
 
     const last = matches.length - 1
     const step = down ? 1 : -1
-    const next = event.metaKey
+    const next = holdsCommand(event)
       ? down
         ? last
         : 0
@@ -438,7 +439,7 @@ function FileBrowser({
             onChangeQuery(event.currentTarget.value)
           }}
           onKeyDown={(event) => {
-            if (event.key === 'ArrowDown' && !event.metaKey) {
+            if (event.key === 'ArrowDown' && !holdsCommand(event)) {
               onArrow(event)
             }
           }}

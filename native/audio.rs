@@ -156,6 +156,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg(unix)]
     fn refuses_audio_outside_the_selected_card() {
         let root = std::env::temp_dir()
             .join(format!("tonverk-audio-{}", std::process::id()));

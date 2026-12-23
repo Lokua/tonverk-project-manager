@@ -22,7 +22,7 @@ pub(super) const FILE_NAME: &str = "project-manager-changes.jsonl";
 struct Entry<'a> {
     saved_at: String,
     project: &'a str,
-    /// Folder beside the project that holds the version before this save.
+    /// Folder in the app's backups that holds the version before this save.
     backup: String,
     changes: Vec<Change<'a>>,
     /// Slots that traded places, with the patterns that followed them.
@@ -76,6 +76,7 @@ struct Track {
 pub(super) fn append(
     source: &Path,
     stage: &Path,
+    backup: &str,
     project: &str,
     baseline: &[u8],
     changes: &ChangeSet,
@@ -89,8 +90,7 @@ pub(super) fn append(
         Err(error) if error.kind() == ErrorKind::NotFound => Vec::new(),
         Err(error) => return Err(error.into()),
     };
-    let backup = stage.file_name().unwrap_or_default().to_string_lossy();
-    let mut line = entry(project, &backup, baseline, changes)?;
+    let mut line = entry(project, backup, baseline, changes)?;
     line.push('\n');
 
     let mut file = OpenOptions::new()
@@ -173,7 +173,7 @@ fn group(hits: Vec<Hit>) -> Vec<Pattern> {
 }
 
 /// Format time since the Unix epoch as UTC, such as 2026-12-22T05:33:18Z.
-fn timestamp(since_epoch: Duration) -> String {
+pub(super) fn timestamp(since_epoch: Duration) -> String {
     let seconds = since_epoch.as_secs();
     let mut days = seconds / 86_400;
     let mut year = 1970;

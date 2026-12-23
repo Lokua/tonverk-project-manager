@@ -1,18 +1,24 @@
-//! Small JSON files in the app's own support folder. Never on the card.
+//! The app's own data folder, and the small JSON files in it. Never on the
+//! card.
 
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use directories::BaseDirs;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-pub(crate) fn location(name: &str) -> io::Result<PathBuf> {
-    let home = std::env::home_dir()
+pub(crate) fn folder() -> io::Result<PathBuf> {
+    // Application Support on macOS, `~/.local/share` on Linux and
+    // `%LOCALAPPDATA%` on Windows.
+    let dirs = BaseDirs::new()
         .ok_or_else(|| io::Error::other("Home folder unavailable."))?;
-    Ok(home
-        .join("Library/Application Support/Tonverk Project Manager")
-        .join(name))
+    Ok(dirs.data_local_dir().join("Tonverk Project Manager"))
+}
+
+pub(crate) fn location(name: &str) -> io::Result<PathBuf> {
+    Ok(folder()?.join(name))
 }
 
 /// Returns `None` when the file does not exist yet.

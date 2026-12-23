@@ -1,4 +1,5 @@
 import type { AudioKind, Pool } from './banks'
+import { isWindows } from './keyboard'
 import type { PatternEdit, Patterns } from './patterns'
 import type { Preferences } from './preferences'
 
@@ -38,6 +39,9 @@ export type SlotEdits = {
   // Saved and new slots for pattern references that follow a file.
   moves: number[][]
 }
+
+// WebView2 serves custom schemes as subdomains.
+const audioRoot = isWindows ? 'http://tonverk.audio' : 'tonverk://audio'
 
 type HostMessage =
   | { type: 'saved'; index: number; backup: string }
@@ -121,7 +125,7 @@ export async function loadCardAudio(path: string, signal?: AbortSignal) {
 }
 
 async function request(path: string, signal?: AbortSignal) {
-  const response = await fetch(`tonverk://audio/${path}`, {
+  const response = await fetch(`${audioRoot}/${path}`, {
     signal,
   })
 

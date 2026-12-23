@@ -312,7 +312,7 @@ fn rejects_pending_writes_and_non_project_paths() -> Result<()> {
 }
 
 #[test]
-fn save_exchanges_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
+fn save_replaces_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
     let root = fixture()?;
     let project = root.0.join("User/Projects/Test");
     let original = pool::read_assignments(&project)?.1;
@@ -327,20 +327,30 @@ fn save_exchanges_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
         Some("User/new.wav"),
     )?;
 
-    let backup = save(&root.0, "Test", &original, &changes)?;
+    let data = root.0.join("Data");
+    let data = data.as_path();
+    let backups = data.join("Backups");
+    fs::write(project.join("notes.txt"), b"kept")?;
+    let backup = save(&root.0, "Test", &original, &changes, data)?;
+    assert!(backup.starts_with(&backups));
+    assert_eq!(fs::read(backup.join("notes.txt"))?, b"kept");
     let (updated, _) = pool::read_assignments(&project)?;
     assert_eq!(updated.samples().next(), Some((550, "User/new.wav")));
     assert_eq!(pool::read_assignments(&backup)?.1, original);
     assert_eq!(fs::read(replacement)?, wav);
-    assert!(save(&root.0, "Test", &original, &changes).is_err());
-    assert_eq!(fs::read_dir(project.parent().unwrap())?.count(), 2);
+    assert!(save(&root.0, "Test", &original, &changes, data).is_err());
+    // Nothing is left beside the project, and the failed save adds no backup.
+    assert_eq!(fs::read_dir(project.parent().unwrap())?.count(), 1);
+    assert_eq!(fs::read_dir(backup.parent().unwrap())?.count(), 1);
+    assert_eq!(fs::read_dir(data.join("Staging"))?.count(), 0);
+    assert_eq!(fs::read(project.join("notes.txt"))?, b"kept");
 
     let first = fs::read_to_string(project.join(history::FILE_NAME))?;
     let entry: serde_json::Value = serde_json::from_str(&first)?;
     assert_eq!(entry["project"], "Test");
     assert_eq!(
         entry["backup"],
-        backup.file_name().unwrap().to_str().unwrap()
+        crate::card::portable_path(backup.strip_prefix(&backups)?)
     );
     assert_eq!(entry["changes"][0]["slot"], "E38");
     assert_eq!(entry["changes"][0]["before"], "User/old.wav");
@@ -357,7 +367,8 @@ fn save_exchanges_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
         Some("User/new.wav"),
         Some("User/old.wav"),
     )?;
-    save(&root.0, "Test", &current, &undo)?;
+    let second = save(&root.0, "Test", &current, &undo, data)?;
+    assert_ne!(second, backup);
     let both = fs::read_to_string(project.join(history::FILE_NAME))?;
     assert!(both.starts_with(&first));
     assert_eq!(both.lines().count(), 2);
@@ -366,6 +377,55 @@ fn save_exchanges_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
         Path::new("User/Projects/Test"),
         &pool::read_assignments(&project)?.1
     ));
+    Ok(())
+}
+
+/// Stop a save at each step, as a crash would, and open the project there.
+#[test]
+fn an_interrupted_save_leaves_a_complete_project() -> Result<()> {
+    let root = fixture()?;
+    let project = root.0.join("User/Projects/Test");
+    let before = records(&pool::read_assignments(&project)?.1)?;
+    fs::write(root.0.join("User/new.wav"), b"RIFF0000WAVE")?;
+    let mut changes = ChangeSet::default();
+    changes.assign(
+        Kind::Sample,
+        550,
+        Some("User/old.wav"),
+        Some("User/new.wav"),
+    )?;
+    let staged = stage(&root.0, "Test", &changes)?;
+    let after = records(&pool::read_assignments(staged.path())?.1)?;
+    assert!(before != after);
+
+    let mut added = publish::AddedFiles::default();
+    publish::add_files(staged.path(), &project, &mut added)?;
+    verify(&project, &before)?;
+
+    publish::switch_current(staged.path(), &project, &mut added)?;
+    verify(&project, &after)?;
+
+    publish::remove_replaced_files(staged.path(), &project)?;
+    verify(&project, &after)?;
+    assert!(records(&pool::read_assignments(&project)?.1)? == after);
+    Ok(())
+}
+
+#[test]
+fn a_failed_save_removes_the_files_it_added() -> Result<()> {
+    let root = fixture()?;
+    let project = root.0.join("User/Projects/Test");
+    let table = pool::read_assignments(&project)?.1;
+    let mut before = staging::database_files(&project)?;
+    let staged = stage(&root.0, "Test", &ChangeSet::default())?;
+    fs::remove_file(staged.path().join("CURRENT"))?;
+
+    assert!(publish::replace_database(staged.path(), &project).is_err());
+    let mut after = staging::database_files(&project)?;
+    before.sort();
+    after.sort();
+    assert_eq!(after, before);
+    assert!(pool::read_assignments(&project)?.1 == table);
     Ok(())
 }
 

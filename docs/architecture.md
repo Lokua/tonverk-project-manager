@@ -114,8 +114,21 @@ Files are decoded at their own sample rate, since resampling would change the
 wave count. The packaged UI isn't a secure context, so audio worklets are
 unavailable. `src/preview/oscillator.ts` uses looping buffers instead.
 
-Player settings and the editing mode are kept in `preferences.json` in the app's Application Support
-folder, never on the card.
+Player settings and the editing mode are kept in `preferences.json` in the app's
+[data folder](#native-writer), never on the card.
+
+## Platforms
+
+The app is meant to behave the same on macOS, Linux and Windows. What has to
+differ lives in `native/platform.rs` and `src/keyboard.ts`:
+
+- Shortcuts use Command on macOS and Ctrl elsewhere, including Quit.
+- macOS needs an Edit menu for copy and paste to reach the web view.
+- Linux adds the web view through GTK, which Wayland requires.
+- Windows turns off the browser's reload shortcuts and serves audio from
+  `http://tonverk.audio` instead of `tonverk://audio`.
+
+Paths stored in a project always use forward slashes.
 
 ## Native Writer
 
@@ -135,20 +148,41 @@ again and checks that every reference still finds its file.
 RocksDB and the app's table reader independently check the result. Dropping the
 verified stage removes it.
 
-Save checks the project against the table opened in the editor. It builds and
-verifies a second directory beside the project and atomically exchanges the
-directories. The hidden sibling then contains the previous project. The app
-reports its path after Save. To recover, close the app, move the current project
-aside, and rename the backup to the original project name. Reload the saved
-project on Tonverk after transferring it to the card.
+Save works the same way on every OS and creates nothing beside the project:
+
+1. Check the project against the table opened in the editor.
+2. Build and verify the new database in `Staging` in the app's data folder.
+3. Copy the current project folder to the app's backups.
+4. Copy the new database files into the project, next to the old ones, and
+   compare each with the verified file.
+5. Replace the project's `CURRENT` file, which tells RocksDB which files to use.
+6. Remove the old database files. Other files in the folder stay.
+
+A save that fails before step 5 removes the files it added and its backup. A
+crash can't do that, but the project is still a complete database, either the
+old one or the new one. The app won't open a project with both sets of files, so
+restore the backup in that case. The next save clears `Staging`.
+
+Backups are in `Backups/<card folder>/<project>/<UTC time>` inside the app's data
+folder:
+
+| OS      | App data folder                                          |
+| ------- | -------------------------------------------------------- |
+| macOS   | `~/Library/Application Support/Tonverk Project Manager/` |
+| Linux   | `~/.local/share/Tonverk Project Manager/`                |
+| Windows | `%LOCALAPPDATA%\Tonverk Project Manager\`                |
+
+The app reports the backup's path after Save and never deletes backups. To recover, close the app, move the current project aside,
+and copy the backup to `User/Projects` under the original project name. Reload
+the saved project on Tonverk after transferring it to the card.
 
 Every save also adds one line to `project-manager-changes.jsonl` in the project
-folder. Each JSON line records the time in UTC, the backup folder, and each
-changed slot with its old file, new file, and the patterns and tracks that
+folder. Each JSON line records the time in UTC, the backup folder relative to
+`Backups`, and each changed slot with its old file, new file, and the patterns and tracks that
 played it. An empty slot is `null`, and `kind` says which pool a slot is in.
 `moves` lists slots that traded places and `patterns` lists pattern edits in
 order. The file is written in the stage after
-verification, so it reaches the project only if the save succeeds. It is for
+verification and copied last, so it reaches the project only if the save succeeds. It is for
 people and tests to read. The app never reads entries back. The tracks come from
 the project as it was before the save, and `limitations` lists anything that
 could not be traced.

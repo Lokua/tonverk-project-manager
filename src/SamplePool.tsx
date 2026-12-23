@@ -37,6 +37,7 @@ import {
   listNotes,
   originOf,
 } from './edits'
+import { holdsCommand, holdsSystemKey } from './keyboard'
 import { type Filter, filters, poolRows } from './poolRows'
 import { cardPath, displayCardPath } from './usage'
 import { wavetableIds, wavetableRows } from './wavetables'
@@ -293,7 +294,7 @@ export default function SamplePool({
       event.isComposing ||
       event.shiftKey ||
       event.altKey ||
-      event.ctrlKey
+      holdsSystemKey(event)
     ) {
       return
     }
@@ -301,7 +302,7 @@ export default function SamplePool({
     event.preventDefault()
     const last = ids.length - 1
 
-    if (event.metaKey) {
+    if (holdsCommand(event)) {
       onMoveTo(ids[down ? last : 0])
     } else if (selected === undefined) {
       onMoveTo(ids[down ? 0 : last])

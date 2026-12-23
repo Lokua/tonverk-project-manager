@@ -30,7 +30,8 @@ but compatibility is not guaranteed. Project database writes require
 **Saving**
 
 - Undo, redo and review every change before saving.
-- Each save is verified and backs up the project first.
+- Each save is verified and backs up the project first, to the app's
+  [data folder](docs/architecture.md#native-writer).
 - Audio files on the card are never changed.
 
 See the [changelog](CHANGELOG.md) for what changed in each version.
@@ -74,10 +75,20 @@ the [roadmap](docs/roadmap.md). For now, you need to build the app yourself.
 
 You need:
 
-- A Mac with macOS 14.5 or later. The app doesn't run on Windows or Linux.
-- Xcode Command Line Tools. Install them with `xcode-select --install`.
+- macOS, Linux or Windows. Only macOS has been tested so far.
+- The build tools for your OS, listed below.
 - [Rust](https://rustup.rs) 1.89 or later.
 - [Bun](https://bun.sh).
+
+Build tools:
+
+- **macOS:** Xcode Command Line Tools. Install them with `xcode-select --install`.
+- **Linux:** a C++ compiler, Clang, `pkg-config`, and the development packages for
+  GTK 3 and WebKitGTK 4.1. On Debian or Ubuntu:
+  `sudo apt install build-essential clang libclang-dev pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev`
+- **Windows:** Visual Studio Build Tools with the C++ workload, and
+  [LLVM](https://releases.llvm.org). Windows 10 may also need the
+  [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 Then, from the project root:
 

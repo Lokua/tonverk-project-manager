@@ -1,6 +1,7 @@
 mod audio;
 mod card;
 mod patterns;
+mod platform;
 mod pool;
 mod preferences;
 mod references;
@@ -13,19 +14,12 @@ pub mod writer;
 use std::error::Error;
 use std::sync::Arc;
 
-use block2::RcBlock;
-use objc2::{MainThreadMarker, MainThreadOnly, sel};
-use objc2_app_kit::{
-    NSApplication, NSMenu, NSMenuItem, NSModalResponse, NSModalResponseOK,
-    NSOpenPanel, NSWindow,
-};
-use objc2_foundation::ns_string;
+use rfd::AsyncFileDialog;
 use serde::{Deserialize, Serialize};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
-use tao::platform::macos::WindowExtMacOS;
-use tao::window::WindowBuilder;
+use tao::window::{Window, WindowBuilder};
 use wry::WebViewBuilder;
 
 use card::{Card, discover};
@@ -115,7 +109,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         .with_inner_size(LogicalSize::new(900, 580))
         .with_min_inner_size(LogicalSize::new(560, 420))
         .build(&event_loop)?;
-    install_menu(MainThreadMarker::new().unwrap());
     let html = format!(
         concat!(
             r#"<!doctype html><html lang="en"><meta charset="utf-8">"#,
@@ -133,7 +126,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         Some(url) => WebViewBuilder::new().with_url(url),
         None => WebViewBuilder::new().with_html(html),
     };
-    let webview = builder
+    let builder = builder
         .with_asynchronous_custom_protocol(
             "tonverk".into(),
             move |_, request, responder| {
@@ -145,7 +138,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         )
         .with_navigation_handler(move |url| match &dev_server {
             Some(server) => url.starts_with(server.as_str()),
-            None => url == "about:blank",
+            // WebView2 reports the embedded page as a data URL.
+            None => url == "about:blank" || url.starts_with("data:text/html"),
         })
         .with_ipc_handler(move |request| {
             let message = match request.body().as_str() {
@@ -176,8 +170,8 @@ fn main() -> Result<(), Box<dyn Error>> {
                 }
             };
             let _ = proxy.send_event(message);
-        })
-        .build(&window)?;
+        });
+    let webview = platform::build_webview(builder, &window)?;
     let sender = event_loop.create_proxy();
     let mut active: Option<Card> = None;
     let mut opened = None::<(usize, Arc<Vec<u8>>, bool)>;
@@ -407,31 +401,26 @@ fn save_project(
     for edit in edits.patterns {
         plan.edit_pattern(edit).map_err(|error| error.to_string())?;
     }
-    writer::save(card.root(), name, baseline, &plan)
+    let data = storage::folder().map_err(|error| error.to_string())?;
+    writer::save(card.root(), name, baseline, &plan, &data)
         .map(|path| path.display().to_string())
         .map_err(|error| error.to_string())
 }
 
+/// Must be called on the main thread. The answer arrives on another one.
 fn show_folder_picker(
-    window: &tao::window::Window,
-    complete: impl Fn(Option<String>) + 'static,
+    window: &Window,
+    complete: impl FnOnce(Option<String>) + Send + 'static,
 ) {
-    let panel = NSOpenPanel::openPanel(MainThreadMarker::new().unwrap());
-    panel.setCanChooseDirectories(true);
-    panel.setCanChooseFiles(false);
-    panel.setCanCreateDirectories(false);
+    let answer = AsyncFileDialog::new()
+        .set_parent(window)
+        .set_can_create_directories(false)
+        .pick_folder();
 
-    let picked = panel.clone();
-    let completion = RcBlock::new(move |response: NSModalResponse| {
-        let path = (response == NSModalResponseOK)
-            .then(|| picked.URL()?.path())
-            .flatten()
-            .map(|path| path.to_string());
-        complete(path);
+    std::thread::spawn(move || {
+        let folder = pollster::block_on(answer);
+        complete(folder.map(|folder| folder.path().display().to_string()));
     });
-    // SAFETY: Tao owns this NSWindow and its event loop runs on the main thread.
-    let parent = unsafe { &*window.ns_window().cast::<NSWindow>() };
-    panel.beginSheetModalForWindow_completionHandler(parent, &completion);
 }
 
 fn restore() -> std::io::Result<Message> {
@@ -455,50 +444,4 @@ fn remember(card: &Card, index: Option<usize>) {
     if let Err(error) = selection::save(card, index) {
         eprintln!("Could not remember selection: {error}");
     }
-}
-
-fn install_menu(mtm: MainThreadMarker) {
-    let app = NSApplication::sharedApplication(mtm);
-    let bar = NSMenu::new(mtm);
-    let item = NSMenuItem::new(mtm);
-    let menu = NSMenu::new(mtm);
-    // SAFETY: performClose: is a standard responder action with one sender.
-    // Tao receives the same CloseRequested event as a click on the red button.
-    unsafe {
-        menu.addItemWithTitle_action_keyEquivalent(
-            ns_string!("Quit Tonverk Project Manager"),
-            Some(sel!(performClose:)),
-            ns_string!("q"),
-        );
-    }
-    bar.addItem(&item);
-    item.setSubmenu(Some(&menu));
-    let edit = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Edit"));
-    let edit_item = NSMenuItem::new(mtm);
-    // SAFETY: Let the focused WebView handle standard macOS editing actions.
-    unsafe {
-        edit.addItemWithTitle_action_keyEquivalent(
-            ns_string!("Cut"),
-            Some(sel!(cut:)),
-            ns_string!("x"),
-        );
-        edit.addItemWithTitle_action_keyEquivalent(
-            ns_string!("Copy"),
-            Some(sel!(copy:)),
-            ns_string!("c"),
-        );
-        edit.addItemWithTitle_action_keyEquivalent(
-            ns_string!("Paste"),
-            Some(sel!(paste:)),
-            ns_string!("v"),
-        );
-        edit.addItemWithTitle_action_keyEquivalent(
-            ns_string!("Select All"),
-            Some(sel!(selectAll:)),
-            ns_string!("a"),
-        );
-    }
-    bar.addItem(&edit_item);
-    edit_item.setSubmenu(Some(&edit));
-    app.setMainMenu(Some(&bar));
 }
