@@ -1,23 +1,11 @@
 import styled from '@emotion/styled'
-import {
-  type ReactNode,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from 'react'
+import { type ReactNode, useState } from 'react'
 
 import Player from '../../player/Player'
 import type { AudioSource } from '../../player/preview/useAudioBuffer'
 import BankPicker from '../../project/BankPicker'
-import {
-  type AudioKind,
-  type Pools,
-  formatSlot,
-  getBanks,
-} from '../../project/pools'
+import { type Pools, formatSlot, getBanks } from '../../project/pools'
 import type { ReferenceIndex } from '../../project/bridge'
-import { folderOf } from '../../project/cardFiles'
 import {
   type Edits,
   type SlotNote,
@@ -34,7 +22,6 @@ import {
 import { cardPath } from '../../project/usage'
 import type { Preferences } from '../../project/preferences'
 import SplitView from '../../shared/SplitView'
-import { holdsCommand, holdsSystemKey } from '../../shared/keyboard'
 import SlotDetails from '../SlotDetails'
 import SlotMovePanel from '../SlotMovePanel'
 import SlotAssignPanel from '../SlotAssignPanel'
@@ -43,6 +30,9 @@ import { wavetableIds, wavetableRows } from '../wavetables'
 import PoolTable from './PoolTable'
 import PoolViews, { type View } from './PoolViews'
 import UsageFilters from './UsageFilters'
+import useFileBrowser from './useFileBrowser'
+import useRowNavigation from './useRowNavigation'
+import useSlotMove from './useSlotMove'
 
 type Props = {
   project: string
@@ -56,19 +46,6 @@ type Props = {
   onChangePreferences: (changes: Partial<Preferences>) => void
   onEdit: (update: (edits: Edits) => Edits) => void
   renderTopBar: (views: ReactNode) => ReactNode
-}
-
-// A destination the pointer or the arrow keys are on.
-type Target = {
-  id: number
-  byKey: boolean
-}
-
-type Browser = {
-  folder: string
-  query: string
-  candidate?: string
-  hear: 'current' | 'new'
 }
 
 const Slots = styled.section`
@@ -125,17 +102,8 @@ export default function PoolEditor({
   const [filter, setFilter] = useState<Filter>('All')
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<number>()
-  const [browser, setBrowser] = useState<Browser>()
-  // While moving, the selected slot is the one being moved.
-  const [moving, setMoving] = useState(false)
-  const [target, setTarget] = useState<Target>()
-  // Samples and wavetables usually live in different folders.
-  const [lastFolders, setLastFolders] = useState<
-    Partial<Record<AudioKind, string>>
-  >({})
   const [playRequest, setPlayRequest] = useState(0)
   const { playOnSelect } = preferences
-  const pointer = useRef('')
 
   const pools = applyEdits(saved, edits)
   const banks = getBanks(pools.slots)
@@ -161,11 +129,23 @@ export default function PoolEditor({
       ? 'Internal samples'
       : `Bank ${bank.name}`
   const path = selected === undefined ? undefined : samples[selected]
-  const isMoving = moving && editable && !internal && path !== undefined
-  const highlighted = isMoving ? (target?.id ?? selected) : selected
-  const keyTarget = isMoving && target?.byKey ? target.id : undefined
   const isEditable = !internal && selected !== undefined && selected !== 0
   const missing = isMissing(selected)
+
+  const move = useSlotMove({
+    ids,
+    selected,
+    canMove: editable && !internal && path !== undefined,
+  })
+  const { isMoving, target } = move
+  const files = useFileBrowser(kind)
+  const { browser } = files
+  useRowNavigation({
+    ids,
+    selected,
+    onMoveTo,
+  })
+
   const candidate = browser?.candidate
   const canCompare =
     path !== undefined &&
@@ -173,50 +153,6 @@ export default function PoolEditor({
     candidate !== undefined &&
     candidate !== cardPath(path)
   const hearNew = browser?.hear === 'new' && candidate !== undefined
-
-  const onArrow = useEffectEvent((event: KeyboardEvent) => {
-    const down = event.key === 'ArrowDown'
-    const editable =
-      event.target instanceof HTMLElement &&
-      (event.target.isContentEditable ||
-        event.target.matches(
-          'input:not([type=checkbox], [type=range]), select, textarea',
-        ))
-
-    if (
-      (!down && event.key !== 'ArrowUp') ||
-      !ids.length ||
-      document.querySelector('dialog[open]') ||
-      editable ||
-      event.defaultPrevented ||
-      event.isComposing ||
-      event.shiftKey ||
-      event.altKey ||
-      holdsSystemKey(event)
-    ) {
-      return
-    }
-
-    event.preventDefault()
-    const last = ids.length - 1
-
-    if (holdsCommand(event)) {
-      onMoveTo(ids[down ? last : 0])
-    } else if (selected === undefined) {
-      onMoveTo(ids[down ? 0 : last])
-    } else {
-      const next = ids.indexOf(selected) + (down ? 1 : -1)
-      onMoveTo(ids[Math.max(0, Math.min(last, next))])
-    }
-  })
-
-  useEffect(function navigateRows() {
-    window.addEventListener('keydown', onArrow)
-
-    return () => {
-      window.removeEventListener('keydown', onArrow)
-    }
-  }, [])
 
   function isMissing(id?: number) {
     const list = wave ? pools.missingWavetables : pools.missingSamples
@@ -232,12 +168,8 @@ export default function PoolEditor({
     setSelected(id)
     const next = id === undefined ? undefined : samples[id]
 
-    if (browser && id !== selected) {
-      setBrowser({
-        folder: next ? folderOf(cardPath(next)) : browser.folder,
-        query: next ? '' : browser.query,
-        hear: 'current',
-      })
+    if (id !== selected) {
+      files.follow(next && cardPath(next))
     }
   }
 
@@ -249,11 +181,8 @@ export default function PoolEditor({
 
     onSelect(id)
 
-    if (browser && id === selected) {
-      setBrowser({
-        ...browser,
-        hear: 'current',
-      })
+    if (id === selected) {
+      files.hear('current')
     }
 
     if (playOnSelect) {
@@ -270,7 +199,7 @@ export default function PoolEditor({
   function onClickBank(position: number) {
     if (position !== index) {
       if (isMoving) {
-        setTarget(undefined)
+        move.clearTarget()
       } else {
         onSelect(undefined)
       }
@@ -295,62 +224,15 @@ export default function PoolEditor({
     }
 
     onEdit((edits) => exchangeSlots(edits, saved, kind, selected, to))
-    onStopMoving()
+    move.stop()
     onGoTo(to)
   }
 
-  function onStartMoving() {
-    setMoving(true)
-    setTarget(undefined)
-  }
-
-  function onStopMoving() {
-    setMoving(false)
-    setTarget(undefined)
-  }
-
   function onCancelMoving() {
-    onStopMoving()
+    move.stop()
 
     if (selected !== undefined) {
       onGoTo(selected)
-    }
-  }
-
-  // Scrolling with the arrow keys can put another row under a still pointer.
-  // Only follow the pointer when it moves.
-  function onPointRow(id: number, x: number, y: number) {
-    const position = `${x},${y}`
-
-    if (position === pointer.current) {
-      return
-    }
-
-    pointer.current = position
-
-    if (target?.id !== id) {
-      setTarget(id === selected ? undefined : { id, byKey: false })
-    }
-  }
-
-  function onLeaveRows() {
-    setTarget(undefined)
-  }
-
-  function onStepTarget(direction: 1 | -1, toEnd: boolean) {
-    const last = ids.length - 1
-    const current = highlighted === undefined ? -1 : ids.indexOf(highlighted)
-    const next = toEnd
-      ? direction === 1
-        ? last
-        : 0
-      : Math.max(0, Math.min(last, current + direction))
-
-    if (ids.length) {
-      setTarget({
-        id: ids[next],
-        byKey: true,
-      })
     }
   }
 
@@ -371,8 +253,8 @@ export default function PoolEditor({
   function onClickView(next: View) {
     if (next !== view) {
       setSelected(undefined)
-      setBrowser(undefined)
-      onStopMoving()
+      files.close()
+      move.stop()
       setFilter('All')
       setView(next)
     }
@@ -380,7 +262,7 @@ export default function PoolEditor({
 
   function onClickFilter(next: Filter) {
     if (isMoving) {
-      setTarget(undefined)
+      move.clearTarget()
     } else if (selected !== undefined && !rows[next].includes(selected)) {
       onSelect(undefined)
     }
@@ -389,26 +271,14 @@ export default function PoolEditor({
   }
 
   function onStartBrowsing() {
-    // Start an empty slot where the last search ended, or near its neighbors.
     const neighbor = slotIds
       .filter((id) => selected !== undefined && id < selected && samples[id])
       .pop()
-    const nearby =
-      neighbor === undefined ? '' : folderOf(cardPath(samples[neighbor]))
 
-    setBrowser({
-      folder: path ? folderOf(cardPath(path)) : (lastFolders[kind] ?? nearby),
-      query: '',
-      hear: 'current',
-    })
-  }
-
-  function onStopBrowsing() {
-    setLastFolders({
-      ...lastFolders,
-      [kind]: browser?.folder,
-    })
-    setBrowser(undefined)
+    files.open(
+      path && cardPath(path),
+      neighbor === undefined ? undefined : cardPath(samples[neighbor]),
+    )
   }
 
   function onUse(file: string) {
@@ -423,29 +293,16 @@ export default function PoolEditor({
   }
 
   function onPick(file: string) {
-    setBrowser((previous) => {
-      return (
-        previous && {
-          ...previous,
-          candidate: file,
-          hear: 'new',
-        }
-      )
-    })
+    files.pick(file)
 
     if (playOnSelect) {
       audition()
     }
   }
 
-  function onHear(hear: Browser['hear']) {
-    if (browser) {
-      setBrowser({
-        ...browser,
-        hear,
-      })
-      audition()
-    }
+  function onHear(choice: 'current' | 'new') {
+    files.hear(choice)
+    audition()
   }
 
   function getSource(): AudioSource | undefined {
@@ -482,7 +339,7 @@ export default function PoolEditor({
       return 'moving'
     }
 
-    if (isMoving && id !== 0 && id === target?.id) {
+    if (isMoving && id !== 0 && id === target) {
       return samples[id] ? 'swap' : 'move here'
     }
 
@@ -546,13 +403,13 @@ export default function PoolEditor({
               rows={rows}
               samples={samples}
               selected={selected}
-              highlighted={highlighted}
-              keyTarget={keyTarget}
+              highlighted={move.highlighted}
+              keyTarget={move.keyTarget}
               getTag={getTag}
               onPickRow={onPickRow}
-              onPointRow={isMoving ? onPointRow : undefined}
+              onPointRow={isMoving ? move.pointAt : undefined}
               onDoubleClickRow={playOnSelect || isMoving ? undefined : audition}
-              onLeaveRows={isMoving ? onLeaveRows : undefined}
+              onLeaveRows={isMoving ? move.clearTarget : undefined}
             />
           ) : (
             <p>
@@ -564,14 +421,14 @@ export default function PoolEditor({
             </p>
           )}
         </Slots>
-        {isMoving && selected !== undefined ? (
+        {isMoving && selected !== undefined && path !== undefined ? (
           <SlotMovePanel
             pools={pools}
             kind={kind}
             id={selected}
             path={path}
-            target={target?.id === selected ? undefined : target?.id}
-            onStep={onStepTarget}
+            target={target === selected ? undefined : target}
+            onStep={move.stepTarget}
             onMove={onExchange}
             onCancel={onCancelMoving}
           />
@@ -586,18 +443,8 @@ export default function PoolEditor({
             query={browser.query}
             candidate={candidate}
             busy={busy}
-            onChangeFolder={(folder) => {
-              setBrowser({
-                ...browser,
-                folder,
-              })
-            }}
-            onChangeQuery={(query) => {
-              setBrowser({
-                ...browser,
-                query,
-              })
-            }}
+            onChangeFolder={files.changeFolder}
+            onChangeQuery={files.changeQuery}
             onPick={onPick}
             onUse={onUse}
             onNextEmpty={
@@ -607,7 +454,7 @@ export default function PoolEditor({
                     onGoTo(nextEmpty)
                   }
             }
-            onDone={onStopBrowsing}
+            onDone={files.finish}
           />
         ) : (
           <SlotDetails
@@ -630,7 +477,7 @@ export default function PoolEditor({
                 : undefined
             }
             onChoose={editable && isEditable ? onStartBrowsing : undefined}
-            onMove={onStartMoving}
+            onMove={move.start}
             onClear={onClear}
             onRevert={onRevert}
           />
