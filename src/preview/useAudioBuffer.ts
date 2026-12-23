@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { AudioKind } from '../banks'
 import { loadAudio, loadCardAudio } from '../bridge'
 import { cardPath } from '../usage'
-import { readSampleRate } from './waveFile'
+import { decodeAudio } from './decodeAudio'
 
 // A source without a slot is any file on the card.
 export type AudioSource = {
@@ -11,8 +11,6 @@ export type AudioSource = {
   path: string
   slot?: number
 }
-
-const sampleRate = 48_000
 
 // Remount to load another source.
 export default function useAudioBuffer(source?: AudioSource) {
@@ -39,11 +37,7 @@ export default function useAudioBuffer(source?: AudioSource) {
             return
           }
 
-          // A wavetable's length says how many waves it has, so keep it exact.
-          const rate =
-            (kind === 'wavetable' && readSampleRate(bytes)) || sampleRate
-          const decoder = new OfflineAudioContext(1, 1, rate)
-          const decoded = await decoder.decodeAudioData(bytes)
+          const decoded = await decodeAudio(kind, bytes)
 
           if (!abort.signal.aborted) {
             setBuffer(decoded)

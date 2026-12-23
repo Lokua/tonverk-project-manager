@@ -16,6 +16,11 @@ All notable changes to this project are listed here. The format is based on
 - Track cells in the pattern grid are brighter in the dark theme, and tracks with
   a sound are easier to tell from empty ones.
 
+### Fixed
+
+- The highest notes of the factory waveform instruments, such as Pure Saw, now
+  load in the preview instead of showing "Decoding failed".
+
 ## 0.1.0 - 2026-12-22
 
 First version, for Tonverk OS 1.5.2. Edits still need testing on hardware. See

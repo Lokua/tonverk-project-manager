@@ -63,3 +63,10 @@ Checked items are done. Hardware checks still to do are listed separately.
       at its own track or clear it. Track moves must rewrite track numbers so
       they don't cause this, and must not bring a stale destination back to
       life.
+- [ ] Repair leftover internal samples. Tonverk can keep an instrument's
+      internal samples after nothing uses them. In 26Lb, 37 of 459 are in no
+      sample mapping, including 27 of the 31 samples in the factory instrument
+      4 Toys. They show as unused, or as used indirectly if a pattern plays the
+      same file through another ID. Offer to remove their assignments, never the
+      files. First check on hardware that Tonverk accepts the gaps in the
+      internal IDs.
