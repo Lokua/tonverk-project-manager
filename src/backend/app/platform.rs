@@ -7,6 +7,12 @@ use std::io;
 use tao::window::Window;
 use wry::{WebContext, WebView, WebViewBuilder};
 
+// WebView2's loader needs this Windows library, but webview2-com-sys 0.36
+// doesn't link it, and Rust stopped doing so in 1.87.
+#[cfg(windows)]
+#[link(name = "advapi32")]
+unsafe extern "system" {}
+
 /// Where the web view keeps its own data. The default suits this OS.
 #[cfg(not(windows))]
 pub(crate) fn web_context() -> io::Result<WebContext> {
