@@ -1,5 +1,8 @@
 //! What the UI and the backend tell each other. The UI's side is in
 //! `src/frontend/project/bridge.ts`.
+//!
+//! `app::window` parses the UI's commands into messages, and `app::session`
+//! handles them and sends the replies.
 
 use serde::{Deserialize, Serialize};
 

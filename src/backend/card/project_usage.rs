@@ -1,4 +1,7 @@
-//! Index saved file assignments independently of pattern playback.
+//! Find which projects on the card use each audio file, and what each project
+//! plays. A file counts as used when a slot holds it, even if no pattern does.
+//!
+//! `app::session` runs this after a card is opened and after each save.
 
 use std::collections::BTreeMap;
 

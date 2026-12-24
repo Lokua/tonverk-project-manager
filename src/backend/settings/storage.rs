@@ -1,5 +1,8 @@
-//! The app's own data folder, and the small JSON files in it. Never on the
-//! card.
+//! Find the app's own data folder, and read and write the small JSON files in
+//! it. Never on the card.
+//!
+//! `settings::last_opened` and `settings::preferences` keep their files here.
+//! `app::session` passes the folder to `writer` for backups.
 
 use std::fs;
 use std::io;

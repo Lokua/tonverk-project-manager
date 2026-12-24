@@ -1,3 +1,10 @@
+//! Read which file each sample, internal sample and wavetable slot holds.
+//!
+//! - [`read_with_table`] also finds missing files and traces usage.
+//!   `app::session` calls it when a project opens.
+//! - [`read_assignments`] reads only the slots. `card::project_usage` and
+//!   `writer` call it.
+
 use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::Read;

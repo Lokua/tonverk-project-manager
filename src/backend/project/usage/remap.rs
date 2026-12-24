@@ -1,4 +1,6 @@
 //! Point saved ProjectV19 references at files that moved to another slot.
+//!
+//! `writer` calls [`remap`] on each record when slots trade places.
 
 use std::collections::BTreeMap;
 

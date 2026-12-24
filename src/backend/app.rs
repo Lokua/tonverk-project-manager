@@ -1,4 +1,6 @@
-//! The app's window and what happens in response to its UI.
+//! Run the app: open the window and pass each event to the session.
+//!
+//! Called by `main`.
 
 mod messages;
 mod platform;

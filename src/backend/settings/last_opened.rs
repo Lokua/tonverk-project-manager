@@ -1,4 +1,7 @@
-//! Remember only the working folder and the last successfully opened project.
+//! Remember the card folder and the last project that opened successfully.
+//!
+//! `app::session` loads this at startup, and saves it when a card or project
+//! opens.
 
 use std::io;
 use std::path::{Path, PathBuf};

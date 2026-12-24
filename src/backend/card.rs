@@ -1,3 +1,12 @@
+//! Find the projects and WAV files in a card folder.
+//!
+//! - [`discover`] lists the projects. `app::session` calls it when a folder is
+//!   chosen or reopened.
+//! - [`list_samples`] lists the WAV files. `card::audio_files` calls it for the
+//!   file browser.
+//! - [`portable_path`] writes a path with forward slashes on every OS. `writer`
+//!   uses it too, to record where a backup is.
+
 pub(crate) mod audio_files;
 pub(crate) mod project_usage;
 

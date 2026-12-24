@@ -1,5 +1,12 @@
-//! Stage and verify Tonverk OS 1.5.2 edits. No writable database handle
+//! Change a saved project. This is the only code that does.
+//!
+//! A [`ChangeSet`] holds the planned edits. They are applied to a temporary
+//! copy and verified there for Tonverk OS 1.5.2. No writable database handle
 //! ever points into the supplied card. Publishing is a separate Save step.
+//!
+//! `app::session` calls [`can_edit`] when a project opens and [`save`] when the
+//! user saves. `card::audio_files` calls [`validate_sample`], so the file
+//! browser only plays files that could be assigned.
 
 mod history;
 mod patterns;

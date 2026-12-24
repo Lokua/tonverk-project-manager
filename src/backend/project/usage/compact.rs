@@ -1,4 +1,8 @@
-//! Compact postcard values used by ProjectV19.
+//! Decode and rewrite the compact postcard values in ProjectV19 records, such
+//! as parameter locks and sample mappings.
+//!
+//! Used by `project::usage` to trace slots, `project::usage::remap` to move
+//! them, and `writer::patterns` to move tracks.
 
 use std::ops::Range;
 

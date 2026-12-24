@@ -1,3 +1,6 @@
+//! Check that clicks and arrow keys work in the real web view.
+//! `sample_clicks.js` runs in the page and does the clicking.
+//!
 //! Run after `bun run ui` with `cargo run --example sample_clicks` on macOS.
 //! Native WebKit hit testing is essential here. Direct button.click() calls
 //! bypass overlays and can pass even when the app ignores every mouse click.

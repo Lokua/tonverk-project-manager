@@ -1,4 +1,8 @@
-//! Summarize the patterns and songs of a saved ProjectV19 project.
+//! Summarize a ProjectV19 project's patterns and songs for Patterns mode, and
+//! define the edits that can be made to them.
+//!
+//! `app::session` calls [`read`] when a project opens. `writer::patterns`
+//! applies each [`PatternEdit`].
 
 use std::collections::BTreeMap;
 

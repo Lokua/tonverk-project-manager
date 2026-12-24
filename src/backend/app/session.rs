@@ -1,3 +1,9 @@
+//! Keep track of the open card and project, and do what the UI asks: open,
+//! save, and remember settings.
+//!
+//! `app` creates one session and passes it the UI's messages. Most of the work
+//! happens in `card`, `project`, `writer` and `settings`.
+
 use std::io;
 use std::path::Path;
 use std::sync::Arc;

@@ -1,4 +1,7 @@
 //! Remember the player settings and editing mode between launches.
+//!
+//! `app::session` loads them at startup, and saves them when the UI sends new
+//! ones.
 
 use std::io;
 

@@ -1,4 +1,4 @@
-//! Reading a saved project. Changes to it go through [`crate::writer`].
+//! Read a saved project. Changes to it go through [`crate::writer`].
 
 pub(crate) mod database;
 pub(crate) mod patterns;

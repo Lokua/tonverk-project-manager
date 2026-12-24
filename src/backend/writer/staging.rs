@@ -1,3 +1,9 @@
+//! Make the temporary copy of a project that edits are applied to, and check
+//! that its database is one the app can edit.
+//!
+//! Used by `writer` and `writer::publish`. The copy is deleted when its
+//! [`Scratch`] is dropped.
+
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};

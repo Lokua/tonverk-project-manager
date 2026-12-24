@@ -1,3 +1,7 @@
+//! Test pattern and track edits on a small made-up project.
+//!
+//! The ignored tests need a copy of a real card, named by `TONVERK_CARD`.
+
 use crate::project::patterns::{Part, Place, label};
 
 use super::*;

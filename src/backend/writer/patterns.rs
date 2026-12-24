@@ -1,5 +1,8 @@
 //! Apply pattern edits to the records of a ProjectV19 project.
 //!
+//! `writer` checks each edit as it is planned, applies them to the staged copy,
+//! then verifies what every track plays. `writer::history` describes them.
+//!
 //! Pattern P owns kit P and sequences P × 16 to P × 16 + 15. Nothing else is
 //! private to a pattern. Sample mappings are shared, so copies share them too.
 //!

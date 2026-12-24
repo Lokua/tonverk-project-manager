@@ -1,3 +1,8 @@
+//! Save verified edits: back up the project, then replace its database without
+//! a moment where neither version is complete.
+//!
+//! `app::session` calls [`save`], through `writer`.
+
 use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io::{self, ErrorKind};

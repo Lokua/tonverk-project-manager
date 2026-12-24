@@ -1,5 +1,9 @@
-//! Trace Tonverk sample assignments through saved kit presets and sequencer
-//! locks.
+//! Find which patterns and tracks play each slot, by tracing kit presets and
+//! sequencer locks.
+//!
+//! `project::pools` calls [`trace`] when a project opens, `card::project_usage`
+//! for every project on the card, and `writer` to check that edits kept their
+//! references.
 
 mod compact;
 mod remap;

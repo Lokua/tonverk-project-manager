@@ -1,3 +1,7 @@
+//! Create the window with the UI in it, and show the folder picker.
+//!
+//! `app` opens the window at startup. `app::session` shows the picker.
+
 use std::error::Error;
 
 use rfd::AsyncFileDialog;

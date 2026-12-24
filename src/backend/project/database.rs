@@ -1,5 +1,8 @@
-//! Read the RocksDB block-based tables used by saved Tonverk projects.
-//! Only decompress blocks whose index ranges intersect the requested prefix.
+//! Read the RocksDB tables that Tonverk saves projects in, without opening the
+//! database. Only blocks that can hold the requested prefix are decompressed.
+//!
+//! `project::pools`, `project::patterns`, `project::usage` and `writer` read
+//! their records through [`visit`].
 
 type Result<T> = std::result::Result<T, &'static str>;
 const INVALID: &str = "Invalid or unsupported Tonverk table.";

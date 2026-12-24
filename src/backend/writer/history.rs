@@ -2,6 +2,8 @@
 //!
 //! Each save adds one JSON line. The file name must not end in `.log` or
 //! `.sst`, which the project reader treats as database files.
+//!
+//! `writer::publish` calls [`append`] during each save.
 
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Write};

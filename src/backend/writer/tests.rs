@@ -1,3 +1,8 @@
+//! Test slot edits and saving, and hold the fixtures that the pattern
+//! tests share.
+//!
+//! The ignored tests need a copy of a real card, named by `TONVERK_CARD`.
+
 use std::fs;
 
 use rocksdb::BlockBasedOptions;
