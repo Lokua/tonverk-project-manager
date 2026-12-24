@@ -1,14 +1,7 @@
-mod audio;
+mod app;
 mod card;
-mod patterns;
-mod platform;
-mod pools;
-mod preferences;
-mod references;
-mod selection;
-mod storage;
-mod table;
-mod usage;
+mod project;
+mod settings;
 pub mod writer;
 
 use std::error::Error;
@@ -22,10 +15,12 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::window::{Window, WindowBuilder};
 use wry::WebViewBuilder;
 
-use card::{Card, discover};
-use patterns::PatternEdit;
-use pools::Kind;
-use preferences::Preferences;
+use app::platform;
+use card::{Card, audio, discover, project_usage};
+use project::patterns::{self, PatternEdit};
+use project::pools::{self, Kind};
+use settings::preferences::{self, Preferences};
+use settings::{last_opened, storage};
 
 #[derive(Deserialize, Serialize)]
 struct Edits {
@@ -87,7 +82,7 @@ enum Message {
     Quit,
     References {
         generation: usize,
-        index: references::Index,
+        index: project_usage::Index,
     },
     Choose,
     Cancelled,
@@ -354,7 +349,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                     let scan = generation;
                     let sender = sender.clone();
                     std::thread::spawn(move || {
-                        let index = references::scan(&projects);
+                        let index = project_usage::scan(&projects);
                         let _ = sender.send_event(Message::References {
                             generation: scan,
                             index,
@@ -424,7 +419,7 @@ fn show_folder_picker(
 }
 
 fn restore() -> std::io::Result<Message> {
-    let Some(saved) = selection::load()? else {
+    let Some(saved) = last_opened::load()? else {
         return Ok(Message::Ready);
     };
     let card = discover(&saved.root)?;
@@ -441,7 +436,7 @@ fn restore() -> std::io::Result<Message> {
 }
 
 fn remember(card: &Card, index: Option<usize>) {
-    if let Err(error) = selection::save(card, index) {
-        eprintln!("Could not remember selection: {error}");
+    if let Err(error) = last_opened::save(card, index) {
+        eprintln!("Could not remember the last opened project: {error}");
     }
 }

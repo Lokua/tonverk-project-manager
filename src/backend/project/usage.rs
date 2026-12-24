@@ -11,9 +11,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
-use crate::patterns::{self, Place};
-use crate::pools::Kind;
-use crate::table;
+use crate::project::database;
+use crate::project::patterns::{self, Place};
+use crate::project::pools::Kind;
 
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -90,7 +90,7 @@ pub(crate) fn trace_records(rows: &BTreeMap<Vec<u8>, Vec<u8>>) -> Usage {
 pub(crate) fn trace(bytes: &[u8]) -> Usage {
     let mut compact = false;
     let mut supported = false;
-    let tag = table::visit(bytes, b"/project/tag", |key, value| {
+    let tag = database::visit(bytes, b"/project/tag", |key, value| {
         if key.is_empty() {
             compact = value == b"ProjectV19";
             supported = compact || value == b"ProjectV12";
@@ -103,7 +103,7 @@ pub(crate) fn trace(bytes: &[u8]) -> Usage {
     if let Err(error) = tag {
         records.limitations.insert(error.to_owned());
     } else if supported {
-        let read = table::visit(bytes, b"/project/data/", |key, value| {
+        let read = database::visit(bytes, b"/project/data/", |key, value| {
             records.read(key, value, compact);
             Ok(())
         });

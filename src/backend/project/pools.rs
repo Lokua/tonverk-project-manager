@@ -5,7 +5,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::table;
+use crate::project::database;
 
 /// The two independent slot pools in a project.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -23,7 +23,7 @@ pub(crate) struct Pools {
     missing_wavetables: Vec<u32>,
     slots: BTreeMap<u32, String>,
     internal: BTreeMap<u32, String>,
-    usage: crate::usage::Usage,
+    usage: crate::project::usage::Usage,
 }
 
 impl Pools {
@@ -53,8 +53,8 @@ impl Pools {
         match field {
             "data/data" => {}
             "" => {
-                if table::varint(&mut value)? != 2
-                    || table::varint(&mut value)? != value.len()
+                if database::varint(&mut value)? != 2
+                    || database::varint(&mut value)? != value.len()
                 {
                     return Err("Unknown packed sample format.");
                 }
@@ -98,15 +98,15 @@ pub(crate) fn read_with_table(
     let root = root.canonicalize().map_err(|error| error.to_string())?;
     pools.missing_samples = pools
         .samples()
-        .filter(|(_, name)| crate::audio::resolve(&root, name).is_err())
+        .filter(|(_, name)| crate::card::audio::resolve(&root, name).is_err())
         .map(|(id, _)| id)
         .collect();
     for (&id, name) in &pools.wavetables {
-        if crate::audio::resolve(&root, name).is_err() {
+        if crate::card::audio::resolve(&root, name).is_err() {
             pools.missing_wavetables.push(id);
         }
     }
-    pools.usage = crate::usage::trace(&bytes);
+    pools.usage = crate::project::usage::trace(&bytes);
     Ok((pools, bytes))
 }
 
@@ -150,10 +150,10 @@ pub(crate) fn read_assignments(
         return Err("Project table exceeds 128 MiB.".into());
     }
     let mut pools = Pools::default();
-    table::visit(&bytes, b"/project/data/samples/", |key, value| {
+    database::visit(&bytes, b"/project/data/samples/", |key, value| {
         pools.insert(key, value)
     })?;
-    table::visit(&bytes, b"/project/data/wavetables/", |key, value| {
+    database::visit(&bytes, b"/project/data/wavetables/", |key, value| {
         let id = key.parse::<u32>().map_err(|_| "Invalid wavetable ID.")?;
         let name = std::str::from_utf8(value)
             .map_err(|_| "Invalid wavetable path.")?;

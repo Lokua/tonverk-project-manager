@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::pools::Kind;
+use crate::project::pools::Kind;
 
 use super::{
     audio_track, compact, float, sample_parameter, wavetable_parameters,

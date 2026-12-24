@@ -6,39 +6,39 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::card::Card;
-use crate::storage;
+use crate::settings::storage;
 
 #[derive(Debug, Serialize, Deserialize)]
-pub(crate) struct Selection {
+pub(crate) struct LastOpened {
     pub(crate) root: PathBuf,
     pub(crate) project: Option<PathBuf>,
 }
 
 const FILE: &str = "selection.json";
 
-pub(crate) fn load() -> io::Result<Option<Selection>> {
+pub(crate) fn load() -> io::Result<Option<LastOpened>> {
     read(&storage::location(FILE)?)
 }
 
-fn read(path: &Path) -> io::Result<Option<Selection>> {
-    let selection: Option<Selection> = storage::read(path)?;
-    if selection
+fn read(path: &Path) -> io::Result<Option<LastOpened>> {
+    let last_opened: Option<LastOpened> = storage::read(path)?;
+    if last_opened
         .as_ref()
         .is_some_and(|saved| !saved.root.is_absolute())
     {
         return Err(io::Error::other("Invalid saved card folder."));
     }
-    Ok(selection)
+    Ok(last_opened)
 }
 
 pub(crate) fn save(card: &Card, index: Option<usize>) -> io::Result<()> {
-    let selection = Selection {
+    let last_opened = LastOpened {
         root: card.root().to_owned(),
         project: index
             .and_then(|id| card.relative_project(id))
             .map(Path::to_owned),
     };
-    storage::write(&storage::location(FILE)?, &selection)
+    storage::write(&storage::location(FILE)?, &last_opened)
 }
 
 #[cfg(test)]
@@ -50,10 +50,10 @@ mod tests {
     #[test]
     fn restores_by_relative_path_after_the_project_list_changes() {
         let root = std::env::temp_dir()
-            .join(format!("tonverk-selection-{}", std::process::id()));
+            .join(format!("tonverk-last-opened-{}", std::process::id()));
         let path = root.join("selection.json");
         let project = PathBuf::from("User/Projects/26L H9Ø");
-        let selected = Selection {
+        let selected = LastOpened {
             root: root.clone(),
             project: Some(project.clone()),
         };

@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use crate::table;
+use crate::project::database;
 
 pub(super) fn sequence_id(input: &[u8]) -> Option<u16> {
     Some(split_sequence(input)?.1)
@@ -243,7 +243,7 @@ fn optional_number(input: &mut &[u8]) -> Option<()> {
 }
 
 fn number(input: &mut &[u8]) -> Option<u32> {
-    table::varint(input).ok()?.try_into().ok()
+    database::varint(input).ok()?.try_into().ok()
 }
 
 fn take<'a>(input: &mut &'a [u8], length: usize) -> Option<&'a [u8]> {

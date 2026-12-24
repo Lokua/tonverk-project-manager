@@ -4,7 +4,7 @@ use std::io;
 
 use serde::{Deserialize, Serialize};
 
-use crate::storage;
+use crate::settings::storage;
 
 const FILE: &str = "preferences.json";
 

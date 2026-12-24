@@ -9,11 +9,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::patterns::{
+use crate::project::patterns::{
     AUDIO_TRACKS, BPM_SCALE, PATTERNS, Part, Place, TRACKS, label,
 };
-use crate::pools::Kind;
-use crate::usage::{self, Usage};
+use crate::project::pools::Kind;
+use crate::project::usage::{self, Usage};
 
 use super::{PatternEdit, Records, Result};
 

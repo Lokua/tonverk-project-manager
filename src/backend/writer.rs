@@ -17,10 +17,11 @@ use rocksdb::{
     Options, WriteBatch, WriteOptions,
 };
 
-use crate::patterns::PatternEdit;
-use crate::pools::{Kind, Pools};
-use crate::usage::{self, Usage};
-use crate::{audio, pools, table};
+use crate::card::audio;
+use crate::project::patterns::PatternEdit;
+use crate::project::pools::{Kind, Pools};
+use crate::project::usage::{self, Usage};
+use crate::project::{database, pools};
 use staging::Scratch;
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
@@ -427,7 +428,7 @@ pub(crate) fn can_edit(root: &Path, relative: &Path, table: &[u8]) -> bool {
         return false;
     }
     let mut supported = false;
-    table::visit(table, b"/project/tag", |key, value| {
+    database::visit(table, b"/project/tag", |key, value| {
         supported |= key.is_empty() && value == b"ProjectV19";
         Ok(())
     })
@@ -450,7 +451,7 @@ fn packed_path(path: &str) -> Vec<u8> {
 
 fn records(bytes: &[u8]) -> Result<Records> {
     let mut rows = Records::new();
-    table::visit(bytes, b"", |key, value| {
+    database::visit(bytes, b"", |key, value| {
         if rows
             .insert(key.as_bytes().to_vec(), value.to_vec())
             .is_some()

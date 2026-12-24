@@ -1,3 +1,6 @@
+pub(crate) mod audio;
+pub(crate) mod project_usage;
+
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::Path;
@@ -269,7 +272,8 @@ mod tests {
         assert!(!card.projects.is_empty());
         for index in 0..card.projects.len() {
             let path = card.project(index).unwrap();
-            let pools = crate::pools::read(&path, card.root()).unwrap();
+            let pools =
+                crate::project::pools::read(&path, card.root()).unwrap();
             let json = serde_json::to_value(&pools).unwrap();
             println!(
                 "Wavetables: {} loaded, {} referenced, missing {}, \

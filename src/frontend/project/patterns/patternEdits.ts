@@ -11,7 +11,7 @@ import {
 
 export type Part = 'all' | 'sequence' | 'sound'
 
-// The native writer applies the same edits in the same order.
+// The backend applies the same edits in the same order.
 export type PatternEdit =
   | { type: 'move'; from: number; to: number }
   | { type: 'copy'; from: number; to: number }

@@ -37,7 +37,7 @@ compatibility is not guaranteed. Project database writes require **RocksDB
 
 - Undo, redo and review every change before saving.
 - Each save is verified and backs up the project first, to the app's
-  [data folder](docs/architecture.md#native-writer).
+  [data folder](docs/architecture.md#project-writer).
 - Audio files on the card are never changed.
 
 See the [changelog](CHANGELOG.md) for what changed in each version.

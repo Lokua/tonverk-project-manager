@@ -4,7 +4,8 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::{card, pools};
+use crate::card;
+use crate::project::pools;
 
 use super::{ChangeSet, Result, Scratch, history, staging, verify_stage};
 

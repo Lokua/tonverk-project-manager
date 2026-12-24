@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::{card::Card, pools, usage};
+use crate::card::Card;
+use crate::project::{pools, usage};
 
 #[derive(Default, Serialize)]
 pub(crate) struct Index {

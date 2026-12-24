@@ -36,8 +36,8 @@ Leave Tonverk’s active copy alone and follow the
 `src/frontend/` follows how the app works:
 
 - `project/` is the open project and everything around it: opening, reviewing
-  and saving, the native host bridge, and the data and unsaved edits both modes
-  share.
+  and saving, the bridge to the backend, and the data and unsaved edits both
+  modes share.
 - `patterns/` and `pools/` are the two editing modes. The pools are the sample
   pool, internal samples and wavetables.
 - `player/` previews samples and wavetables.
@@ -50,6 +50,18 @@ Each component has its own file, except styled-only variants, such as the ones
 in `shared/Button.tsx`. When a component is split into parts that nothing else
 uses, they share a folder. Its `index.ts` exports what the rest of the app may
 import.
+
+## Backend Layout
+
+`src/backend/` runs the window and does everything that touches the disk:
+
+- `app/` is the window, its messages to and from the UI, and what differs on
+  each OS.
+- `card/` finds projects and audio files on the card, and which projects use
+  each file.
+- `project/` reads a saved project: its database, pools, patterns and usage.
+- `writer/` is the only code that changes a project.
+- `settings/` is what the app remembers between launches.
 
 ## Slot Edits
 
@@ -112,13 +124,13 @@ until then.
 ## Choosing Files
 
 The browser for adding and replacing files lists every WAV in the open card
-folder and can play any of them. The native host serves the list and the audio
+folder and can play any of them. The backend serves the list and the audio
 read-only, and refuses paths outside the folder. It plays only files that Save
 would accept.
 
 Edits appear in the pool immediately but stay in memory until Save. The UI
 derives that view from the saved pool plus the pending changes, and Save sends
-those changes to the native writer.
+those changes to the writer.
 
 ## Previewing Wavetables
 
@@ -138,12 +150,13 @@ unavailable. `src/frontend/player/preview/oscillator.ts` uses looping buffers
 instead.
 
 Player settings and the editing mode are kept in `preferences.json` in the app's
-[data folder](#native-writer), never on the card.
+[data folder](#project-writer), never on the card.
 
 ## Platforms
 
 The app is meant to behave the same on macOS, Linux and Windows. What has to
-differ lives in `src/backend/platform.rs` and `src/frontend/shared/keyboard.ts`:
+differ lives in `src/backend/app/platform.rs` and
+`src/frontend/shared/keyboard.ts`:
 
 - Shortcuts use Command on macOS and Ctrl elsewhere, including Quit.
 - macOS needs an Edit menu for copy and paste to reach the web view.
@@ -153,7 +166,7 @@ differ lives in `src/backend/platform.rs` and `src/frontend/shared/keyboard.ts`:
 
 Paths stored in a project always use forward slashes.
 
-## Native Writer
+## Project Writer
 
 `writer::stage` works on a temporary copy of a saved ProjectV19 database. It
 accepts a no-op rewrite, new sample and wavetable assignments, and slots trading

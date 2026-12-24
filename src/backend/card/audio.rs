@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use wry::http::Response;
 
-use crate::pools::Pools;
+use crate::project::pools::Pools;
 use crate::{card, writer};
 
 #[derive(Clone, Default)]

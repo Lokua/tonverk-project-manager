@@ -1,4 +1,4 @@
-use crate::patterns::{Part, Place, label};
+use crate::project::patterns::{Part, Place, label};
 
 use super::*;
 

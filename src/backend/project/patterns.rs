@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{table, usage};
+use crate::project::{database, usage};
 
 /// Eight banks of 16 patterns.
 pub(crate) const PATTERNS: u16 = 128;
@@ -117,7 +117,7 @@ pub(crate) fn label(pattern: u16) -> String {
 /// Return `None` for a format whose patterns can't be read.
 pub(crate) fn read(bytes: &[u8]) -> Option<Overview> {
     let mut supported = false;
-    table::visit(bytes, b"/project/tag", |key, value| {
+    database::visit(bytes, b"/project/tag", |key, value| {
         supported |= key.is_empty() && value == b"ProjectV19";
         Ok(())
     })
@@ -130,7 +130,7 @@ pub(crate) fn read(bytes: &[u8]) -> Option<Overview> {
     let mut kits = BTreeMap::<u16, BTreeMap<(u16, u16), f32>>::new();
     let mut trigs = BTreeMap::<u16, u32>::new();
     let mut overview = Overview::default();
-    table::visit(bytes, b"/project/data/", |key, value| {
+    database::visit(bytes, b"/project/data/", |key, value| {
         let parts: Vec<_> = key.split('/').collect();
         let number = |index: usize| {
             parts.get(index).and_then(|part| part.parse::<u16>().ok())

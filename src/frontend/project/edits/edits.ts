@@ -243,7 +243,7 @@ function touchedSlots(layout: Layout) {
   ]
 }
 
-// Describe the edits to the native writer.
+// Describe the edits to the backend.
 export function toProjectEdits(pools: Pools, edits: Edits): ProjectEdits {
   return {
     samples: toSlotEdits(pools, edits, 'sample'),
