@@ -1,0 +1,120 @@
+name: Builds
+
+# Started by hand, from the Actions tab or `gh workflow run build.yml`.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      APP: target/release/tonverk-project-manager.exe
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: dtolnay/rust-toolchain@1.96.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Keep the compiled RocksDB even if a later step fails.
+          cache-on-failure: true
+      - run: bun install --frozen-lockfile
+      - run: bun run ui
+      - run: bun test src
+      # Test with the release profile, so RocksDB compiles only once.
+      - run: cargo test --release --locked
+      - run: cargo build --release --locked
+
+      - name: Check that the C++ runtime is included
+        shell: pwsh
+        run: |
+          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+          $dumpbin = & "$installer\vswhere.exe" -latest -products * `
+            -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' |
+            Select-Object -First 1
+          $imports = & $dumpbin /nologo /dependents $env:APP
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the app' }
+          $imports
+          if ($imports -match 'msvcp|vcruntime|api-ms-win-crt') {
+            throw 'The app needs the C++ redistributable'
+          }
+
+      - name: Launch the app
+        shell: pwsh
+        run: |
+          $app = Start-Process $env:APP -PassThru
+          Start-Sleep -Seconds 15
+          if ($app.HasExited) { throw "The app exited with $($app.ExitCode)" }
+          Stop-Process -Id $app.Id
+          $data = "$env:LOCALAPPDATA\Tonverk Project Manager\WebView2"
+          if (-not (Test-Path $data)) { throw "No WebView2 data in $data" }
+          if (Test-Path "$env:APP.WebView2") {
+            throw 'WebView2 data was created beside the app'
+          }
+
+      - name: Show the size
+        shell: pwsh
+        run: '"{0:N1} MB" -f ((Get-Item $env:APP).Length / 1MB)'
+      # The download from GitHub is already a zip.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tonverk-project-manager-windows-x64
+          path: ${{ env.APP }}
+          if-no-files-found: error
+
+  linux:
+    # The oldest runner available. An app built here also runs on newer systems.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      APP: target/release/tonverk-project-manager
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build tools and libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential clang libclang-dev \
+            pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev xvfb
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: dtolnay/rust-toolchain@1.96.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - run: bun install --frozen-lockfile
+      - run: bun run ui
+      - run: bun test src
+      - run: cargo test --release --locked
+      - run: cargo build --release --locked
+
+      - name: Launch the app
+        run: |
+          status=0
+          xvfb-run --auto-servernum timeout 15 "$APP" || status=$?
+          # `timeout` returns 124 if the app was still running.
+          if [ "$status" -ne 124 ]; then
+            echo "The app exited with $status"
+            exit 1
+          fi
+
+      # A tar keeps the app executable. GitHub's own zip doesn't.
+      - name: Package
+        run: |
+          ls -lh "$APP"
+          tar -czf tonverk-project-manager-linux-x64.tar.gz \
+            -C target/release tonverk-project-manager
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tonverk-project-manager-linux-x64
+          path: tonverk-project-manager-linux-x64.tar.gz
+          if-no-files-found: error
