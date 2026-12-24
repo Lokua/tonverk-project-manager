@@ -1,3 +1,13 @@
+//! Find and read the card's WAV files. Never changes them.
+//!
+//! - [`AudioFiles`] sends audio to the player and the file browser.
+//!   `app::window` passes it their `tonverk://audio_files` requests, and
+//!   `app::session` tells it which project is open.
+//! - [`resolve`] turns a path saved in a project into a file on the card.
+//!   `project::pools` uses it to find missing files, and `writer` to check new
+//!   assignments.
+//! - [`wave_header`] checks that a file is a WAV. `writer` uses it too.
+
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::Read;
@@ -10,7 +20,7 @@ use crate::project::pools::Pools;
 use crate::{card, writer};
 
 #[derive(Clone, Default)]
-pub(crate) struct Library(Arc<Mutex<Files>>);
+pub(crate) struct AudioFiles(Arc<Mutex<Files>>);
 
 #[derive(Default)]
 struct Files {
@@ -18,7 +28,7 @@ struct Files {
     paths: BTreeMap<String, String>,
 }
 
-impl Library {
+impl AudioFiles {
     pub(crate) fn set_pools(&self, root: &Path, pools: &Pools) {
         let paths =
             pools
@@ -187,13 +197,13 @@ mod tests {
         std::fs::write(card.join("User/50% caf\u{e9}.wav"), wave).unwrap();
         std::fs::write(card.join("User/fake.wav"), "not audio").unwrap();
 
-        let library = Library::default();
-        let closed = library.response("/files");
-        library.set_pools(&card, &Pools::default());
-        let files = library.response("/files");
-        let inside = library.response("/file/User%2F50%25%20caf%C3%A9.wav");
-        let outside = library.response("/file/..%2Felsewhere.wav");
-        let fake = library.response("/file/User%2Ffake.wav");
+        let audio_files = AudioFiles::default();
+        let closed = audio_files.response("/files");
+        audio_files.set_pools(&card, &Pools::default());
+        let files = audio_files.response("/files");
+        let inside = audio_files.response("/file/User%2F50%25%20caf%C3%A9.wav");
+        let outside = audio_files.response("/file/..%2Felsewhere.wav");
+        let fake = audio_files.response("/file/User%2Ffake.wav");
         std::fs::remove_dir_all(root).unwrap();
 
         assert_eq!(closed.status(), 404);

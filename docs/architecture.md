@@ -162,7 +162,7 @@ differ lives in `src/backend/app/platform.rs` and
 - macOS needs an Edit menu for copy and paste to reach the web view.
 - Linux adds the web view through GTK, which Wayland requires.
 - Windows turns off the browser's reload shortcuts and serves audio from
-  `http://tonverk.audio` instead of `tonverk://audio`.
+  `http://tonverk.audio_files` instead of `tonverk://audio_files`.
 
 Paths stored in a project always use forward slashes.
 

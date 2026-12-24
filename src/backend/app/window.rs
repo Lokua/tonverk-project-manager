@@ -6,7 +6,7 @@ use tao::event_loop::EventLoop;
 use tao::window::{Window, WindowBuilder};
 use wry::{WebView, WebViewBuilder};
 
-use crate::card::audio::Library;
+use crate::card::audio_files::AudioFiles;
 
 use super::messages::Message;
 use super::platform;
@@ -14,7 +14,7 @@ use super::platform;
 /// Open the window with the UI in it. Commands from the UI arrive as events.
 pub(super) fn open(
     event_loop: &EventLoop<Message>,
-    audio: Library,
+    audio_files: AudioFiles,
 ) -> Result<(Window, WebView), Box<dyn Error>> {
     let window = WindowBuilder::new()
         .with_title("Tonverk Project Manager")
@@ -34,9 +34,10 @@ pub(super) fn open(
         .with_asynchronous_custom_protocol(
             "tonverk".into(),
             move |_, request, responder| {
-                let audio = audio.clone();
+                let audio_files = audio_files.clone();
                 std::thread::spawn(move || {
-                    responder.respond(audio.response(request.uri().path()));
+                    responder
+                        .respond(audio_files.response(request.uri().path()));
                 });
             },
         )

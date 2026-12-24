@@ -17,7 +17,7 @@ use rocksdb::{
     Options, WriteBatch, WriteOptions,
 };
 
-use crate::card::audio;
+use crate::card::audio_files;
 use crate::project::patterns::PatternEdit;
 use crate::project::pools::{Kind, Pools};
 use crate::project::usage::{self, Usage};
@@ -391,7 +391,7 @@ fn verify_stage(
 }
 
 pub(crate) fn validate_sample(root: &Path, path: &str) -> Result<()> {
-    let file = audio::resolve(root, path)?;
+    let file = audio_files::resolve(root, path)?;
 
     if !file
         .extension()
@@ -400,7 +400,7 @@ pub(crate) fn validate_sample(root: &Path, path: &str) -> Result<()> {
         return Err("Expected a WAV file on the selected card.".into());
     }
 
-    let header = audio::wave_header(&mut std::fs::File::open(file)?)?;
+    let header = audio_files::wave_header(&mut std::fs::File::open(file)?)?;
     if &header[..4] != b"RIFF" {
         return Err("Expected a RIFF/WAVE sample.".into());
     }

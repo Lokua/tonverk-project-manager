@@ -1,4 +1,4 @@
-pub(crate) mod audio;
+pub(crate) mod audio_files;
 pub(crate) mod project_usage;
 
 use std::fs::{self, File};

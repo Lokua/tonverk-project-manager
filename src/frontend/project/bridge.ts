@@ -41,7 +41,9 @@ export type SlotEdits = {
 }
 
 // WebView2 serves custom schemes as subdomains.
-const audioRoot = isWindows ? 'http://tonverk.audio' : 'tonverk://audio'
+const audioFilesRoot = isWindows
+  ? 'http://tonverk.audio_files'
+  : 'tonverk://audio_files'
 
 type HostMessage =
   | { type: 'saved'; index: number; backup: string }
@@ -125,7 +127,7 @@ export async function loadCardAudio(path: string, signal?: AbortSignal) {
 }
 
 async function request(path: string, signal?: AbortSignal) {
-  const response = await fetch(`${audioRoot}/${path}`, {
+  const response = await fetch(`${audioFilesRoot}/${path}`, {
     signal,
   })
 

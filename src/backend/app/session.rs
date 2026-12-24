@@ -6,7 +6,7 @@ use tao::event_loop::EventLoopProxy;
 use tao::window::Window;
 use wry::WebView;
 
-use crate::card::audio::Library;
+use crate::card::audio_files::AudioFiles;
 use crate::card::{Card, discover, project_usage};
 use crate::project::patterns;
 use crate::project::pools::{self, Kind};
@@ -22,7 +22,7 @@ use super::window::show_folder_picker;
 pub(super) struct Session {
     window: Window,
     webview: WebView,
-    audio: Library,
+    audio_files: AudioFiles,
     events: EventLoopProxy<Message>,
     card: Option<Card>,
     project: Option<OpenProject>,
@@ -43,13 +43,13 @@ impl Session {
     pub(super) fn new(
         window: Window,
         webview: WebView,
-        audio: Library,
+        audio_files: AudioFiles,
         events: EventLoopProxy<Message>,
     ) -> Session {
         Session {
             window,
             webview,
-            audio,
+            audio_files,
             events,
             card: None,
             project: None,
@@ -188,7 +188,7 @@ impl Session {
                 ..
             } => {
                 if let Some(card) = &self.card {
-                    self.audio.set_pools(card.root(), &pools);
+                    self.audio_files.set_pools(card.root(), &pools);
                     remember(card, Some(index));
                     self.project = Some(OpenProject {
                         index,
@@ -198,7 +198,7 @@ impl Session {
                 }
             }
             Message::Loaded { card, .. } => {
-                self.audio.clear();
+                self.audio_files.clear();
                 self.project = None;
                 self.card = Some(card);
             }

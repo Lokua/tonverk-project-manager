@@ -98,11 +98,13 @@ pub(crate) fn read_with_table(
     let root = root.canonicalize().map_err(|error| error.to_string())?;
     pools.missing_samples = pools
         .samples()
-        .filter(|(_, name)| crate::card::audio::resolve(&root, name).is_err())
+        .filter(|(_, name)| {
+            crate::card::audio_files::resolve(&root, name).is_err()
+        })
         .map(|(id, _)| id)
         .collect();
     for (&id, name) in &pools.wavetables {
-        if crate::card::audio::resolve(&root, name).is_err() {
+        if crate::card::audio_files::resolve(&root, name).is_err() {
             pools.missing_wavetables.push(id);
         }
     }
