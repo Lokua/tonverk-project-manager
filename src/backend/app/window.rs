@@ -1,0 +1,81 @@
+use std::error::Error;
+
+use rfd::AsyncFileDialog;
+use tao::dpi::LogicalSize;
+use tao::event_loop::EventLoop;
+use tao::window::{Window, WindowBuilder};
+use wry::{WebView, WebViewBuilder};
+
+use crate::card::audio::Library;
+
+use super::messages::Message;
+use super::platform;
+
+/// Open the window with the UI in it. Commands from the UI arrive as events.
+pub(super) fn open(
+    event_loop: &EventLoop<Message>,
+    audio: Library,
+) -> Result<(Window, WebView), Box<dyn Error>> {
+    let window = WindowBuilder::new()
+        .with_title("Tonverk Project Manager")
+        .with_inner_size(LogicalSize::new(900, 580))
+        .with_min_inner_size(LogicalSize::new(560, 420))
+        .build(event_loop)?;
+    // `bun run dev` serves the UI from Vite so source edits appear live.
+    let dev_server = cfg!(debug_assertions)
+        .then(|| std::env::var("TONVERK_DEV_SERVER").ok())
+        .flatten();
+    let builder = match &dev_server {
+        Some(url) => WebViewBuilder::new().with_url(url),
+        None => WebViewBuilder::new().with_html(page()),
+    };
+    let proxy = event_loop.create_proxy();
+    let builder = builder
+        .with_asynchronous_custom_protocol(
+            "tonverk".into(),
+            move |_, request, responder| {
+                let audio = audio.clone();
+                std::thread::spawn(move || {
+                    responder.respond(audio.response(request.uri().path()));
+                });
+            },
+        )
+        .with_navigation_handler(move |url| match &dev_server {
+            Some(server) => url.starts_with(server.as_str()),
+            // WebView2 reports the embedded page as a data URL.
+            None => url == "about:blank" || url.starts_with("data:text/html"),
+        })
+        .with_ipc_handler(move |request| {
+            if let Some(message) = Message::parse(request.body()) {
+                let _ = proxy.send_event(message);
+            }
+        });
+    let webview = platform::build_webview(builder, &window)?;
+    Ok((window, webview))
+}
+
+/// Must be called on the main thread. The answer arrives on another one.
+pub(super) fn show_folder_picker(
+    window: &Window,
+    complete: impl FnOnce(Option<String>) + Send + 'static,
+) {
+    let answer = AsyncFileDialog::new()
+        .set_parent(window)
+        .set_can_create_directories(false)
+        .pick_folder();
+
+    std::thread::spawn(move || {
+        let folder = pollster::block_on(answer);
+        complete(folder.map(|folder| folder.path().display().to_string()));
+    });
+}
+
+fn page() -> String {
+    format!(
+        concat!(
+            r#"<!doctype html><html lang="en"><meta charset="utf-8">"#,
+            r#"<div id="root"></div><script>{}</script></html>"#,
+        ),
+        include_str!("../../../dist/app.js").replace("</script", "<\\/script")
+    )
+}
