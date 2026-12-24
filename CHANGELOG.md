@@ -6,11 +6,18 @@ All notable changes to this project are listed here. The format is based on
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-23
+
+### Added
+
+- Ready-made apps for macOS, Windows and Linux. The Mac app is signed and
+  notarized, and needs macOS 14.5 or later. The Windows and Linux apps are
+  experimental. They pass the automated tests, but no one has tried them by hand
+  yet.
+
 ### Changed
 
 - The Samples mode is now called Pools, since it also covers wavetables.
-- Linux and Windows are supported when building from source. They haven't been
-  tested yet.
 - Saving no longer creates temporary folders beside the project.
 - Backups are kept in the app's data folder, sorted by card, project and time,
   instead of in hidden folders beside each project.

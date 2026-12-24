@@ -80,12 +80,21 @@ names of up to 16 plain characters, and 30 to 300 BPM in steps of 0.1.
 
 ## Running the App
 
-This is pre-v1 software and there are no ready-made downloads yet. They are on
-the [roadmap](docs/roadmap.md). For now, you need to build the app yourself.
+This is pre-v1 software. Download the app from the
+[releases page](https://github.com/Lokua/tonverk-project-manager/releases), then
+unpack it and open it. There is no installer.
+
+- **macOS:** needs macOS 14.5 or later, on Apple silicon or Intel.
+- **Windows:** experimental. Windows may warn that it doesn't recognize the app.
+  Windows 10 may also need the
+  [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+- **Linux:** experimental. Needs GTK 3 and WebKitGTK 4.1.
+
+## Building From Source
 
 You need:
 
-- macOS, Linux or Windows. Only macOS has been tested so far.
+- macOS, Linux or Windows.
 - The build tools for your OS, listed below.
 - [Rust](https://rustup.rs) 1.89 or later.
 - [Bun](https://bun.sh).
