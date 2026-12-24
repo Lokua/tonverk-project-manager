@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-// Matches `folder` in native/storage.rs.
+// Matches `folder` in src/backend/storage.rs.
 const selection = join(
   findDataFolder(),
   'Tonverk Project Manager',

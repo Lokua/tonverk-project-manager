@@ -6,7 +6,7 @@ edition = "2024"
 
 [[bin]]
 name = "tonverk-project-manager"
-path = "native/main.rs"
+path = "src/backend/main.rs"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

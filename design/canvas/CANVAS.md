@@ -7,8 +7,8 @@ Project settings for the global `canvas` skill.
 - Canvas: https://claude.ai/artifact/T2rg2Kiqtm5RfaMFQbQ6jk ("Tonverk Project
   Manager").
 - Canvas stylesheet: `design/canvas/project/app.css`. It mirrors
-  `src/theme.css` and the Emotion styles in `src/`. Its canvas-only differences
-  are listed at its top.
+  `src/frontend/theme.css` and the Emotion styles in `src/frontend/`. Its
+  canvas-only differences are listed at its top.
 - Theme: every artboard puts `tv-root` on its root element. Its Theme tweak
   (`system`, `light`, `dark`) sets the color scheme.
 - The **Current** page holds the approved design, in three sections:
@@ -32,6 +32,6 @@ Project settings for the global `canvas` skill.
 
 ## Port brief
 
-Name each changed artboard and the component it maps to under `src/`. Cover the
-stylesheet diff, markup and inline style changes, new interactions, and any
-change that needs native support. Mark open questions "to confirm".
+Name each changed artboard and the component it maps to under `src/frontend/`.
+Cover the stylesheet diff, markup and inline style changes, new interactions,
+and any change that needs native support. Mark open questions "to confirm".

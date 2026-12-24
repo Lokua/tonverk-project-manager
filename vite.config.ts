@@ -1,13 +1,19 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, type UserConfig } from 'vite'
 
+const root = 'src/frontend'
+
 const build: UserConfig = {
+  root,
   esbuild: {
     jsxDev: false,
   },
   build: {
+    // Relative to `root`. Vite won't empty a folder outside it by default.
+    outDir: '../../dist',
+    emptyOutDir: true,
     lib: {
-      entry: 'src/index.tsx',
+      entry: 'index.tsx',
       formats: ['iife'],
       name: 'Tonverk',
       fileName: () => 'app.js',
@@ -19,16 +25,14 @@ const build: UserConfig = {
 }
 
 const serve: UserConfig = {
+  root,
   plugins: [react()],
   clearScreen: false,
   optimizeDeps: {
-    entries: ['src/index.tsx'],
+    entries: ['index.tsx'],
   },
   server: {
     host: '127.0.0.1',
-    watch: {
-      ignored: ['**/design/**', '**/dist/**', '**/native/**', '**/target/**'],
-    },
   },
 }
 

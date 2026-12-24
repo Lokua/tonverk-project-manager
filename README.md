@@ -110,8 +110,8 @@ Run `bun run clear-cache` to forget the last SD card folder and project.
 
 ## Development
 
-Run `bun run dev` to work on the app. Edits in `src/` appear in the open window.
-Edits in `native/` need a restart.
+Run `bun run dev` to work on the app. Edits in `src/frontend/` appear in the
+open window. Edits in `src/backend/` need a restart.
 
 - `bun run test` runs the UI and Rust tests.
 - `bun run lint` runs the lint checks.

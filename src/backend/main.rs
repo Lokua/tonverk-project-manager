@@ -114,7 +114,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             r#"<!doctype html><html lang="en"><meta charset="utf-8">"#,
             r#"<div id="root"></div><script>{}</script></html>"#,
         ),
-        include_str!("../dist/app.js").replace("</script", "<\\/script")
+        include_str!("../../dist/app.js").replace("</script", "<\\/script")
     );
     let audio = audio::Library::default();
     let library = audio.clone();
