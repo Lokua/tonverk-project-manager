@@ -418,9 +418,6 @@ pub(crate) fn can_edit(root: &Path, relative: &Path, table: &[u8]) -> bool {
     let Ok(root) = root.canonicalize() else {
         return false;
     };
-    if root.starts_with("/Volumes") {
-        return false;
-    }
     let Some(project) = relative
         .strip_prefix("User/Projects")
         .ok()

@@ -163,6 +163,11 @@ differ lives in `src/backend/app/platform.rs` and
 - Linux adds the web view through GTK, which Wayland requires.
 - Windows turns off the browser's reload shortcuts and serves audio from
   `http://tonverk.audio_files` instead of `tonverk://audio_files`.
+- Windows keeps WebView2's data in `WebView2` in the app's
+  [data folder](#project-writer). The default is beside the app, which may be
+  read-only.
+- Windows builds include the C++ runtime, set in `.cargo/config.toml`, so users
+  don't have to install it.
 
 Paths stored in a project always use forward slashes.
 

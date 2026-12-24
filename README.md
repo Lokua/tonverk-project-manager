@@ -47,6 +47,10 @@ See the [changelog](CHANGELOG.md) for what changed in each version.
 This is a personal project with no affiliation with Elektron. **Use at your own
 risk.** Work on a copy of your SD card and keep an untouched backup.
 
+The app doesn't stop you from editing projects directly on the card, but you
+shouldn't. If the card is removed or loses power during a save, the project
+could be damaged.
+
 ## Reloading the Active Project
 
 Tonverk keeps a separate copy of the active project in `.system/active_project`

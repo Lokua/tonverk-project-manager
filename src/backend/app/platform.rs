@@ -1,7 +1,25 @@
 //! The few places where the window needs something different on each OS.
+//!
+//! Called by `app::window` while it opens the window.
+
+use std::io;
 
 use tao::window::Window;
-use wry::{WebView, WebViewBuilder};
+use wry::{WebContext, WebView, WebViewBuilder};
+
+/// Where the web view keeps its own data. The default suits this OS.
+#[cfg(not(windows))]
+pub(crate) fn web_context() -> io::Result<WebContext> {
+    Ok(WebContext::default())
+}
+
+/// Where the web view keeps its own data. By default WebView2 puts it beside
+/// the app, and can't start if that folder is read-only.
+#[cfg(windows)]
+pub(crate) fn web_context() -> io::Result<WebContext> {
+    let folder = crate::settings::storage::location("WebView2")?;
+    Ok(WebContext::new(Some(folder)))
+}
 
 /// Put the web view in the window.
 #[cfg(target_os = "macos")]

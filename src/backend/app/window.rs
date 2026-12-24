@@ -29,9 +29,11 @@ pub(super) fn open(
     let dev_server = cfg!(debug_assertions)
         .then(|| std::env::var("TONVERK_DEV_SERVER").ok())
         .flatten();
+    let mut context = platform::web_context()?;
+    let builder = WebViewBuilder::with_web_context(&mut context);
     let builder = match &dev_server {
-        Some(url) => WebViewBuilder::new().with_url(url),
-        None => WebViewBuilder::new().with_html(page()),
+        Some(url) => builder.with_url(url),
+        None => builder.with_html(page()),
     };
     let proxy = event_loop.create_proxy();
     let builder = builder

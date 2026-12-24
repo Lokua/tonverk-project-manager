@@ -31,12 +31,6 @@ pub fn save(
 ) -> Result<PathBuf> {
     let root = root.canonicalize()?;
 
-    if root.starts_with("/Volumes") {
-        return Err(
-            "Choose a working copy on your computer to edit projects.".into()
-        );
-    }
-
     if changes.is_empty() {
         return Err("No changes to save.".into());
     }

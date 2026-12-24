@@ -1,0 +1,4 @@
+# Include the C++ runtime in the app, so it runs on PCs that don't have
+# Microsoft's redistributable installed. RocksDB is built to match.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -317,6 +317,19 @@ fn rejects_pending_writes_and_non_project_paths() -> Result<()> {
 }
 
 #[test]
+fn ignores_the_metadata_files_macos_adds_on_sd_cards() -> Result<()> {
+    let root = fixture()?;
+    let project = root.0.join("User/Projects/Test");
+    fs::write(project.join("._000008.log"), b"metadata")?;
+    fs::write(project.join("._000009.sst"), b"metadata")?;
+
+    let (pools, _) = pools::read_assignments(&project)?;
+
+    assert_eq!(pools.samples().next(), Some((550, "User/old.wav")));
+    Ok(())
+}
+
+#[test]
 fn save_replaces_the_project_and_keeps_a_recoverable_backup() -> Result<()> {
     let root = fixture()?;
     let project = root.0.join("User/Projects/Test");

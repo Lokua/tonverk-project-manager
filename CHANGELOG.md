@@ -14,6 +14,8 @@ All notable changes to this project are listed here. The format is based on
 - Saving no longer creates temporary folders beside the project.
 - Backups are kept in the app's data folder, sorted by card, project and time,
   instead of in hidden folders beside each project.
+- Projects on an external drive or SD card can now be edited directly on macOS.
+  Working on a copy is still strongly recommended.
 - Track cells in the pattern grid are brighter in the dark theme, and tracks
   with a sound are easier to tell from empty ones.
 
@@ -21,6 +23,10 @@ All notable changes to this project are listed here. The format is based on
 
 - The highest notes of the factory waveform instruments, such as Pure Saw, now
   load in the preview instead of showing "Decoding failed".
+- Projects open on SD cards where macOS has added its hidden `._` files.
+- **Windows:** release builds no longer open a console window, run without the
+  Microsoft C++ redistributable, and keep browser data in the app's data folder
+  instead of beside the app.
 
 ## 0.1.0 - 2026-12-22
 

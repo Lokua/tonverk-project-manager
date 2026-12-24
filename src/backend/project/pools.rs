@@ -126,6 +126,13 @@ pub(crate) fn read_assignments(
     let mut table_path = None;
     for entry in fs::read_dir(directory).map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;
+
+        // On SD cards, macOS keeps a file's metadata in a second file, such as
+        // `._000009.sst`.
+        if entry.file_name().as_encoded_bytes().starts_with(b"._") {
+            continue;
+        }
+
         let path = entry.path();
         let ext = path.extension().and_then(|ext| ext.to_str());
         if !matches!(ext, Some("sst" | "log")) {
