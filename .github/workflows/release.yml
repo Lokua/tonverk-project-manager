@@ -1,0 +1,51 @@
+name: Release
+run-name: Release ${{ inputs.tag }}
+
+# Started only by `bun run release`, after it adds the Mac app to a draft
+# release. Adds the other apps, then publishes it.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The draft release to add the apps to
+        required: true
+        type: string
+      commit:
+        description: The commit to build
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      commit: ${{ inputs.commit }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v8
+      - name: Add the apps to the draft release
+        run: |
+          app=tonverk-project-manager
+          zip --junk-paths "$app-$TAG-windows-x64.zip" \
+            "$app-windows-x64/$app.exe"
+          mv "$app-linux-x64/$app-linux-x64.tar.gz" \
+            "$app-$TAG-linux-x64.tar.gz"
+          gh release upload "$TAG" --clobber \
+            "$app-$TAG-windows-x64.zip" "$app-$TAG-linux-x64.tar.gz"
+      - name: Publish the release
+        run: gh release edit "$TAG" --draft=false

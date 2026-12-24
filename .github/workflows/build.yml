@@ -1,15 +1,18 @@
 name: Builds
 
 # Started by hand, from the Actions tab or `gh workflow run build.yml`.
+# release.yml also calls it, so releases reuse the same steps and cache.
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      commit:
+        description: The commit to build
+        required: true
+        type: string
 
 permissions:
   contents: read
-
-concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   windows:
@@ -19,6 +22,9 @@ jobs:
       APP: target/release/tonverk-project-manager.exe
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty when started by hand, which means the selected branch.
+          ref: ${{ inputs.commit }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
@@ -79,6 +85,9 @@ jobs:
       APP: target/release/tonverk-project-manager
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty when started by hand, which means the selected branch.
+          ref: ${{ inputs.commit }}
       - name: Install build tools and libraries
         run: |
           sudo apt-get update

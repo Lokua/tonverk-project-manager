@@ -121,6 +121,8 @@ open window. Edits in `src/backend/` need a restart.
 - `bun run lint` runs the lint checks.
 - `bun run build` builds the app without opening it.
 
+See [releasing](docs/releasing.md) to publish a version.
+
 ## Prior Art
 
 Shout-out to @romainguerif for
