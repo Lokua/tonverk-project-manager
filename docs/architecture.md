@@ -166,6 +166,9 @@ differ lives in `src/backend/app/platform.rs` and
 - Windows keeps WebView2's data in `WebView2` in the app's
   [data folder](#project-writer). The default is beside the app, which may be
   read-only.
+- Each OS finds the app icon its own way. macOS reads it from the app bundle and
+  Windows from the executable, where `build.rs` puts it. Linux gets it from the
+  window on X11, and from the desktop entry in the download on Wayland.
 - Windows builds include the C++ runtime, set in `.cargo/config.toml`, so users
   don't have to install it.
 

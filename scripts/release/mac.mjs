@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { $, write } from 'bun'
+import { $, file, write } from 'bun'
 
 const name = 'Tonverk Project Manager'
 const binary = 'tonverk-project-manager'
@@ -72,6 +72,10 @@ async function buildBundle(version) {
     return join('target', target, 'release', binary)
   })
   await $`lipo -create ${builds} -output ${executable}`
+  await write(
+    join(contents, 'Resources', 'AppIcon.icns'),
+    file('assets/icon/mac.icns'),
+  )
   await write(join(contents, 'Info.plist'), infoPlist(version))
   await $`plutil -lint ${join(contents, 'Info.plist')}`
 }
@@ -105,6 +109,8 @@ function infoPlist(version) {
   <string>net.lokua.tonverk-project-manager</string>
   <key>CFBundleExecutable</key>
   <string>${binary}</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trig T refinements</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1200px; height: 760px; box-sizing: border-box; padding: 56px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; background: #fff; color: #333; font-family: 'Fira Code', monospace">
+<svg aria-hidden="true" style="position: absolute; width: 0; height: 0">
+<symbol id="flat-824" viewBox="0 0 824 824">
+<rect x="0" y="0" width="824" height="824" rx="185" fill="#121417"></rect>
+<rect x="4.0" y="4.0" width="816" height="816" rx="181.0" fill="none" stroke="#343942" stroke-width="8"></rect>
+<rect x="140" y="140" width="160" height="160" rx="20" fill="#86aff6"></rect>
+<rect x="332" y="140" width="160" height="160" rx="20" fill="#86aff6"></rect>
+<rect x="524" y="140" width="160" height="160" rx="20" fill="#86aff6"></rect>
+<rect x="332" y="332" width="160" height="160" rx="20" fill="#86aff6"></rect>
+<rect x="332" y="524" width="160" height="160" rx="20" fill="#86aff6"></rect>
+<rect x="202" y="394" width="36" height="36" rx="4" fill="#5c626d"></rect>
+<rect x="202" y="586" width="36" height="36" rx="4" fill="#5c626d"></rect>
+<rect x="586" y="394" width="36" height="36" rx="4" fill="#5c626d"></rect>
+<rect x="586" y="586" width="36" height="36" rx="4" fill="#5c626d"></rect>
+</symbol>
+<symbol id="flat-32" viewBox="0 0 32 32">
+<rect x="0" y="0" width="32" height="32" rx="7" fill="#121417"></rect>
+<rect x="5" y="5" width="6" height="6" rx="1" fill="#86aff6"></rect>
+<rect x="13" y="5" width="6" height="6" rx="1" fill="#86aff6"></rect>
+<rect x="21" y="5" width="6" height="6" rx="1" fill="#86aff6"></rect>
+<rect x="13" y="13" width="6" height="6" rx="1" fill="#86aff6"></rect>
+<rect x="13" y="21" width="6" height="6" rx="1" fill="#86aff6"></rect>
+<rect x="7" y="15" width="2" height="2" rx="0" fill="#5c626d"></rect>
+<rect x="7" y="23" width="2" height="2" rx="0" fill="#5c626d"></rect>
+<rect x="23" y="15" width="2" height="2" rx="0" fill="#5c626d"></rect>
+<rect x="23" y="23" width="2" height="2" rx="0" fill="#5c626d"></rect>
+</symbol>
+<symbol id="flat-16" viewBox="0 0 16 16">
+<rect x="0" y="0" width="16" height="16" rx="3" fill="#121417"></rect>
+<rect x="1" y="1" width="4" height="4" rx="0" fill="#86aff6"></rect>
+<rect x="6" y="1" width="4" height="4" rx="0" fill="#86aff6"></rect>
+<rect x="11" y="1" width="4" height="4" rx="0" fill="#86aff6"></rect>
+<rect x="6" y="6" width="4" height="4" rx="0" fill="#86aff6"></rect>
+<rect x="6" y="11" width="4" height="4" rx="0" fill="#86aff6"></rect>
+</symbol>
+<symbol id="lit-824" viewBox="0 0 824 824">
+<rect x="0" y="0" width="824" height="824" rx="185" fill="#121417"></rect>
+<rect x="4.0" y="4.0" width="816" height="816" rx="181.0" fill="none" stroke="#343942" stroke-width="8"></rect>
+<rect x="140" y="140" width="160" height="160" rx="20" fill="#86aff6"></rect>
+<rect x="332" y="140" width="160" height="160" rx="20" fill="#86aff6"></rect>
+<rect x="524" y="140" width="160" height="160" rx="20" fill="#ffb340"></rect>
+<rect x="332" y="332" width="160" height="160" rx="20" fill="#86aff6"></rect>
+<rect x="332" y="524" width="160" height="160" rx="20" fill="#86aff6"></rect>
+<rect x="202" y="394" width="36" height="36" rx="4" fill="#5c626d"></rect>
+<rect x="202" y="586" width="36" height="36" rx="4" fill="#5c626d"></rect>
+<rect x="586" y="394" width="36" height="36" rx="4" fill="#5c626d"></rect>
+<rect x="586" y="586" width="36" height="36" rx="4" fill="#5c626d"></rect>
+</symbol>
+<symbol id="lit-32" viewBox="0 0 32 32">
+<rect x="0" y="0" width="32" height="32" rx="7" fill="#121417"></rect>
+<rect x="5" y="5" width="6" height="6" rx="1" fill="#86aff6"></rect>
+<rect x="13" y="5" width="6" height="6" rx="1" fill="#86aff6"></rect>
+<rect x="21" y="5" width="6" height="6" rx="1" fill="#ffb340"></rect>
+<rect x="13" y="13" width="6" height="6" rx="1" fill="#86aff6"></rect>
+<rect x="13" y="21" width="6" height="6" rx="1" fill="#86aff6"></rect>
+<rect x="7" y="15" width="2" height="2" rx="0" fill="#5c626d"></rect>
+<rect x="7" y="23" width="2" height="2" rx="0" fill="#5c626d"></rect>
+<rect x="23" y="15" width="2" height="2" rx="0" fill="#5c626d"></rect>
+<rect x="23" y="23" width="2" height="2" rx="0" fill="#5c626d"></rect>
+</symbol>
+<symbol id="lit-16" viewBox="0 0 16 16">
+<rect x="0" y="0" width="16" height="16" rx="3" fill="#121417"></rect>
+<rect x="1" y="1" width="4" height="4" rx="0" fill="#86aff6"></rect>
+<rect x="6" y="1" width="4" height="4" rx="0" fill="#86aff6"></rect>
+<rect x="11" y="1" width="4" height="4" rx="0" fill="#ffb340"></rect>
+<rect x="6" y="6" width="4" height="4" rx="0" fill="#86aff6"></rect>
+<rect x="6" y="11" width="4" height="4" rx="0" fill="#86aff6"></rect>
+</symbol>
+<symbol id="velocity-824" viewBox="0 0 824 824">
+<rect x="0" y="0" width="824" height="824" rx="185" fill="#121417"></rect>
+<rect x="4.0" y="4.0" width="816" height="816" rx="181.0" fill="none" stroke="#343942" stroke-width="8"></rect>
+<rect x="140" y="140" width="160" height="160" rx="20" fill="#5077b9"></rect>
+<rect x="332" y="140" width="160" height="160" rx="20" fill="#86aff6"></rect>
+<rect x="524" y="140" width="160" height="160" rx="20" fill="#d5e3fd"></rect>
+<rect x="332" y="332" width="160" height="160" rx="20" fill="#86aff6"></rect>
+<rect x="332" y="524" width="160" height="160" rx="20" fill="#5077b9"></rect>
+<rect x="202" y="394" width="36" height="36" rx="4" fill="#5c626d"></rect>
+<rect x="202" y="586" width="36" height="36" rx="4" fill="#5c626d"></rect>
+<rect x="586" y="394" width="36" height="36" rx="4" fill="#5c626d"></rect>
+<rect x="586" y="586" width="36" height="36" rx="4" fill="#5c626d"></rect>
+</symbol>
+<symbol id="velocity-32" viewBox="0 0 32 32">
+<rect x="0" y="0" width="32" height="32" rx="7" fill="#121417"></rect>
+<rect x="5" y="5" width="6" height="6" rx="1" fill="#5077b9"></rect>
+<rect x="13" y="5" width="6" height="6" rx="1" fill="#86aff6"></rect>
+<rect x="21" y="5" width="6" height="6" rx="1" fill="#d5e3fd"></rect>
+<rect x="13" y="13" width="6" height="6" rx="1" fill="#86aff6"></rect>
+<rect x="13" y="21" width="6" height="6" rx="1" fill="#5077b9"></rect>
+<rect x="7" y="15" width="2" height="2" rx="0" fill="#5c626d"></rect>
+<rect x="7" y="23" width="2" height="2" rx="0" fill="#5c626d"></rect>
+<rect x="23" y="15" width="2" height="2" rx="0" fill="#5c626d"></rect>
+<rect x="23" y="23" width="2" height="2" rx="0" fill="#5c626d"></rect>
+</symbol>
+<symbol id="velocity-16" viewBox="0 0 16 16">
+<rect x="0" y="0" width="16" height="16" rx="3" fill="#121417"></rect>
+<rect x="1" y="1" width="4" height="4" rx="0" fill="#5077b9"></rect>
+<rect x="6" y="1" width="4" height="4" rx="0" fill="#86aff6"></rect>
+<rect x="11" y="1" width="4" height="4" rx="0" fill="#d5e3fd"></rect>
+<rect x="6" y="6" width="4" height="4" rx="0" fill="#86aff6"></rect>
+<rect x="6" y="11" width="4" height="4" rx="0" fill="#5077b9"></rect>
+</symbol>
+<symbol id="blue-824" viewBox="0 0 824 824">
+<rect x="0" y="0" width="824" height="824" rx="185" fill="#3569bd"></rect>
+<rect x="4.0" y="4.0" width="816" height="816" rx="181.0" fill="none" stroke="#5d8ad2" stroke-width="8"></rect>
+<rect x="140" y="140" width="160" height="160" rx="20" fill="#f4f8ff"></rect>
+<rect x="332" y="140" width="160" height="160" rx="20" fill="#f4f8ff"></rect>
+<rect x="524" y="140" width="160" height="160" rx="20" fill="#f4f8ff"></rect>
+<rect x="332" y="332" width="160" height="160" rx="20" fill="#f4f8ff"></rect>
+<rect x="332" y="524" width="160" height="160" rx="20" fill="#f4f8ff"></rect>
+<rect x="202" y="394" width="36" height="36" rx="4" fill="#8fb2ea"></rect>
+<rect x="202" y="586" width="36" height="36" rx="4" fill="#8fb2ea"></rect>
+<rect x="586" y="394" width="36" height="36" rx="4" fill="#8fb2ea"></rect>
+<rect x="586" y="586" width="36" height="36" rx="4" fill="#8fb2ea"></rect>
+</symbol>
+<symbol id="blue-32" viewBox="0 0 32 32">
+<rect x="0" y="0" width="32" height="32" rx="7" fill="#3569bd"></rect>
+<rect x="5" y="5" width="6" height="6" rx="1" fill="#f4f8ff"></rect>
+<rect x="13" y="5" width="6" height="6" rx="1" fill="#f4f8ff"></rect>
+<rect x="21" y="5" width="6" height="6" rx="1" fill="#f4f8ff"></rect>
+<rect x="13" y="13" width="6" height="6" rx="1" fill="#f4f8ff"></rect>
+<rect x="13" y="21" width="6" height="6" rx="1" fill="#f4f8ff"></rect>
+<rect x="7" y="15" width="2" height="2" rx="0" fill="#8fb2ea"></rect>
+<rect x="7" y="23" width="2" height="2" rx="0" fill="#8fb2ea"></rect>
+<rect x="23" y="15" width="2" height="2" rx="0" fill="#8fb2ea"></rect>
+<rect x="23" y="23" width="2" height="2" rx="0" fill="#8fb2ea"></rect>
+</symbol>
+<symbol id="blue-16" viewBox="0 0 16 16">
+<rect x="0" y="0" width="16" height="16" rx="3" fill="#3569bd"></rect>
+<rect x="1" y="1" width="4" height="4" rx="0" fill="#f4f8ff"></rect>
+<rect x="6" y="1" width="4" height="4" rx="0" fill="#f4f8ff"></rect>
+<rect x="11" y="1" width="4" height="4" rx="0" fill="#f4f8ff"></rect>
+<rect x="6" y="6" width="4" height="4" rx="0" fill="#f4f8ff"></rect>
+<rect x="6" y="11" width="4" height="4" rx="0" fill="#f4f8ff"></rect>
+</symbol>
+</svg>
+<sc-for list="{{ icons }}" as="icon" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 24px">
+<svg role="img" aria-label="{{ icon.name }}" style="width: 220px; height: 220px"><use href="{{ icon.large }}"></use></svg>
+<div style="font-size: 16px; font-weight: 700">{{ icon.name }}</div>
+<div style="width: 100%">
+<div style="display: flex; align-items: center; justify-content: center; gap: 20px; width: 100%; height: 88px; background: #eee">
+<svg aria-hidden="true" style="width: 64px; height: 64px"><use href="{{ icon.large }}"></use></svg>
+<svg aria-hidden="true" style="width: 32px; height: 32px"><use href="{{ icon.medium }}"></use></svg>
+<svg aria-hidden="true" style="width: 16px; height: 16px"><use href="{{ icon.small }}"></use></svg>
+</div>
+<div style="display: flex; align-items: center; justify-content: center; gap: 20px; width: 100%; height: 88px; background: #222">
+<svg aria-hidden="true" style="width: 64px; height: 64px"><use href="{{ icon.large }}"></use></svg>
+<svg aria-hidden="true" style="width: 32px; height: 32px"><use href="{{ icon.medium }}"></use></svg>
+<svg aria-hidden="true" style="width: 16px; height: 16px"><use href="{{ icon.small }}"></use></svg>
+</div>
+</div>
+<div style="display: flex; justify-content: center; gap: 24px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px">
+<svg aria-hidden="true" style="width: 96px; height: 96px"><use href="{{ icon.medium }}"></use></svg>
+<div>32 px, enlarged</div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px">
+<svg aria-hidden="true" style="width: 96px; height: 96px"><use href="{{ icon.small }}"></use></svg>
+<div>16 px, enlarged</div>
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      icons: [
+        { name: 'B1. Flat', large: '#flat-824', medium: '#flat-32', small: '#flat-16' },
+        { name: 'B2. Lit trig', large: '#lit-824', medium: '#lit-32', small: '#lit-16' },
+        { name: 'B3. Velocity', large: '#velocity-824', medium: '#velocity-32', small: '#velocity-16' },
+        { name: 'B4. Blue', large: '#blue-824', medium: '#blue-32', small: '#blue-16' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

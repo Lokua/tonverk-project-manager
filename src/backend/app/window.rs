@@ -21,12 +21,12 @@ pub(super) fn open(
     audio_files: AudioFiles,
     theme: Option<Theme>,
 ) -> Result<(Window, WebView), Box<dyn Error>> {
-    let window = WindowBuilder::new()
+    let builder = WindowBuilder::new()
         .with_title("Tonverk Project Manager")
         .with_inner_size(LogicalSize::new(900, 580))
         .with_min_inner_size(LogicalSize::new(560, 420))
-        .with_theme(theme)
-        .build(event_loop)?;
+        .with_theme(theme);
+    let window = platform::add_icon(builder, event_loop)?.build(event_loop)?;
     // `bun run dev` serves the UI from Vite so source edits appear live.
     let dev_server = cfg!(debug_assertions)
         .then(|| std::env::var("TONVERK_DEV_SERVER").ok())

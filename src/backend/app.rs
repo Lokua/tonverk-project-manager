@@ -11,6 +11,8 @@ mod window;
 
 use std::error::Error;
 
+#[cfg(all(debug_assertions, target_os = "macos"))]
+use tao::event::StartCause;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 
@@ -45,6 +47,8 @@ pub(crate) fn run() -> Result<(), Box<dyn Error>> {
     event_loop.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
         match event {
+            #[cfg(all(debug_assertions, target_os = "macos"))]
+            Event::NewEvents(StartCause::Init) => platform::set_dock_icon(),
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 ..

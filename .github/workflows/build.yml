@@ -120,8 +120,10 @@ jobs:
       - name: Package
         run: |
           ls -lh "$APP"
-          tar -czf tonverk-project-manager-linux-x64.tar.gz \
-            -C target/release tonverk-project-manager
+          mkdir package
+          cp "$APP" assets/linux/tonverk-project-manager.desktop package
+          cp assets/icon/linux.png package/tonverk-project-manager.png
+          tar -czf tonverk-project-manager-linux-x64.tar.gz -C package .
       - uses: actions/upload-artifact@v7
         with:
           name: tonverk-project-manager-linux-x64

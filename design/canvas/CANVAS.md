@@ -36,6 +36,8 @@ unless explicitly requested.
   side panel.
 - Main artboards are 900 × 580, the application's default window size. The
   minimum window is 560 × 420.
+- `AppIcon.dc.html` shows the approved app icon. The real files are drawn by
+  `scripts/icon/draw.mjs`, so change both together.
 - Projects, samples, patterns and waveforms are sample data, not copy.
 - PatternTransfer and the "Choose another project…" button are approved but not
   built. Everything else on the Current page matches the app.

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>App icon concepts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1200px; height: 1040px; box-sizing: border-box; padding: 56px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; background: #fff; color: #333; font-family: 'Fira Code', monospace">
+<svg aria-hidden="true" style="position: absolute; width: 0; height: 0">
+<symbol id="tone-works" viewBox="0 0 824 824">
+  <rect width="824" height="824" rx="185" fill="#3569bd"></rect>
+  <path d="M142 630V210L322 400V210L502 400V210L682 400V630Z" fill="#f4f8ff" stroke="#f4f8ff" stroke-width="20" stroke-linejoin="round"></path>
+  <rect x="184" y="460" width="96" height="96" rx="14" fill="#3569bd"></rect>
+  <rect x="364" y="460" width="96" height="96" rx="14" fill="#ffb340"></rect>
+  <rect x="544" y="460" width="96" height="96" rx="14" fill="#3569bd"></rect>
+</symbol>
+<symbol id="trig-t" viewBox="0 0 824 824">
+  <rect width="824" height="824" rx="185" fill="#121417"></rect>
+  <rect x="132" y="132" width="168" height="168" rx="20" fill="#86aff6"></rect>
+  <rect x="328" y="132" width="168" height="168" rx="20" fill="#86aff6"></rect>
+  <rect x="524" y="132" width="168" height="168" rx="20" fill="#86aff6"></rect>
+  <rect x="195" y="391" width="42" height="42" rx="4" fill="#666"></rect>
+  <rect x="328" y="328" width="168" height="168" rx="20" fill="#86aff6"></rect>
+  <rect x="587" y="391" width="42" height="42" rx="4" fill="#666"></rect>
+  <rect x="195" y="587" width="42" height="42" rx="4" fill="#666"></rect>
+  <rect x="328" y="524" width="168" height="168" rx="20" fill="#86aff6"></rect>
+  <rect x="587" y="587" width="42" height="42" rx="4" fill="#666"></rect>
+</symbol>
+<symbol id="lifted-cell" viewBox="0 0 824 824">
+  <rect width="824" height="824" rx="185" fill="#1f2d47"></rect>
+  <rect x="134" y="174" width="240" height="240" rx="28" fill="#5077b9"></rect>
+  <rect x="134" y="450" width="240" height="240" rx="28" fill="#5077b9"></rect>
+  <rect x="410" y="450" width="240" height="240" rx="28" fill="#5077b9"></rect>
+  <rect x="420" y="184" width="220" height="220" rx="20" fill="none" stroke="#5077b9" stroke-width="20"></rect>
+  <rect x="476" y="108" width="240" height="240" rx="28" fill="#d5e3fd"></rect>
+</symbol>
+<symbol id="card" viewBox="0 0 824 824">
+  <rect width="824" height="824" rx="185" fill="#e6ebf3"></rect>
+  <path d="M232 132H500L612 244V672a20 20 0 0 1-20 20H232a20 20 0 0 1-20-20V152a20 20 0 0 1 20-20Z" fill="#1b1e24"></path>
+  <rect x="256" y="176" width="46" height="92" rx="8" fill="#ffb340"></rect>
+  <rect x="334" y="176" width="46" height="92" rx="8" fill="#ffb340"></rect>
+  <rect x="412" y="176" width="46" height="92" rx="8" fill="#ffb340"></rect>
+  <rect x="258" y="440" width="44" height="80" rx="10" fill="#86aff6"></rect>
+  <rect x="324" y="360" width="44" height="240" rx="10" fill="#86aff6"></rect>
+  <rect x="390" y="405" width="44" height="150" rx="10" fill="#86aff6"></rect>
+  <rect x="456" y="380" width="44" height="200" rx="10" fill="#86aff6"></rect>
+  <rect x="522" y="450" width="44" height="60" rx="10" fill="#86aff6"></rect>
+</symbol>
+<symbol id="pulled-row" viewBox="0 0 824 824">
+  <rect width="824" height="824" rx="185" fill="#121417"></rect>
+  <rect x="132" y="180" width="420" height="92" rx="20" fill="#5077b9"></rect>
+  <rect x="272" y="304" width="420" height="92" rx="20" fill="#ffb340"></rect>
+  <rect x="132" y="428" width="420" height="92" rx="20" fill="#5077b9"></rect>
+  <rect x="132" y="552" width="420" height="92" rx="20" fill="#5077b9"></rect>
+</symbol>
+<symbol id="cell-wave" viewBox="0 0 824 824">
+  <rect width="824" height="824" rx="185" fill="#ffb340"></rect>
+  <rect x="142" y="366" width="92" height="92" rx="12" fill="#1b1e24"></rect>
+  <rect x="254" y="142" width="92" height="92" rx="12" fill="#1b1e24"></rect>
+  <rect x="254" y="254" width="92" height="92" rx="12" fill="#1b1e24"></rect>
+  <rect x="254" y="366" width="92" height="92" rx="12" fill="#1b1e24"></rect>
+  <rect x="254" y="478" width="92" height="92" rx="12" fill="#1b1e24"></rect>
+  <rect x="254" y="590" width="92" height="92" rx="12" fill="#1b1e24"></rect>
+  <rect x="366" y="366" width="92" height="92" rx="12" fill="#1b1e24"></rect>
+  <rect x="478" y="254" width="92" height="92" rx="12" fill="#1b1e24"></rect>
+  <rect x="478" y="366" width="92" height="92" rx="12" fill="#1b1e24"></rect>
+  <rect x="478" y="478" width="92" height="92" rx="12" fill="#1b1e24"></rect>
+  <rect x="590" y="366" width="92" height="92" rx="12" fill="#1b1e24"></rect>
+</symbol>
+</svg>
+<sc-for list="{{ concepts }}" as="concept" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 24px">
+<svg role="img" aria-label="{{ concept.name }}" style="width: 240px; height: 240px"><use href="{{ concept.href }}"></use></svg>
+<div style="font-size: 16px; font-weight: 700">{{ concept.letter }}. {{ concept.name }}</div>
+<div style="display: flex; width: 100%">
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; height: 96px; background: #eee">
+<svg aria-hidden="true" style="width: 64px; height: 64px"><use href="{{ concept.href }}"></use></svg>
+<svg aria-hidden="true" style="width: 32px; height: 32px"><use href="{{ concept.href }}"></use></svg>
+<svg aria-hidden="true" style="width: 16px; height: 16px"><use href="{{ concept.href }}"></use></svg>
+</div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; height: 96px; background: #222">
+<svg aria-hidden="true" style="width: 64px; height: 64px"><use href="{{ concept.href }}"></use></svg>
+<svg aria-hidden="true" style="width: 32px; height: 32px"><use href="{{ concept.href }}"></use></svg>
+<svg aria-hidden="true" style="width: 16px; height: 16px"><use href="{{ concept.href }}"></use></svg>
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      concepts: [
+        { letter: 'A', name: 'Tone works', href: '#tone-works' },
+        { letter: 'B', name: 'Trig T', href: '#trig-t' },
+        { letter: 'C', name: 'Lifted cell', href: '#lifted-cell' },
+        { letter: 'D', name: 'Card', href: '#card' },
+        { letter: 'E', name: 'Pulled row', href: '#pulled-row' },
+        { letter: 'F', name: 'Cell wave', href: '#cell-wave' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

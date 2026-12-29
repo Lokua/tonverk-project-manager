@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Tonverk Project Manager
+Comment=Organize Elektron Tonverk projects
+Exec=tonverk-project-manager
+Icon=tonverk-project-manager
+StartupWMClass=tonverk-project-manager
+Categories=AudioVideo;Audio;
+Terminal=false

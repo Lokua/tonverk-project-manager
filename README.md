@@ -98,7 +98,9 @@ unpack it and open it. There is no installer.
 - **Windows:** experimental. Windows may warn that it doesn't recognize the app.
   Windows 10 may also need the
   [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-- **Linux:** experimental. Needs GTK 3 and WebKitGTK 4.1.
+- **Linux:** experimental. Needs GTK 3 and WebKitGTK 4.1. To show the app and
+  its icon in your app menu, move the app to `~/.local/bin`, the `.desktop` file
+  to `~/.local/share/applications` and the `.png` to `~/.local/share/icons`.
 
 ## Building From Source
 
@@ -143,6 +145,9 @@ open window. Edits in `src/backend/` need a restart.
 
 - `bun run test` runs the UI and Rust tests.
 - `bun run lint` runs the lint checks.
+
+The app icon is drawn in `scripts/icon/draw.mjs`. After changing it, run
+`bun run update-icon` on macOS to update the files in `assets/icon/`.
 
 On macOS, run `bun run update-screenshots` with the SD card copy containing
 `26Lb` already opened once in the app. To use a different copy, pass its folder

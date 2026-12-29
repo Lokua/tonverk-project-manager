@@ -2,16 +2,19 @@
 //!
 //! Called by `app::window` while it opens the window.
 
+use std::error::Error;
 use std::io;
 
-use tao::window::Window;
+use tao::event_loop::EventLoop;
+use tao::window::{Window, WindowBuilder};
 use wry::{WebContext, WebView, WebViewBuilder};
 
 use crate::settings::preferences::{Preferences, Theme};
 
+use super::messages::Message;
+
 #[cfg(target_os = "macos")]
 use {
-    super::messages::Message,
     objc2::rc::Retained,
     objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, msg_send, sel},
     objc2_app_kit::{NSApplication, NSMenu, NSMenuItem},
@@ -53,6 +56,79 @@ pub(super) fn window_theme(
         Theme::System => None,
         Theme::Light => Some(tao::window::Theme::Light),
         Theme::Dark => Some(tao::window::Theme::Dark),
+    }
+}
+
+/// Set the icon for the title bar and taskbar. macOS shows the app's icon
+/// instead.
+#[cfg(target_os = "macos")]
+pub(super) fn add_icon(
+    builder: WindowBuilder,
+    _event_loop: &EventLoop<Message>,
+) -> Result<WindowBuilder, Box<dyn Error>> {
+    Ok(builder)
+}
+
+/// Set the icon for the title bar and taskbar, from the resource that
+/// `build.rs` adds to the app.
+#[cfg(windows)]
+pub(super) fn add_icon(
+    builder: WindowBuilder,
+    event_loop: &EventLoop<Message>,
+) -> Result<WindowBuilder, Box<dyn Error>> {
+    use tao::dpi::PhysicalSize;
+    use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows};
+    use tao::window::Icon;
+
+    // Ask for the exact sizes this display uses, so Windows doesn't blur them.
+    let scale = event_loop
+        .primary_monitor()
+        .map_or(1.0, |monitor| monitor.scale_factor());
+    let load = |points: f64| {
+        let size = (points * scale).round() as u32;
+        Icon::from_resource(1, Some(PhysicalSize::new(size, size)))
+    };
+
+    Ok(builder
+        .with_window_icon(Some(load(16.0)?))
+        .with_taskbar_icon(Some(load(32.0)?)))
+}
+
+/// Set the icon for the title bar and taskbar. Wayland ignores it and uses the
+/// installed desktop entry.
+#[cfg(target_os = "linux")]
+pub(super) fn add_icon(
+    builder: WindowBuilder,
+    _event_loop: &EventLoop<Message>,
+) -> Result<WindowBuilder, Box<dyn Error>> {
+    use tao::window::Icon;
+
+    let pixels = include_bytes!("../../../assets/icon/linux-window.rgba");
+    let icon = Icon::from_rgba(pixels.to_vec(), 128, 128)?;
+    Ok(builder.with_window_icon(Some(icon)))
+}
+
+/// Show the icon in the Dock for a local build, which has no app bundle to get
+/// it from. Call this once the event loop starts. Tao adds the app to the Dock
+/// just before that, which resets the icon.
+#[cfg(all(debug_assertions, target_os = "macos"))]
+pub(super) fn set_dock_icon() {
+    use objc2::AnyThread;
+    use objc2_app_kit::NSImage;
+
+    let mtm = MainThreadMarker::new().unwrap();
+    let path = ns_string!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/assets/icon/mac.icns",
+    ));
+
+    if let Some(icon) = NSImage::initWithContentsOfFile(NSImage::alloc(), path)
+    {
+        // SAFETY: The image is valid and this runs on the main thread.
+        unsafe {
+            NSApplication::sharedApplication(mtm)
+                .setApplicationIconImage(Some(&icon));
+        }
     }
 }
 
