@@ -9,6 +9,7 @@
     "mac-app": "bun scripts/open-mac-app.mjs",
     "release": "bun scripts/release/index.mjs",
     "clear-cache": "bun scripts/clear-cache.mjs",
+    "update-screenshots": "bun scripts/update-screenshots.mjs",
     "ui": "tsc && vite build",
     "build": "bun run ui && cargo build",
     "test": "bun run ui && bun test src scripts && cargo test",

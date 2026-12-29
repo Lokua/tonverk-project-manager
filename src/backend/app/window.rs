@@ -37,6 +37,8 @@ pub(super) fn open(
         Some(url) => builder.with_url(url),
         None => builder.with_html(page()),
     };
+    #[cfg(all(debug_assertions, target_os = "macos"))]
+    let embedded = dev_server.is_none();
     let proxy = event_loop.create_proxy();
     let builder = builder
         .with_asynchronous_custom_protocol(
@@ -59,6 +61,13 @@ pub(super) fn open(
                 let _ = proxy.send_event(message);
             }
         });
+    #[cfg(all(debug_assertions, target_os = "macos"))]
+    if embedded && let Some(folder) = std::env::var_os("TONVERK_SCREENSHOT_DIR")
+    {
+        let webview =
+            super::screenshots::build(builder, &window, folder.into())?;
+        return Ok((window, webview));
+    }
     let webview = platform::build_webview(builder, &window)?;
     Ok((window, webview))
 }

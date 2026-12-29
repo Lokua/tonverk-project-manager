@@ -6,9 +6,21 @@ Open a copy of your SD card to see what's in each project, rearrange its
 patterns and tracks, and manage its sample and wavetable slots. You can review
 every change before saving it back to the project.
 
-![Pattern mode, with a bank of patterns, their tracks, and the selected pattern's details](docs/screenshots/patterns.png)
+<p>
+  <img src="docs/screenshots/patterns-light.png" alt="Patterns in light mode with A03 selected" width="50%"><img src="docs/screenshots/pools-light.png" alt="Pools in light mode with slot 8 selected" width="50%">
+</p>
 
-![Pools mode, with the sample pool and the patterns and tracks that use the selected sample](docs/screenshots/samples.png)
+<p>
+  <sub><strong>Light theme.</strong> Patterns (left) shows A03 and its tracks. Pools (right) shows slot 8 (<code>bd-rny.wav</code>), its waveform, and where the sample is used.</sub>
+</p>
+
+<p>
+  <img src="docs/screenshots/patterns-dark.png" alt="Patterns in dark mode with A03 selected" width="50%"><img src="docs/screenshots/pools-dark.png" alt="Pools in dark mode with slot 8 selected" width="50%">
+</p>
+
+<p>
+  <sub><strong>Dark theme.</strong> The same pattern and sample are selected in Patterns and Pools.</sub>
+</p>
 
 This project targets **Tonverk OS 1.5.2**. Other firmware versions may work, but
 compatibility is not guaranteed. Project database writes require **RocksDB
@@ -131,6 +143,11 @@ open window. Edits in `src/backend/` need a restart.
 
 - `bun run test` runs the UI and Rust tests.
 - `bun run lint` runs the lint checks.
+
+On macOS, run `bun run update-screenshots` with the SD card copy containing
+`26Lb` already opened once in the app. To use a different copy, pass its folder
+as an argument. The app captures its own window, including the macOS title bar
+and shadow, without granting your terminal Screen Recording access.
 
 See [Local Builds](docs/releasing.md#local-builds) for an optimized build.
 

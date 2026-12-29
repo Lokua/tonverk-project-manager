@@ -4,6 +4,8 @@
 
 mod messages;
 mod platform;
+#[cfg(all(debug_assertions, target_os = "macos"))]
+mod screenshots;
 mod session;
 mod window;
 

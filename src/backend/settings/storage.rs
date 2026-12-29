@@ -13,6 +13,11 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 pub(crate) fn folder() -> io::Result<PathBuf> {
+    #[cfg(all(debug_assertions, target_os = "macos"))]
+    if let Some(folder) = std::env::var_os("TONVERK_SCREENSHOT_DIR") {
+        return Ok(folder.into());
+    }
+
     // Application Support on macOS, `~/.local/share` on Linux and
     // `%LOCALAPPDATA%` on Windows.
     let dirs = BaseDirs::new()
