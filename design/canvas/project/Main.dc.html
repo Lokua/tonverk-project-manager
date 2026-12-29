@@ -68,6 +68,7 @@ body{margin:0}
     <button type="button" class="Button is-icon" aria-label="Redo" title="Redo (⇧⌘Z)" disabled="{{ cantRedo }}" onClick="{{ redo }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9 2.5l3 3-3 3M11.5 5.5H5a3 3 0 0 0 0 6h3"></path></svg></button>
     <button type="button" class="Button is-primary" title="Save project (⌘S)" disabled="{{ clean }}" onClick="{{ save }}">Save</button>
   </sc-if>
+  <div class="AppActions"><button type="button" class="Button is-icon" aria-label="Settings" title="Settings (⌘,)" onClick="{{ showSettings }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M5.6 2.93L5.75 1.13L8.25 1.13L8.4 2.93L9.82 3.75L11.46 2.99L12.71 5.15L11.22 6.18L11.22 7.82L12.71 8.85L11.46 11.01L9.82 10.25L8.4 11.07L8.25 12.87L5.75 12.87L5.6 11.07L4.18 10.25L2.54 11.01L1.29 8.85L2.78 7.82L2.78 6.18L1.29 5.15L2.54 2.99L4.18 3.75Z"></path><circle cx="7" cy="7" r="1.8"></circle></svg></button></div>
   <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
     <div class="Menu" aria-label="Projects" onKeyDown="{{ menuKey }}">
       <p>{{ cardPath }}</p>
@@ -282,9 +283,25 @@ body{margin:0}
   </div>
 </div>
 </sc-if>
+<sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+<div class="DialogBackdrop" onKeyDown="{{ dialogKey }}">
+  <div class="Dialog Editor" style="height: auto; width: min(440px, calc(100% - 32px)); outline: none" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1" ref="{{ settingsRef }}">
+    <header><h2>Settings</h2></header>
+    <div class="SettingRow">
+      <span id="theme-label">Theme</span>
+      <div role="group" aria-labelledby="theme-label">
+        <sc-for list="{{ themes }}" as="option" hint-placeholder-count="3">
+          <button type="button" class="Button" aria-pressed="{{ option.on }}" onClick="{{ option.pick }}">{{ option.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div class="DialogActions"><button type="button" class="Button" onClick="{{ closeDialog }}">Close</button></div>
+  </div>
+</div>
+</sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"enum","default":"editor","options":["editor","replace","move","review","discard","start"]},"theme":{"editor":"enum","default":"system","options":["system","light","dark"]},"$preview":{"width":900,"height":580}}'>
+<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"enum","default":"editor","options":["editor","replace","move","review","discard","start","settings"]},"theme":{"editor":"enum","default":"system","options":["system","light","dark"]},"$preview":{"width":900,"height":580}}'>
 class Component extends DCLogic {
   WAVES = 20000;
   state = { byScreen: {} };
@@ -350,7 +367,7 @@ class Component extends DCLogic {
     const base = {
       stage: 'editor', project: '26L', saved: null, history: [{ at: {}, files: {} }], step: 0, target: null, view: 'banks', bank: 0, filter: 'All',
       selected: 4, pane: 'details', folder: D, query: '', candidate: '', hear: 'current', autoPlay: true,
-      mode: 'once', playing: false, seek: 0, menu: false, dialog: '', next: null, justSaved: false,
+      mode: 'once', playing: false, seek: 0, menu: false, dialog: '', next: null, justSaved: false, theme: '',
       spot: 0, note: 36,
     };
     const layout = { at: { 1: 25, 25: 1, 4: 8, 8: 4 }, files: { 3: D + 'events/bd-a1.wav', 7: '', 19: D + 'bd-06.wav' } };
@@ -358,6 +375,7 @@ class Component extends DCLogic {
     if (screen === 'start') return { ...base, stage: 'folder' };
     if (screen === 'replace') return { ...base, pane: 'browse', candidate: D + 'bd-06.wav', hear: 'new' };
     if (screen === 'move') return { ...base, pane: 'move', target: 8 };
+    if (screen === 'settings') return { ...base, dialog: 'settings' };
     if (screen === 'review') return { ...edited, dialog: 'review' };
     if (screen === 'discard') return { ...edited, dialog: 'discard', next: { project: '26Lb' } };
     return base;
@@ -371,6 +389,11 @@ class Component extends DCLogic {
       byScreen: { ...state.byScreen, [name]: { ...(state.byScreen[name] ?? this.initial(name)), ...patch } },
     }), after);
   }
+
+  // Focus moves in only after a click, so an artboard that starts open never takes it.
+  focusSettings = (element) => {
+    if (element && this.openedSettings) { this.openedSettings = false; element.focus({ preventScroll: true }); }
+  };
 
   componentWillUnmount() { this.silence(); if (this.audio) this.audio.close(); }
 
@@ -836,7 +859,7 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.now();
     const d = this.buildData();
-    const theme = this.props.theme ?? 'system';
+    const theme = this.state.byScreen[this.screenName()]?.theme || (this.props.theme ?? 'system');
     const isWaves = s.view === 'waves';
     const isSlots = s.view !== 'internal';
     const noun = isWaves ? 'wavetable' : 'sample';
@@ -1020,6 +1043,13 @@ class Component extends DCLogic {
       undo: () => this.move(-1), redo: () => this.move(1), save: () => this.saveNow({}),
       showReview: () => this.set({ dialog: 'review' }), showSaved: () => this.set({ dialog: 'saved' }),
       closeDialog: () => this.set({ dialog: '', next: null }),
+      isSettings: s.dialog === 'settings',
+      showSettings: () => { this.openedSettings = true; this.set({ menu: false, dialog: 'settings' }); },
+      settingsRef: this.focusSettings,
+      dialogKey: (event) => { if (event.key === 'Escape') { event.preventDefault(); this.set({ dialog: '', next: null }); } },
+      themes: [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([id, label]) => ({
+        label, on: theme === id, pick: () => this.set({ theme: id }),
+      })),
       isReview: s.dialog === 'review', isDiscard: s.dialog === 'discard', isSaved: s.dialog === 'saved',
       discardText: (changes.length === 1 ? '1 change isn’t' : changes.length + ' changes aren’t') + ' saved yet. You’re about to open ' + (next.project ?? 'another folder') + '.',
       discard: () => this.go(next), saveAndGo: () => this.go(next),

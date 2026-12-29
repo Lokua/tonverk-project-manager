@@ -14,10 +14,10 @@ Project settings for the global `canvas` skill.
 - The **Current** page holds the approved design, in three sections:
   Pools, Patterns and System. New explorations go on the **Staging** page.
 - Keep artboards few. `Main.dc.html` is one clickable component with every
-  view and usage state. Replace, ReviewChanges, DiscardChanges and Start only
-  import it with a different `screen`. `Patterns.dc.html` works the same way for
-  pattern mode, and the other Pattern artboards import it. SystemLight imports
-  System. Make every change in `Main.dc.html`, `Patterns.dc.html`,
+  view and usage state. Replace, ReviewChanges, DiscardChanges, Start and
+  Settings only import it with a different `screen`. `Patterns.dc.html` works
+  the same way for pattern mode, and the other Pattern artboards import it.
+  SystemLight imports System. Make every change in `Main.dc.html`, `Patterns.dc.html`,
   `System.dc.html` or `app.css`. Give each main step of pattern mode its own
   artboard, so reviewing it doesn't depend on clicking. Do not add artboards for
   window sizes.

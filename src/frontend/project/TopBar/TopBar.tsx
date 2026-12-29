@@ -18,7 +18,8 @@ const Bar = styled.header`
   background: var(--bg-controls);
   border-bottom: 1px solid var(--border-color);
 
-  > nav {
+  > nav,
+  > .AppActions {
     display: flex;
     gap: 4px;
     margin-left: 6px;
@@ -48,7 +49,8 @@ const Bar = styled.header`
   @media (max-width: 760px) {
     flex-wrap: wrap;
 
-    > nav {
+    > nav,
+    > .AppActions {
       margin-left: 2px;
       padding-left: 6px;
     }
@@ -92,6 +94,7 @@ type Props = {
   onUndo: () => void
   onRedo: () => void
   onSave: () => void
+  onOpenSettings: () => void
 }
 
 export default function TopBar({
@@ -114,6 +117,7 @@ export default function TopBar({
   onUndo,
   onRedo,
   onSave,
+  onOpenSettings,
 }: Props) {
   const dirty = changeCount > 0
 
@@ -198,6 +202,16 @@ export default function TopBar({
           </PrimaryButton>
         </>
       )}
+      <div className="AppActions">
+        <IconButton
+          type="button"
+          aria-label="Settings"
+          title={`Settings (${formatShortcut(',')})`}
+          onClick={onOpenSettings}
+        >
+          <Icon name="settings" />
+        </IconButton>
+      </div>
     </Bar>
   )
 }

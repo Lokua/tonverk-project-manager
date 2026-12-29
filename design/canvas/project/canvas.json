@@ -157,6 +157,16 @@
       "expand": "fill",
       "page": "current",
       "is_interactive": true
+    },
+    "Settings.dc.html": {
+      "x": 4900,
+      "y": 0,
+      "w": 900,
+      "h": 580,
+      "title": "Settings",
+      "expand": "fill",
+      "page": "current",
+      "is_interactive": true
     }
   },
   "order": [
@@ -165,6 +175,7 @@
     "ReviewChanges.dc.html",
     "DiscardChanges.dc.html",
     "Start.dc.html",
+    "Settings.dc.html",
     "Patterns.dc.html",
     "PatternSelected.dc.html",
     "PatternMove.dc.html",

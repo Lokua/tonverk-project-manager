@@ -1,7 +1,7 @@
-//! Remember the player settings and editing mode between launches.
+//! Remember app preferences between launches.
 //!
-//! `app::session` loads them at startup, and saves them when the UI sends new
-//! ones.
+//! `app` loads them before opening the window. `app::session` saves changes
+//! from the UI.
 
 use std::io;
 
@@ -11,7 +11,7 @@ use crate::settings::storage;
 
 const FILE: &str = "preferences.json";
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Preferences {
     /// Missing from files saved before pattern mode.
@@ -21,9 +21,22 @@ pub(crate) struct Preferences {
     /// The MIDI note that wavetables play.
     note: u8,
     play_on_select: bool,
+    /// Missing from files saved before the app had a theme choice.
+    #[serde(default)]
+    pub(crate) theme: Theme,
 }
 
-#[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
+/// The app appearance chosen in Settings.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum Theme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 enum EditingMode {
     Patterns,
@@ -31,7 +44,7 @@ enum EditingMode {
     Pools,
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 enum LoopMode {
     Once,
@@ -54,13 +67,16 @@ mod tests {
     #[test]
     fn keeps_the_settings_the_app_sends() {
         let player = r#""loopMode":"ping-pong","note":48,"playOnSelect":false"#;
-        let sent = format!(r#"{{"editingMode":"patterns",{player}}}"#);
+        let sent =
+            format!(r#"{{"editingMode":"patterns",{player},"theme":"dark"}}"#);
         let preferences: Preferences = serde_json::from_str(&sent).unwrap();
+        assert_eq!(preferences.theme, Theme::Dark);
         assert_eq!(serde_json::to_string(&preferences).unwrap(), sent);
 
         let older: Preferences =
             serde_json::from_str(&format!("{{{player}}}")).unwrap();
         assert_eq!(older.editing_mode, EditingMode::Pools);
+        assert_eq!(older.theme, Theme::System);
 
         let root = std::env::temp_dir()
             .join(format!("tonverk-preferences-{}", std::process::id()));

@@ -3,6 +3,7 @@ import {
   type ReactNode,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -34,6 +35,7 @@ import type { Pools } from './project/pools'
 import { type Preferences, defaultPreferences } from './project/preferences'
 import ReviewDialog from './project/ReviewDialog'
 import SavedDialog from './project/SavedDialog'
+import SettingsDialog from './project/SettingsDialog'
 import Start from './project/Start'
 import TopBar from './project/TopBar'
 import UnsavedDialog from './project/UnsavedDialog'
@@ -77,7 +79,7 @@ export default function App() {
   const [preferences, setPreferences] = useState(defaultPreferences)
   const mode = preferences.editingMode
   const [backup, setBackup] = useState('')
-  const [dialog, setDialog] = useState<'review' | 'saved'>()
+  const [dialog, setDialog] = useState<'review' | 'saved' | 'settings'>()
   const [leaving, setLeaving] = useState<Leaving>()
   const afterSave = useRef<(() => void) | null>(null)
   const restored = useRef(false)
@@ -96,6 +98,9 @@ export default function App() {
         break
       case 'preferences':
         setPreferences(message.preferences)
+        break
+      case 'openSettings':
+        onOpenSettings()
         break
       case 'close':
         applyDraft(() => {
@@ -189,6 +194,12 @@ export default function App() {
       return
     }
 
+    if (key === ',' && !event.shiftKey) {
+      event.preventDefault()
+      onOpenSettings()
+      return
+    }
+
     const isTyping =
       event.target instanceof HTMLElement &&
       event.target.matches('input:not([type=range]), textarea')
@@ -221,6 +232,19 @@ export default function App() {
       disconnect()
     }
   }, [])
+
+  useLayoutEffect(
+    function applyTheme() {
+      document.documentElement.dataset.theme = preferences.theme
+    },
+    [preferences.theme],
+  )
+
+  function onOpenSettings() {
+    if (!dialog && !leaving && !document.querySelector('dialog[open]')) {
+      setDialog('settings')
+    }
+  }
 
   function onChangePreferences(changes: Partial<Preferences>) {
     const next = {
@@ -344,6 +368,7 @@ export default function App() {
             changeStep(1)
           }}
           onSave={onSave}
+          onOpenSettings={onOpenSettings}
         />
       )
     )
@@ -409,6 +434,19 @@ export default function App() {
           status={status}
           onOpenProject={onOpenProject}
           onOpenFolder={onOpenFolder}
+        />
+      )}
+      {dialog === 'settings' && (
+        <SettingsDialog
+          theme={preferences.theme}
+          onChangeTheme={(theme) => {
+            onChangePreferences({
+              theme,
+            })
+          }}
+          onClose={() => {
+            setDialog(undefined)
+          }}
         />
       )}
       {selected && pools && dialog === 'review' && (

@@ -49,6 +49,7 @@ type HostMessage =
   | { type: 'saved'; index: number; backup: string }
   | { type: 'saveFailed'; message: string }
   | { type: 'close' }
+  | { type: 'openSettings' }
   | { type: 'preferences'; preferences: Preferences }
   | { type: 'references'; index: ReferenceIndex }
   | { type: 'ready' }

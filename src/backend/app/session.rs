@@ -21,6 +21,8 @@ use crate::settings::{last_opened, storage};
 use crate::writer;
 
 use super::messages::{Assignment, Edits, Message};
+#[cfg(target_os = "macos")]
+use super::platform;
 use super::window::show_folder_picker;
 
 /// The open card and project. Slow work runs on other threads and comes back
@@ -30,6 +32,7 @@ pub(super) struct Session {
     webview: WebView,
     audio_files: AudioFiles,
     events: EventLoopProxy<Message>,
+    preferences: Option<Preferences>,
     card: Option<Card>,
     project: Option<OpenProject>,
     saving: bool,
@@ -51,12 +54,14 @@ impl Session {
         webview: WebView,
         audio_files: AudioFiles,
         events: EventLoopProxy<Message>,
+        preferences: Option<Preferences>,
     ) -> Session {
         Session {
             window,
             webview,
             audio_files,
             events,
+            preferences,
             card: None,
             project: None,
             saving: false,
@@ -88,8 +93,10 @@ impl Session {
             Message::Open { index } => self.open_project(index),
             Message::CardPanelClosed { path } => self.open_card(path),
             Message::Restore => self.restore(),
+            #[cfg(target_os = "macos")]
+            Message::OpenSettings if self.picking => {}
             Message::SavePreferences { preferences } => {
-                save_preferences(&preferences);
+                self.update_preferences(preferences);
             }
             Message::References { generation, .. }
                 if generation != self.scan => {}
@@ -161,19 +168,27 @@ impl Session {
         });
     }
 
-    fn restore(&self) {
-        let events = self.events.clone();
-        self.run(move || {
-            match preferences::load() {
-                Ok(Some(preferences)) => {
-                    let _ =
-                        events.send_event(Message::Preferences { preferences });
-                }
-                Ok(None) => {}
-                Err(error) => {
-                    eprintln!("Could not read player settings: {error}");
-                }
+    fn update_preferences(&mut self, preferences: Preferences) {
+        #[cfg(target_os = "macos")]
+        {
+            let previous =
+                self.preferences.as_ref().and_then(platform::window_theme);
+            let theme = platform::window_theme(&preferences);
+            if theme != previous {
+                self.window.set_theme(theme);
             }
+        }
+
+        save_preferences(&preferences);
+        self.preferences = Some(preferences);
+    }
+
+    fn restore(&mut self) {
+        if let Some(preferences) = self.preferences.clone() {
+            self.finish(Message::Preferences { preferences });
+        }
+
+        self.run(move || {
             reopen_card().unwrap_or_else(|error| Message::Failed {
                 message: format!("Could not reopen the saved folder. {error}"),
             })
@@ -220,7 +235,7 @@ impl Session {
         }
         if let Err(error) = self
             .webview
-            .evaluate_script(&format!("window.onHostMessage({json})"))
+            .evaluate_script(&format!("window.onHostMessage?.({json})"))
         {
             eprintln!("{error}");
         }
@@ -315,7 +330,7 @@ fn reopen_card() -> io::Result<Message> {
 
 fn save_preferences(preferences: &Preferences) {
     if let Err(error) = preferences::save(preferences) {
-        eprintln!("Could not remember player settings: {error}");
+        eprintln!("Could not remember preferences: {error}");
     }
 }
 

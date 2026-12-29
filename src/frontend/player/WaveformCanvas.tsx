@@ -23,14 +23,19 @@ export default function WaveformCanvas({ channels, label }: Props) {
       }
 
       const observer = new ResizeObserver(redraw)
-      const theme = window.matchMedia('(prefers-color-scheme: dark)')
+      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
+      const appTheme = new MutationObserver(redraw)
       observer.observe(canvas)
-      theme.addEventListener('change', redraw)
+      appTheme.observe(document.documentElement, {
+        attributeFilter: ['data-theme'],
+      })
+      systemTheme.addEventListener('change', redraw)
       redraw()
 
       return () => {
         observer.disconnect()
-        theme.removeEventListener('change', redraw)
+        appTheme.disconnect()
+        systemTheme.removeEventListener('change', redraw)
       }
     },
     [channels],

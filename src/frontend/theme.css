@@ -45,6 +45,14 @@
   --quiet-text: color-mix(in srgb, var(--text-color) 82%, var(--bg-controls));
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {

@@ -7,11 +7,54 @@ use std::io;
 use tao::window::Window;
 use wry::{WebContext, WebView, WebViewBuilder};
 
+use crate::settings::preferences::{Preferences, Theme};
+
+#[cfg(target_os = "macos")]
+use {
+    super::messages::Message,
+    objc2::rc::Retained,
+    objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, msg_send, sel},
+    objc2_app_kit::{NSApplication, NSMenu, NSMenuItem},
+    objc2_foundation::{NSObject, ns_string},
+    tao::event_loop::EventLoopProxy,
+};
+
+#[cfg(target_os = "macos")]
+objc2::define_class!(
+    // SAFETY: NSObject has no subclassing requirements.
+    #[unsafe(super = NSObject)]
+    #[thread_kind = MainThreadOnly]
+    #[ivars = EventLoopProxy<Message>]
+    pub(super) struct SettingsMenuTarget;
+
+    impl SettingsMenuTarget {
+        #[unsafe(method(openTonverkSettings:))]
+        fn open_settings(&self, _sender: &NSMenuItem) {
+            let _ = self.ivars().send_event(Message::OpenSettings);
+        }
+    }
+);
+
 // WebView2's loader needs this Windows library, but webview2-com-sys 0.36
 // doesn't link it, and Rust stopped doing so in 1.87.
 #[cfg(windows)]
 #[link(name = "advapi32")]
 unsafe extern "system" {}
+
+/// Match the Mac window chrome to the app's theme preference.
+pub(super) fn window_theme(
+    preferences: &Preferences,
+) -> Option<tao::window::Theme> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+
+    match preferences.theme {
+        Theme::System => None,
+        Theme::Light => Some(tao::window::Theme::Light),
+        Theme::Dark => Some(tao::window::Theme::Dark),
+    }
+}
 
 /// Where the web view keeps its own data. The default suits this OS.
 #[cfg(not(windows))]
@@ -33,7 +76,6 @@ pub(crate) fn build_webview(
     builder: WebViewBuilder<'_>,
     window: &Window,
 ) -> wry::Result<WebView> {
-    install_menu();
     builder.build(window)
 }
 
@@ -62,18 +104,30 @@ pub(crate) fn build_webview(
 }
 
 /// macOS sends Cut, Copy, Paste and Select All to a web view only through a
-/// menu. Quit is here too, where people expect to find it.
+/// menu. Keep the returned target alive while the Settings item can be used.
 #[cfg(target_os = "macos")]
-fn install_menu() {
-    use objc2::{MainThreadMarker, MainThreadOnly, sel};
-    use objc2_app_kit::{NSApplication, NSMenu, NSMenuItem};
-    use objc2_foundation::ns_string;
-
+pub(super) fn install_menu(
+    events: EventLoopProxy<Message>,
+) -> Retained<SettingsMenuTarget> {
     let mtm = MainThreadMarker::new().unwrap();
+    let target = SettingsMenuTarget::alloc(mtm).set_ivars(events);
+    // SAFETY: This calls NSObject's initializer on the allocated target.
+    let target: Retained<SettingsMenuTarget> =
+        unsafe { msg_send![super(target), init] };
     let app = NSApplication::sharedApplication(mtm);
     let bar = NSMenu::new(mtm);
     let item = NSMenuItem::new(mtm);
     let menu = NSMenu::new(mtm);
+    // SAFETY: The target implements the action with one menu item sender.
+    unsafe {
+        let settings = menu.addItemWithTitle_action_keyEquivalent(
+            ns_string!("Settings…"),
+            Some(sel!(openTonverkSettings:)),
+            ns_string!(","),
+        );
+        settings.setTarget(Some(&target));
+    }
+    menu.addItem(&NSMenuItem::separatorItem(mtm));
     // SAFETY: performClose: is a standard responder action with one sender.
     // Tao receives the same CloseRequested event as a click on the red button.
     unsafe {
@@ -113,4 +167,5 @@ fn install_menu() {
     bar.addItem(&edit_item);
     edit_item.setSubmenu(Some(&edit));
     app.setMainMenu(Some(&bar));
+    target
 }

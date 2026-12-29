@@ -7,7 +7,7 @@ use std::error::Error;
 use rfd::AsyncFileDialog;
 use tao::dpi::LogicalSize;
 use tao::event_loop::EventLoop;
-use tao::window::{Window, WindowBuilder};
+use tao::window::{Theme, Window, WindowBuilder};
 use wry::{WebView, WebViewBuilder};
 
 use crate::card::audio_files::AudioFiles;
@@ -19,11 +19,13 @@ use super::platform;
 pub(super) fn open(
     event_loop: &EventLoop<Message>,
     audio_files: AudioFiles,
+    theme: Option<Theme>,
 ) -> Result<(Window, WebView), Box<dyn Error>> {
     let window = WindowBuilder::new()
         .with_title("Tonverk Project Manager")
         .with_inner_size(LogicalSize::new(900, 580))
         .with_min_inner_size(LogicalSize::new(560, 420))
+        .with_theme(theme)
         .build(event_loop)?;
     // `bun run dev` serves the UI from Vite so source edits appear live.
     let dev_server = cfg!(debug_assertions)

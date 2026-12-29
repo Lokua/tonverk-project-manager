@@ -16,6 +16,8 @@ use crate::settings::preferences::Preferences;
 pub(super) enum Message {
     Restore,
     Ready,
+    #[cfg(target_os = "macos")]
+    OpenSettings,
     Preferences {
         preferences: Preferences,
     },

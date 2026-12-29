@@ -29,6 +29,7 @@ body{margin:0}
   <button type="button" class="Button is-icon" aria-label="Undo" title="Undo (⌘Z)" disabled="{{ cantUndo }}" onClick="{{ undo }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 2.5L2 5.5l3 3M2.5 5.5H9a3 3 0 0 1 0 6H6"></path></svg></button>
   <button type="button" class="Button is-icon" aria-label="Redo" title="Redo (⇧⌘Z)" disabled="{{ cantRedo }}" onClick="{{ redo }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9 2.5l3 3-3 3M11.5 5.5H5a3 3 0 0 0 0 6h3"></path></svg></button>
   <button type="button" class="Button is-primary" title="Save project (⌘S)" disabled="{{ clean }}" onClick="{{ save }}">Save</button>
+  <div class="AppActions"><button type="button" class="Button is-icon" aria-label="Settings" title="Settings (⌘,)" onClick="{{ showSettings }}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M5.6 2.93L5.75 1.13L8.25 1.13L8.4 2.93L9.82 3.75L11.46 2.99L12.71 5.15L11.22 6.18L11.22 7.82L12.71 8.85L11.46 11.01L9.82 10.25L8.4 11.07L8.25 12.87L5.75 12.87L5.6 11.07L4.18 10.25L2.54 11.01L1.29 8.85L2.78 7.82L2.78 6.18L1.29 5.15L2.54 2.99L4.18 3.75Z"></path><circle cx="7" cy="7" r="1.8"></circle></svg></button></div>
 </header>
 
 <div class="Work">
@@ -120,6 +121,22 @@ body{margin:0}
     <sc-if value="{{ clean }}" hint-placeholder-val="{{ false }}"><p>Nothing left to save.</p></sc-if>
     <ul class="Changes"><sc-for list="{{ changes }}" as="change" hint-placeholder-count="2"><li><b>{{ change.slot }}</b><div><p><strong>{{ change.text }}</strong></p><p>{{ change.impact }}</p></div><button type="button" class="Button" aria-label="{{ change.revertLabel }}" title="{{ change.revertTitle }}" disabled="{{ change.locked }}" onClick="{{ change.revert }}">Revert</button></li></sc-for></ul>
     <div class="DialogActions"><button type="button" class="Button" onClick="{{ closeReview }}">Close</button><button type="button" class="Button is-primary" disabled="{{ clean }}" onClick="{{ save }}">Save</button></div>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+<div class="DialogBackdrop" onKeyDown="{{ dialogKey }}">
+  <div class="Dialog Editor" style="height: auto; width: min(440px, calc(100% - 32px)); outline: none" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1" ref="{{ settingsRef }}">
+    <header><h2>Settings</h2></header>
+    <div class="SettingRow">
+      <span id="theme-label">Theme</span>
+      <div role="group" aria-labelledby="theme-label">
+        <sc-for list="{{ themes }}" as="option" hint-placeholder-count="3">
+          <button type="button" class="Button" aria-pressed="{{ option.on }}" onClick="{{ option.pick }}">{{ option.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div class="DialogActions"><button type="button" class="Button" onClick="{{ closeSettings }}">Close</button></div>
   </div>
 </div>
 </sc-if>
@@ -422,9 +439,13 @@ class Component extends DCLogic {
     };
   }
 
+  focusSettings = (element) => {
+    if (element && this.openedSettings) { this.openedSettings = false; element.focus({ preventScroll: true }); }
+  };
+
   renderVals() {
     const s = this.now();
-    const theme = this.props.theme ?? 'system';
+    const theme = s.theme || (this.props.theme ?? 'system');
     const data = this.dataOf(s);
     const edits = s.history[s.step];
     const transfer = s.pane === 'transfer';
@@ -521,6 +542,13 @@ class Component extends DCLogic {
       cantUndo: s.step === 0, cantRedo: s.step === s.history.length - 1,
       undo: () => this.setState({ step: s.step - 1, pane: 'details', target: null }),
       redo: () => this.setState({ step: s.step + 1, pane: 'details', target: null }),
+      isSettings: s.settings, settingsRef: this.focusSettings,
+      showSettings: () => { this.openedSettings = true; this.setState({ settings: true }); },
+      closeSettings: () => this.setState({ settings: false }),
+      dialogKey: (event) => { if (event.key === 'Escape') { event.preventDefault(); this.setState({ settings: false }); } },
+      themes: [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([id, label]) => ({
+        label, on: theme === id, pick: () => this.setState({ theme: id }),
+      })),
       isReview: s.review, openReview: () => this.setState({ review: true }), closeReview: () => this.setState({ review: false }),
       changes,
       banks: [...'ABCDEFGH'].map((bank, i) => {

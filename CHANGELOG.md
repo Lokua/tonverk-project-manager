@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format is based on
 
 ## Unreleased
 
+### Added
+
+- Settings remembers your System, Light, or Dark theme. Open it with the gear
+  button, Command+, on macOS, or Ctrl+, on Windows and Linux. On macOS, it is
+  also available in the app menu, and the native window follows the chosen theme.
+
 ### Changed
 
 - In light mode, hovered, selected, and target pattern rows use lighter

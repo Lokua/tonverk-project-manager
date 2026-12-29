@@ -14,7 +14,7 @@
 - [ ] **Confirm Name Lengths and Tempo Range** Tonverk's limits for pattern
       names and tempo aren't documented. The app allows names of up to 16 plain
       characters, and 30 to 300 BPM in steps of 0.1.
-- [ ] **Settings** light/dark/system mode
+- [x] **Settings** light/dark/system mode
 - [ ] **Linux and Windows** — Manually test saving, playback, shortcuts, and
       quitting on both platforms.
 
