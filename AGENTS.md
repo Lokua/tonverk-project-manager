@@ -14,6 +14,12 @@
 - `version` in `package.json` is the only version number. Add user-facing
   changes to [CHANGELOG.md](CHANGELOG.md) under Unreleased.
 
+## Design canvas
+
+For design work, read [design/canvas/CANVAS.md](design/canvas/CANVAS.md).
+Use Open Artifacts directly in `design/canvas/`. Skip the Claude `/canvas`
+sync workflow unless explicitly requested.
+
 ## Shared development standards
 
 For development tasks, follow Lokua's agent-context defaults. Project

@@ -1,11 +1,21 @@
 # Canvas
 
-Project settings for the global `canvas` skill.
+## Open Artifacts
+
+Open **Tonverk Project Manager** in Open Artifacts. Match the artifact by
+its root, `design/canvas/` in this checkout. Read the local ID from
+`.artifact.json` or list design artifacts and check the root. On a fresh
+checkout, register this existing folder as a design with Open Artifacts.
+
+The editor and agents share the files in `project/`. Read the current files
+before editing and review the Git diff afterward. Use `renderVals()` for
+template data. Open Artifacts reserves `render()` for the component lifecycle.
+
+The [Claude canvas](https://claude.ai/artifact/T2rg2Kiqtm5RfaMFQbQ6jk)
+and `published.txt` are historical references. Skip cloud sync and `/canvas`
+unless explicitly requested.
 
 ## Project
-
-- Canvas: https://claude.ai/artifact/T2rg2Kiqtm5RfaMFQbQ6jk ("Tonverk Project
-  Manager").
 - Canvas stylesheet: `design/canvas/project/app.css`. It mirrors
   `src/frontend/theme.css` and the Emotion styles in `src/frontend/`. Its
   canvas-only differences are listed at its top.

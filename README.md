@@ -151,6 +151,21 @@ and shadow, without granting your terminal Screen Recording access.
 
 See [Local Builds](docs/releasing.md#local-builds) for an optimized build.
 
+### Design canvas
+
+We use [Open Artifacts](https://github.com/openartifactsai/open-artifacts) to
+prototype the UI. The editor and coding agents work directly on the
+[design files](design/canvas/project/), so you can review changes in Git without
+a separate sync step. Try ideas on **Staging** and keep approved designs on
+**Current**. See the [canvas guide](design/canvas/CANVAS.md) for the artboard
+and styling conventions.
+
+On a fresh clone, ask your agent with the Open Artifacts plugin to register the
+existing `design/canvas/` folder as a design in place. Git ignores the local
+registration. Once registered, you can use the optional
+[`oa` skill](https://github.com/Lokua/agent-context/blob/main/skills/shared/oa/SKILL.md)
+to reopen this checkout’s canvas with `$oa` in Codex or `/oa` in Claude Code.
+
 ## Prior Art
 
 - Shout-out to @romainguerif for

@@ -2,3 +2,8 @@
 /dist
 /target
 .DS_Store
+
+# Local Open Artifacts registration, editor state and history
+/design/canvas/.artifact.json
+/design/canvas/_agent/
+/design/canvas/history/

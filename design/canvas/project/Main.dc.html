@@ -614,7 +614,7 @@ class Component extends DCLogic {
   }
 
   // Stand-in audio, made from the file name so every sample sounds different.
-  render(path) {
+  renderSample(path) {
     this.cache = this.cache ?? {};
     if (this.cache[path]) return this.cache[path];
     const name = this.base(path).toLowerCase();
@@ -808,7 +808,7 @@ class Component extends DCLogic {
   play(path, from, mode = this.now().mode) {
     if (this.now().view === 'waves') { this.playTable(); return; }
     this.silence();
-    const sound = this.render(path);
+    const sound = this.renderSample(path);
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
     this.audio = this.audio ?? new Audio();
@@ -968,7 +968,7 @@ class Component extends DCLogic {
 
     const heardPath = this.heard(isBrowse || isMove ? s : { ...s, pane: 'details' });
     const lost = d.missing.has(heardPath);
-    const sound = heardPath && !lost ? this.render(heardPath) : null;
+    const sound = heardPath && !lost ? this.renderSample(heardPath) : null;
     const table = this.heardTable(isBrowse || isMove ? s : { ...s, pane: 'details' });
     const cantAssign = !isBrowse || !s.candidate || s.selected == null || this.isOff(s.selected) || s.candidate === path;
     const assign = () => { if (!cantAssign) this.commit(s.selected, s.candidate); };
