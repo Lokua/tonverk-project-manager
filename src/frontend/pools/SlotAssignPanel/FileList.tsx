@@ -47,7 +47,7 @@ const FileList = styled.div`
     }
 
     &:hover {
-      background: var(--accent-modified-hover);
+      background: var(--row-hover);
     }
 
     &:focus-visible {
@@ -56,7 +56,7 @@ const FileList = styled.div`
 
     &[aria-pressed='true'] {
       border-color: var(--border-color);
-      background: var(--accent-selected);
+      background: var(--row-selected);
     }
 
     svg {

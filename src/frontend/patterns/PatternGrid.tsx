@@ -96,7 +96,7 @@ const Scroll = styled.div`
     -webkit-user-select: none;
 
     &:hover {
-      background: var(--accent-modified-hover);
+      background: var(--row-hover);
     }
 
     &[data-empty='true'],
@@ -105,11 +105,11 @@ const Scroll = styled.div`
     }
 
     &[aria-selected='true'] {
-      background: var(--accent-selected);
+      background: var(--row-selected);
     }
 
     &[data-target='true'] {
-      background: var(--accent-expanded);
+      background: light-dark(var(--row-hover), var(--accent-expanded));
       box-shadow: inset 2px 0 var(--accent);
     }
   }

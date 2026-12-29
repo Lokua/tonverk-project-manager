@@ -14,6 +14,15 @@ This project targets **Tonverk OS 1.5.2**. Other firmware versions may work, but
 compatibility is not guaranteed. Project database writes require **RocksDB
 10.4.2**, the version used by Tonverk OS 1.5.2.
 
+## Disclaimer
+
+This is a personal project with no affiliation with Elektron. **Use at your own
+risk.** Work on a copy of your SD card and keep an untouched backup.
+
+The app doesn't stop you from editing projects directly on the card, but you
+shouldn't. If the card is removed or loses power during a save, the project
+could be damaged.
+
 ## Features
 
 **Patterns**
@@ -40,16 +49,8 @@ compatibility is not guaranteed. Project database writes require **RocksDB
   [data folder](docs/architecture.md#project-writer).
 - Audio files on the card are never changed.
 
-See the [changelog](CHANGELOG.md) for what changed in each version.
-
-## Disclaimer
-
-This is a personal project with no affiliation with Elektron. **Use at your own
-risk.** Work on a copy of your SD card and keep an untouched backup.
-
-The app doesn't stop you from editing projects directly on the card, but you
-shouldn't. If the card is removed or loses power during a save, the project
-could be damaged.
+See the [changelog](CHANGELOG.md) for what changed in each version. See the
+[roadmap](docs/roadmap.md) for future plans.
 
 ## Reloading the Active Project
 
@@ -74,9 +75,6 @@ Check these on Tonverk after moving a track within a pattern:
   track. This is confirmed for a bus's first insert and inferred for its second.
 - **External inputs.** An input routed to a track keeps its track number and
   doesn't follow the sound.
-
-Tonverk's limits for pattern names and tempo aren't documented. The app allows
-names of up to 16 plain characters, and 30 to 300 BPM in steps of 0.1.
 
 ## Running the App
 
@@ -117,7 +115,12 @@ bun install
 bun start
 ```
 
-The first start compiles RocksDB, so it can take several minutes.
+`bun start` builds and opens the app. The first build compiles RocksDB, so it
+can take several minutes. You don't need an Apple Developer account or signing
+certificate for local builds.
+
+To build without opening the app, run `bun run build`. Run the executable
+directly from `target/debug/tonverk-project-manager` (add `.exe` on Windows).
 
 Run `bun run clear-cache` to forget the last SD card folder and project.
 
@@ -128,12 +131,14 @@ open window. Edits in `src/backend/` need a restart.
 
 - `bun run test` runs the UI and Rust tests.
 - `bun run lint` runs the lint checks.
-- `bun run build` builds the app without opening it.
 
-See [releasing](docs/releasing.md) to publish a version.
+See [Local Builds](docs/releasing.md#local-builds) for an optimized build.
 
 ## Prior Art
 
-Shout-out to @romainguerif for
-[tonverk-merger](https://github.com/romainguerif/tonverk-merger) and for
-reverse-engineering and documenting the Tonverk project format.
+- Shout-out to @romainguerif for
+  [tonverk-merger](https://github.com/romainguerif/tonverk-merger) and for
+  reverse-engineering and documenting the Tonverk project format.
+- For other tools, see the
+  ["Definitive List" of Tonverk Information, Tools & Accessories](https://www.elektronauts.com/t/definitive-list-tonverk-information-tools-accessories/251481)
+  over on the Elektronauts forum.

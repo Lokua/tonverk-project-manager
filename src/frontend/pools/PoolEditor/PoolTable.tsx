@@ -116,11 +116,11 @@ const Scroll = styled.div`
     -webkit-user-select: none;
 
     &:hover {
-      background: var(--accent-modified-hover);
+      background: var(--row-hover);
     }
 
     &[aria-selected='true'] {
-      background: var(--accent-selected);
+      background: var(--row-selected);
     }
   }
 `

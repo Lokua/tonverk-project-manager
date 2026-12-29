@@ -37,6 +37,15 @@
   --accent-modified-hover: color-mix(in srgb, var(--accent) 13%, transparent);
   --accent-expanded: color-mix(in srgb, var(--accent) 10%, transparent);
   --accent-selected: color-mix(in srgb, var(--accent) 24%, transparent);
+  /* Table rows are lighter in light mode so pattern trigs stand out on them. */
+  --row-hover: light-dark(
+    color-mix(in srgb, var(--accent) 4%, transparent),
+    var(--accent-modified-hover)
+  );
+  --row-selected: light-dark(
+    color-mix(in srgb, var(--accent) 13%, transparent),
+    var(--accent-selected)
+  );
   /*
     Light status colors are set in OKLCH. Used and indirect share lightness 0.60
     and chroma 0.148, so only hue separates them. Unused is a neutral at 0.66.
@@ -260,11 +269,11 @@
     -webkit-user-select: text;
 
     &:hover {
-      background: var(--accent-modified-hover);
+      background: var(--row-hover);
     }
 
     &[aria-selected='true'] {
-      background: var(--accent-selected);
+      background: var(--row-selected);
     }
   }
 }
@@ -826,12 +835,12 @@
     }
 
     &:hover {
-      background: var(--accent-modified-hover);
+      background: var(--row-hover);
     }
 
     &[aria-pressed='true'] {
       border-color: var(--border-color);
-      background: var(--accent-selected);
+      background: var(--row-selected);
     }
 
     svg {
@@ -1195,7 +1204,7 @@
 }
 
 .PatternTable tr[data-target='true'] {
-  background: var(--accent-expanded);
+  background: light-dark(var(--row-hover), var(--accent-expanded));
   box-shadow: inset 2px 0 var(--accent);
 }
 
@@ -1213,7 +1222,7 @@
     justify-content: stretch;
 
     &:hover {
-      background: var(--accent-modified-hover);
+      background: var(--row-hover);
     }
 
     b {

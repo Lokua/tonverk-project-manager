@@ -22,6 +22,15 @@
   --accent-modified-hover: color-mix(in srgb, var(--accent) 13%, transparent);
   --accent-expanded: color-mix(in srgb, var(--accent) 10%, transparent);
   --accent-selected: color-mix(in srgb, var(--accent) 24%, transparent);
+  /* Table rows are lighter in light mode so pattern trigs stand out on them. */
+  --row-hover: light-dark(
+    color-mix(in srgb, var(--accent) 4%, transparent),
+    var(--accent-modified-hover)
+  );
+  --row-selected: light-dark(
+    color-mix(in srgb, var(--accent) 13%, transparent),
+    var(--accent-selected)
+  );
   /*
     Light status colors are set in OKLCH. Used and indirect share lightness 0.60
     and chroma 0.148, so only hue separates them. Unused is a neutral at 0.66.

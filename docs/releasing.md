@@ -1,7 +1,22 @@
 # Releasing
 
-Merging or pushing to `main` never releases anything. A release starts only when
-you run `bun run release`.
+## Local Builds
+
+Follow [Building From Source](../README.md#building-from-source) to install the
+prerequisites and dependencies. Run `bun start` to build and open the app or
+`bun run build` to build it without opening it. Neither command needs signing
+credentials or publishes anything.
+
+For an optimized executable, run `bun run ui && cargo build --release --locked`.
+The executable is in `target/release` and includes the UI.
+
+## Publishing a Release
+
+> **Only @Lokua can currently publish official releases.** The release process
+> requires write access to this repository and the Mac signing and notarization
+> credentials.
+
+Pushing or merging to `main` does not publish a release.
 
 1. Set `version` in `package.json`. Move the Unreleased changes in
    `CHANGELOG.md` under a heading for that version, such as
@@ -21,14 +36,10 @@ If any build or test fails, nothing is published and the release stays a draft.
 Run the command again to retry. If the fix needed a new commit, delete the draft
 first.
 
-## Trying a Build
+## Testing Windows and Linux Builds
 
-These are separate from releasing and never publish anything.
-
-- `bun run mac-app` builds and signs the Mac app like a release does, then opens
-  it. The app is in `target/mac`. It isn't notarized.
-- `gh workflow run build.yml` builds and tests the Windows and Linux apps. The
-  downloads are on the run's page.
+Run `gh workflow run build.yml` to build and test the Windows and Linux apps
+without publishing a release. Download the apps from the workflow run page.
 
 ## Build Times
 
@@ -38,11 +49,17 @@ version change, or after a week without a build.
 
 ## Mac Signing Setup
 
-The Mac needs the Developer ID Application certificate for Steinmetz Electronics
-in its login Keychain. It also needs the `se-dsp-notary` profile that `se-dsp`
-uses. To add the profile on a new Mac:
+The release Mac needs the Steinmetz Electronics LLC Developer ID Application
+certificate and its private key in the login Keychain. For a fork, set
+`identity` and `notaryProfile` in [mac.mjs](../scripts/release/mac.mjs) to your
+own signing identity and Keychain profile name. Use
+`security find-identity -v -p codesigning` to find the full identity.
+
+For notarization, replace the placeholders below. Use the profile name from
+`notaryProfile` and the Team ID from the signing identity. Enter your
+app-specific password at the prompt so it stays out of shell history.
 
 ```sh
-xcrun notarytool store-credentials se-dsp-notary \
-  --apple-id YOUR_APPLE_ACCOUNT_EMAIL --team-id K227F849W8
+xcrun notarytool store-credentials YOUR_PROFILE_NAME \
+  --apple-id YOUR_APPLE_ACCOUNT_EMAIL --team-id YOUR_TEAM_ID
 ```

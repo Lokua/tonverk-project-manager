@@ -42,6 +42,8 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--accent-modified-hover)"></div><div>--accent-modified-hover</div></div>
 <div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--accent-expanded)"></div><div>--accent-expanded</div></div>
 <div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--accent-selected)"></div><div>--accent-selected</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--row-hover)"></div><div>--row-hover</div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--row-selected)"></div><div>--row-selected</div></div>
 <div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--usage-used)"></div><div>--usage-used</div></div>
 <div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--usage-indirect)"></div><div>--usage-indirect</div></div>
 <div style="display: flex; align-items: center; gap: 8px; font-size: 10px"><div style="flex: none; width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--usage-unused)"></div><div>--usage-unused</div></div>
@@ -191,7 +193,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"dark","options":["system","light","dark"]},"$preview":{"width":900,"height":2010}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"dark","options":["system","light","dark"]},"$preview":{"width":900,"height":2050}}'>
 class Component extends DCLogic {
 renderVals() {
 const theme = this.props.theme ?? 'dark';

@@ -6,6 +6,14 @@ All notable changes to this project are listed here. The format is based on
 
 ## Unreleased
 
+### Changed
+
+- In light mode, hovered, selected, and target pattern rows use lighter
+  highlights so trigs stand out. Pool and file lists also use lighter row
+  highlights.
+- The README and release guide now explain how to build and run the app locally
+  without signing credentials.
+
 ## 0.2.0 - 2026-12-23
 
 ### Added

@@ -51,7 +51,7 @@ const Tracks = styled.div`
     text-align: left;
 
     &:hover {
-      background: var(--accent-modified-hover);
+      background: var(--row-hover);
     }
   }
 
