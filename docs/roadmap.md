@@ -30,8 +30,7 @@
       preserve sounds, settings, and locks when copying patterns to another
       project.
 - [ ] **Project Management** — Duplicate, rename, compare, and merge projects.
-- [ ] ??? **Multisample Editing** — Edit multisamples and velocity zones, and
-      repair broken project references.
+- [ ] ??? **Multisample Editing** — Edit multisamples and velocity zones
 - [ ] **Repair Mode** — Review project and SD card issues and choose which to
       fix.
   - [ ] **Stale modulation** — Offer to point each stale destination back at its
