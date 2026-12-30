@@ -1,6 +1,7 @@
 {
   "name": "tonverk-project-manager",
   "version": "0.2.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +10,7 @@
     "mac-app": "bun scripts/open-mac-app.mjs",
     "release": "bun scripts/release/index.mjs",
     "clear-cache": "bun scripts/clear-cache.mjs",
+    "update-notices": "bun scripts/notices/index.mjs",
     "update-icon": "bun scripts/icon/index.mjs",
     "update-screenshots": "bun scripts/update-screenshots.mjs",
     "ui": "tsc && vite build",

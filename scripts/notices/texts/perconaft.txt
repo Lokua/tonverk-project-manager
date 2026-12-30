@@ -1,0 +1,4 @@
+Copyright (c) 2006, 2015, Percona and/or its affiliates. All rights reserved.
+
+RocksDB includes parts of PerconaFT, used here under the Apache License,
+Version 2.0. The full license text is included with rust-rocksdb and RocksDB.

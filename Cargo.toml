@@ -2,6 +2,7 @@
 name = "tonverk-project-manager"
 # The version is in package.json.
 publish = false
+license = "MIT"
 edition = "2024"
 
 [[bin]]

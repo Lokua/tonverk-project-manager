@@ -70,11 +70,16 @@ jobs:
       - name: Show the size
         shell: pwsh
         run: '"{0:N1} MB" -f ((Get-Item $env:APP).Length / 1MB)'
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item package -ItemType Directory
+          Copy-Item $env:APP, LICENSE.txt, THIRD-PARTY-NOTICES.txt package
       # The download from GitHub is already a zip.
       - uses: actions/upload-artifact@v7
         with:
           name: tonverk-project-manager-windows-x64
-          path: ${{ env.APP }}
+          path: package
           if-no-files-found: error
 
   linux:
@@ -123,6 +128,7 @@ jobs:
           mkdir package
           cp "$APP" assets/linux/tonverk-project-manager.desktop package
           cp assets/icon/linux.png package/tonverk-project-manager.png
+          cp LICENSE.txt THIRD-PARTY-NOTICES.txt package
           tar -czf tonverk-project-manager-linux-x64.tar.gz -C package .
       - uses: actions/upload-artifact@v7
         with:

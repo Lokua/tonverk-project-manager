@@ -16,6 +16,9 @@ All notable changes to this project are listed here. The format is based on
   desktop entry for app menus and Wayland.
 - `bun run update-screenshots` regenerates the README screenshots on macOS
   without Screen Recording access.
+- The project is now available under the [MIT License](LICENSE.txt). Downloads
+  include the license and
+  [notices for third-party software](THIRD-PARTY-NOTICES.txt).
 
 ### Changed
 

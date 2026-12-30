@@ -179,3 +179,10 @@ to reopen this checkout’s canvas with `$oa` in Codex or `/oa` in Claude Code.
 - For other tools, see the
   ["Definitive List" of Tonverk Information, Tools & Accessories](https://www.elektronauts.com/t/definitive-list-tonverk-information-tools-accessories/251481)
   over on the Elektronauts forum.
+
+## License
+
+[MIT](LICENSE.txt) © Steinmetz Electronics LLC
+
+Downloads also include software under other licenses, listed in
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

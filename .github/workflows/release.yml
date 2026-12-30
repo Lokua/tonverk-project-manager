@@ -42,7 +42,7 @@ jobs:
         run: |
           app=tonverk-project-manager
           zip --junk-paths "$app-$TAG-windows-x64.zip" \
-            "$app-windows-x64/$app.exe"
+            "$app-windows-x64"/*
           mv "$app-linux-x64/$app-linux-x64.tar.gz" \
             "$app-$TAG-linux-x64.tar.gz"
           gh release upload "$TAG" --clobber \

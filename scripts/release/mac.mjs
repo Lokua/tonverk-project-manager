@@ -76,6 +76,11 @@ async function buildBundle(version) {
     join(contents, 'Resources', 'AppIcon.icns'),
     file('assets/icon/mac.icns'),
   )
+
+  for (const name of ['LICENSE.txt', 'THIRD-PARTY-NOTICES.txt']) {
+    await write(join(contents, 'Resources', name), file(name))
+  }
+
   await write(join(contents, 'Info.plist'), infoPlist(version))
   await $`plutil -lint ${join(contents, 'Info.plist')}`
 }
